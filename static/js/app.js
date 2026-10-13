@@ -1,133 +1,56 @@
-/**
- * UH Billing System — Global Application Utilities & UI Interactivity
- */
-
-// 1. Toast Notification System
-function showToast(message, type = 'success', duration = 3500) {
-  let container = document.getElementById('toast-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toast-container';
-    document.body.appendChild(container);
-  }
-
-  const icons = {
-    success: '✅',
-    error: '❌',
-    info: 'ℹ️',
-    warning: '⚠️',
-  };
-
-  const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<span>${icons[type] || '✨'}</span><span>${message}</span>`;
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateX(100%)';
-    setTimeout(() => toast.remove(), 300);
-  }, duration);
-}
-
-// 2. Currency Formatter
-function formatRupee(val) {
-  const num = parseFloat(val) || 0;
-  return '₹' + num.toFixed(2);
-}
-
-// 3. Modal Manager
-function openModal(modalId) {
-  const m = document.getElementById(modalId);
-  if (m) {
-    m.classList.add('active');
-  }
-}
-
-function closeModal(modalId) {
-  const m = document.getElementById(modalId);
-  if (m) {
-    m.classList.remove('active');
-  }
-}
-
-// 4. Live Clock
-function initClock() {
-  const el = document.getElementById('clock-display');
-  if (!el) return;
-
-  function update() {
-    const d = new Date();
-    el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  }
-  update();
-  setInterval(update, 1000);
-}
-
-// 5. Active Link Highlight
-function highlightActiveNav() {
-  const path = window.location.pathname;
-  const navMap = [
-    { prefix: '/dashboard', id: 'nav-dashboard' },
-    { prefix: '/orders/pos', id: null }, // Handled by POS button
-    { prefix: '/orders', id: 'nav-orders' },
-    { prefix: '/bills', id: 'nav-bills' },
-    { prefix: '/payments', id: 'nav-payments' },
-    { prefix: '/tables', id: 'nav-tables' },
-    { prefix: '/menu', id: 'nav-menu' },
-    { prefix: '/categories', id: 'nav-categories' },
-    { prefix: '/customers', id: 'nav-customers' },
-    { prefix: '/inventory', id: 'nav-inventory' },
-    { prefix: '/reports', id: 'nav-reports' },
-    { prefix: '/settings', id: 'nav-settings' },
-  ];
-
-  for (const item of navMap) {
-    if (path.startsWith(item.prefix)) {
-      if (item.id) {
-        const link = document.getElementById(item.id);
-        if (link) link.classList.add('active');
-      }
-      break;
-    }
-  }
-}
-
-// 6. Global Shortcuts & Modal backdrop dismissal
-document.addEventListener('DOMContentLoaded', () => {
-  initClock();
-  highlightActiveNav();
-
-  // Close modals on clicking backdrop
-  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.classList.remove('active');
-      }
-    });
-  });
-
-  // Global keydown listeners
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      document.querySelectorAll('.modal-overlay.active').forEach((m) => m.classList.remove('active'));
-    }
-  });
-});
 
 
 /* ============================================================
-   Mobile: inject hamburger + overlay, toggle sidebar
+   Mobile UX - hamburger, bottom nav, POS cart sheet
+   All icons use JS unicode escapes so the file stays pure ASCII
    ============================================================ */
 (function () {
   function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+
+  var ICONS = {
+    home:   '\uD83D\uDCCA',
+    pos:    '\u26A1',
+    orders: '\uD83D\uDCCB',
+    bills:  '\uD83E\uDDFE',
+    menu:   '\uD83C\uDF54'
+  };
+
+  var NAV_ITEMS = [
+    { href: '/dashboard',  icon: ICONS.home,   label: 'Home' },
+    { href: '/orders/pos', icon: ICONS.pos,    label: 'POS' },
+    { href: '/orders/',    icon: ICONS.orders, label: 'Orders' },
+    { href: '/bills/',     icon: ICONS.bills,  label: 'Bills' },
+    { href: '/menu/',      icon: ICONS.menu,   label: 'Menu' }
+  ];
+
+  function ensureBottomNav() {
+    if (document.getElementById('mobile-bottom-nav')) return;
+    var nav = document.createElement('nav');
+    nav.id = 'mobile-bottom-nav';
+    var path = window.location.pathname;
+    nav.innerHTML = NAV_ITEMS.map(function (it) {
+      var active = (it.href === '/' && path === '/') ||
+                   (it.href !== '/' && path.indexOf(it.href.replace(/\/$/, '')) === 0);
+      return '<a class="tab' + (active ? ' active' : '') + '" href="' + it.href + '">'
+        + '<span class="icon">' + it.icon + '</span>'
+        + '<span>' + it.label + '</span>'
+        + '<span class="dot"></span>'
+        + '</a>';
+    }).join('');
+    document.body.appendChild(nav);
+  }
+
+  function removeBottomNav() {
+    var n = document.getElementById('mobile-bottom-nav');
+    if (n) n.remove();
+  }
 
   function ensureHamburger() {
     if (document.getElementById('mobile-hamburger')) return;
     var btn = document.createElement('button');
     btn.id = 'mobile-hamburger';
     btn.type = 'button';
-    btn.innerHTML = '&#9776;';  // ☰
+    btn.innerHTML = '&#9776;';
     btn.setAttribute('aria-label', 'Open menu');
     document.body.appendChild(btn);
 
@@ -141,7 +64,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ov.addEventListener('click', function () {
       document.body.classList.remove('mobile-sidebar-open');
     });
-    // close when a sidebar link is clicked
     document.addEventListener('click', function (ev) {
       var link = ev.target.closest && ev.target.closest('.sidebar a, .nav-sidebar a, .main-sidebar a');
       if (link) document.body.classList.remove('mobile-sidebar-open');
@@ -156,11 +78,80 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.remove('mobile-sidebar-open');
   }
 
+  function ensureCartSheet() {
+    if (window.location.pathname.indexOf('/orders/pos') === -1) return;
+    if (document.getElementById('mobile-cart-bar')) return;
+
+    var bar = document.createElement('div');
+    bar.id = 'mobile-cart-bar';
+    bar.innerHTML =
+      '<div class="mc-left">'
+        + '<span class="mc-count" id="mc-count">0</span>'
+        + '<div><div>View cart</div><div class="mc-hint">Tap to open</div></div>'
+      + '</div>'
+      + '<div class="mc-total" id="mc-total">\u20B90.00</div>';
+    document.body.appendChild(bar);
+
+    function refresh() {
+      var countEl = document.getElementById('cart-badge-count');
+      var totalEl = document.getElementById('cart-total');
+      var mc1 = document.getElementById('mc-count');
+      var mc2 = document.getElementById('mc-total');
+      if (mc1) mc1.textContent = (countEl && countEl.textContent) || '0';
+      if (mc2) mc2.textContent = (totalEl && totalEl.textContent) || '\u20B90.00';
+    }
+    setInterval(refresh, 400);
+
+    bar.addEventListener('click', function () {
+      document.body.classList.add('cart-open');
+    });
+
+    var header = document.querySelector('.pos-cart-panel .cart-header');
+    if (header) {
+      var startY = null;
+      header.addEventListener('touchstart', function (e) { startY = e.touches[0].clientY; }, { passive: true });
+      header.addEventListener('touchmove', function (e) {
+        if (startY === null) return;
+        var dy = e.touches[0].clientY - startY;
+        if (dy > 60) { document.body.classList.remove('cart-open'); startY = null; }
+      }, { passive: true });
+      header.addEventListener('touchend', function () { startY = null; });
+    }
+  }
+
+  function removeCartSheet() {
+    var bar = document.getElementById('mobile-cart-bar');
+    if (bar) bar.remove();
+    document.body.classList.remove('cart-open');
+  }
+
+  function labelTables() {
+    if (!isMobile()) return;
+    document.querySelectorAll('.data-table').forEach(function (table) {
+      var headers = [];
+      table.querySelectorAll('thead th').forEach(function (th) { headers.push(th.textContent.trim()); });
+      table.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.querySelectorAll('td').forEach(function (td, i) {
+          if (headers[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', headers[i]);
+        });
+      });
+    });
+  }
+
   function sync() {
-    if (isMobile()) ensureHamburger();
-    else removeHamburger();
+    if (isMobile()) {
+      ensureHamburger();
+      ensureBottomNav();
+      ensureCartSheet();
+    } else {
+      removeHamburger();
+      removeBottomNav();
+      removeCartSheet();
+    }
+    labelTables();
   }
 
   document.addEventListener('DOMContentLoaded', sync);
   window.addEventListener('resize', sync);
 })();
+
