@@ -234,3 +234,65 @@
   window.addEventListener('load', sync);
 })();
 
+/* ============================================================
+   Light / Dark theme toggle
+   ============================================================ */
+(function () {
+  var KEY = 'uh-theme';
+  var ICON_SUN  = '\u2600\uFE0F'; // ☀️
+  var ICON_MOON = '\uD83C\uDF19'; // 🌙
+
+  function apply(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(KEY, theme);
+    // update all toggle buttons
+    document.querySelectorAll('#theme-toggle').forEach(function (b) {
+      b.textContent = theme === 'light' ? ICON_MOON : ICON_SUN;
+      b.setAttribute('title', theme === 'light' ? 'Switch to dark' : 'Switch to light');
+      b.setAttribute('aria-label', b.getAttribute('title'));
+    });
+  }
+
+  function current() {
+    return localStorage.getItem(KEY) || 'dark';
+  }
+
+  function toggle() {
+    apply(current() === 'light' ? 'dark' : 'light');
+  }
+
+  function makeButton() {
+    var b = document.createElement('button');
+    b.id = 'theme-toggle';
+    b.type = 'button';
+    b.addEventListener('click', toggle);
+    return b;
+  }
+
+  function ensureButtons() {
+    // Mobile topbar — insert before the user avatar
+    var mobUser = document.querySelector('#mob-topbar .mob-topbar-user');
+    if (mobUser && !document.querySelector('#mob-topbar #theme-toggle')) {
+      var mb = makeButton();
+      mobUser.parentNode.insertBefore(mb, mobUser);
+      mb.style.marginRight = '8px';
+    }
+    // Desktop navbar — insert before the notif buttons
+    var deskRight = document.querySelector('.top-navbar .navbar-right, .navbar-right');
+    if (deskRight && !deskRight.querySelector('#theme-toggle')) {
+      var db = makeButton();
+      deskRight.insertBefore(db, deskRight.firstChild);
+    }
+  }
+
+  // Apply immediately (avoid flash of wrong theme)
+  apply(current());
+
+  document.addEventListener('DOMContentLoaded', function () {
+    ensureButtons();
+    // the mobile shell rebuilds the topbar on resize, so re-check periodically
+    setInterval(ensureButtons, 800);
+  });
+  window.addEventListener('resize', ensureButtons);
+})();
+

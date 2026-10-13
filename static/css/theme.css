@@ -1,0 +1,242 @@
+﻿/* ============================================================
+   UH Billing System — Theme (light + dark, no green)
+   Loaded AFTER style.css and mobile.css so it wins.
+   ============================================================ */
+
+/* ---------- Dark theme (default) ---------- */
+:root,
+[data-theme="dark"] {
+  --bg:            #0b1220;
+  --bg-page:       #0b1220;
+  --bg-card:       #151c2c;
+  --bg-elevated:   #1a2234;
+  --bg-nav:        #0f172a;
+  --bg-input:      #1a2234;
+
+  --text:          #e6ecf4;
+  --text-dim:      #94a3b8;
+  --text-muted:    #64748b;
+  --text-strong:   #ffffff;
+
+  --border:        rgba(148,163,184,.18);
+  --border-subtle: rgba(148,163,184,.12);
+
+  --accent:        #d2691e;
+  --accent-hover:  #b85614;
+  --accent-soft:   rgba(210,105,30,.18);
+  --accent-text:   #f3b06e;
+
+  --success:       #10b981;
+  --danger:        #ef4444;
+  --warning:       #f59e0b;
+  --info:          #3b82f6;
+}
+
+/* ---------- Light theme ---------- */
+[data-theme="light"] {
+  --bg:            #f5f7fb;
+  --bg-page:       #f5f7fb;
+  --bg-card:       #ffffff;
+  --bg-elevated:   #ffffff;
+  --bg-nav:        #ffffff;
+  --bg-input:      #f1f5f9;
+
+  --text:          #0f172a;
+  --text-dim:      #475569;
+  --text-muted:    #64748b;
+  --text-strong:   #0b1220;
+
+  --border:        rgba(15,23,42,.12);
+  --border-subtle: rgba(15,23,42,.08);
+
+  --accent:        #d2691e;
+  --accent-hover:  #b85614;
+  --accent-soft:   rgba(210,105,30,.12);
+  --accent-text:   #b85614;
+
+  --success:       #059669;
+  --danger:        #dc2626;
+  --warning:       #d97706;
+  --info:          #2563eb;
+}
+
+/* ---------- Page + body backgrounds ---------- */
+html, body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  background: var(--bg-nav) !important;
+  border-right: 1px solid var(--border) !important;
+  color: var(--text) !important;
+}
+.sidebar .sidebar-brand h2,
+.sidebar .brand-info h2 { color: var(--text-strong) !important; }
+.sidebar .brand-info span,
+.sidebar .nav-section-title { color: var(--text-muted) !important; }
+.sidebar .nav-item a { color: var(--text-dim) !important; }
+.sidebar .nav-item a:hover,
+.sidebar .nav-item a.active { background: var(--accent-soft) !important; color: var(--accent-text) !important; }
+.sidebar .user-name { color: var(--text-strong) !important; }
+.sidebar .user-role { color: var(--text-muted) !important; }
+
+/* ---------- Top navbar (desktop) ---------- */
+.top-navbar, header.top-navbar, .navbar, .topbar {
+  background: var(--bg-nav) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text) !important;
+}
+.top-navbar .page-title { color: var(--text-strong) !important; }
+.navbar-search input {
+  background: var(--bg-input) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+.navbar-search input::placeholder { color: var(--text-muted) !important; }
+
+/* ---------- Content ---------- */
+.main-wrapper, .content-body, main {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+.content-card, .card, .stat-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+}
+.card-title { color: var(--accent-text) !important; }
+.stat-label { color: var(--text-dim) !important; }
+.stat-value { color: var(--text-strong) !important; }
+.stat-desc  { color: var(--text-muted) !important; }
+
+/* ---------- Tables ---------- */
+.data-table { color: var(--text) !important; }
+.data-table thead th {
+  color: var(--text-dim) !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+}
+.data-table tbody tr { border-bottom: 1px solid var(--border-subtle) !important; }
+.data-table td { color: var(--text) !important; }
+.data-table td strong { color: var(--accent-text) !important; }
+
+/* ---------- Inputs / buttons ---------- */
+input, select, textarea, .form-control, .form-select {
+  background: var(--bg-input) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted) !important; }
+.form-label, label { color: var(--text) !important; }
+.btn-secondary {
+  background: var(--bg-elevated) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-hover)) !important;
+  color: #fff !important;
+  border: none !important;
+}
+
+/* ---------- Modals ---------- */
+.modal-box, .modal-body, .modal-footer, .modal-header {
+  background: var(--bg-card) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+.modal-title { color: var(--text-strong) !important; }
+.btn-close-modal { color: var(--text) !important; }
+
+/* ---------- Badges ---------- */
+.badge { color: #fff !important; }
+.badge-success { background: var(--success) !important; }
+.badge-danger  { background: var(--danger)  !important; }
+.badge-warning { background: var(--warning) !important; color: #111 !important; }
+.badge-info    { background: var(--info)    !important; }
+
+/* ============================================================
+   Mobile shell overrides (topbar + drawer + bottom nav)
+   ============================================================ */
+@media (max-width: 900px) {
+  .mob-topbar {
+    background: var(--bg-nav) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  .mob-topbar-title { color: var(--text-strong) !important; }
+  .mob-topbar-sub   { color: var(--text-muted) !important; }
+  .mob-topbar-menu,
+  .mob-topbar-user  { color: var(--text-strong) !important; }
+  .mob-topbar-user  { background: linear-gradient(135deg, var(--accent), var(--accent-hover)) !important; }
+
+  .mob-drawer {
+    background: var(--bg-nav) !important;
+    color: var(--text) !important;
+  }
+  .mob-drawer-head { border-bottom: 1px solid var(--border) !important; }
+  .mob-drawer-name { color: var(--text-strong) !important; }
+  .mob-drawer-tag  { color: var(--text-muted) !important; }
+  .mob-drawer-section { color: var(--text-muted) !important; }
+  .mob-drawer-menu li a { color: var(--text) !important; }
+  .mob-drawer-menu li a:active,
+  .mob-drawer-menu li.active a {
+    background: var(--accent-soft) !important;
+    color: var(--accent-text) !important;
+  }
+  .mob-drawer-foot { border-top: 1px solid var(--border) !important; }
+  .mob-drawer-user-name { color: var(--text-strong) !important; }
+  .mob-drawer-user-role { color: var(--text-muted) !important; }
+
+  .mob-bottom-nav {
+    background: var(--bg-nav) !important;
+    border-top: 1px solid var(--border) !important;
+  }
+  .mob-tab { color: var(--text-muted) !important; }
+  .mob-tab.active { color: var(--accent-text) !important; }
+
+  .mob-quick-actions a {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+  }
+  .mob-quick-actions a:active {
+    background: var(--accent-soft) !important;
+    border-color: var(--accent) !important;
+  }
+  .mob-qa-label { color: var(--text) !important; }
+}
+
+/* ---------- Theme toggle button ---------- */
+#theme-toggle {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  margin-right: 8px;
+  transition: transform .15s, border-color .15s;
+}
+#theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+#theme-toggle:active { transform: scale(.94); }
+
+/* ---------- Light theme fine-tuning ---------- */
+[data-theme="light"] .sidebar { box-shadow: 1px 0 0 var(--border); }
+[data-theme="light"] .mob-topbar,
+[data-theme="light"] .mob-bottom-nav,
+[data-theme="light"] .mob-drawer { box-shadow: 0 2px 12px rgba(15,23,42,.06); }
+[data-theme="light"] .content-card,
+[data-theme="light"] .card,
+[data-theme="light"] .stat-card { box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+[data-theme="light"] .mob-quick-actions a:hover { box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+
+/* ---------- Smooth transition ---------- */
+html, body, .sidebar, .top-navbar, .content-card, .mob-topbar,
+.mob-drawer, .mob-bottom-nav, .stat-card, .card {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease;
+}
