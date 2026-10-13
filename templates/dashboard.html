@@ -83,41 +83,47 @@
 
     <!-- Bluetooth Device Card -->
     <div class="dashboard-grid" style="margin-bottom: 24px;">
+      <div class="content-card" style="padding: 20px; margin-bottom: 16px;">
+        <div class="card-header-bar" style="margin-bottom: 16px;">
+          <span class="card-title">&#128225; Bluetooth Devices</span>
+          <button type="button" id="bt-add-btn" class="btn btn-primary btn-sm">+ Connect Bluetooth device</button>
+        </div>
+
+        <p style="font-size: 13px; color: var(--text-dim); line-height: 1.5; margin-bottom: 12px;">
+          Pair Bluetooth printers or other BLE devices with this browser.
+          <br>
+          <span style="font-size: 12px; opacity: .8;">
+            Only works in <b>Chrome / Edge</b> over <b>HTTPS or localhost</b>, on devices that support Web Bluetooth.
+          </span>
+        </p>
+
+        <div id="bt-supported" style="padding: 10px 12px; border-radius: 8px; background: rgba(148,163,184,.1); font-size: 12.5px; margin-bottom: 12px;">
+          Checking Bluetooth support…
+        </div>
+
+        <div id="bt-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;"></div>
+
+        <div style="margin-top: 12px; font-size: 11.5px; color: var(--text-dim); line-height: 1.5;">
+          <b>Note:</b> Receipt printing goes through <code>print_server.py</code> on the local PC.
+          Bluetooth printers work best when paired with Windows first (see Printer Status below).
+        </div>
+      </div>
+
       <div class="content-card" style="padding: 20px;">
         <div class="card-header-bar" style="margin-bottom: 16px;">
-          <span class="card-title">&#128424; Printer Setup</span>
+          <span class="card-title">&#128424; Printer Status</span>
+          <button type="button" id="printer-refresh" class="btn btn-secondary btn-sm">Refresh</button>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div style="padding: 14px 16px; background: rgba(210,105,30,.08); border-left: 3px solid #d2691e; border-radius: 8px;">
-            <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">USB or WiFi thermal printer</div>
-            <div style="font-size: 13px; color: var(--text-dim); line-height: 1.5;">
-              Plug the printer into this PC, install the manufacturer driver, then click
-              <b>Print</b> on any bill. Your operating system handles the rest.
-            </div>
-          </div>
 
-          <div style="padding: 14px 16px; background: rgba(255,255,255,.03); border-radius: 8px;">
-            <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">How to print a bill</div>
-            <ol style="font-size: 13px; color: var(--text-dim); line-height: 1.7; padding-left: 20px; margin: 6px 0 0;">
-              <li>Make an order from <b>POS Terminal</b></li>
-              <li>On the receipt page, click <b>&#128424; Print Receipt</b></li>
-              <li>Choose your thermal printer in the browser dialog</li>
-              <li>Set paper size to 80mm (or 58mm for small printers)</li>
-            </ol>
-          </div>
+        <div id="printer-status-banner" style="padding: 12px 14px; border-radius: 10px; background: rgba(148,163,184,.1); margin-bottom: 14px; font-size: 13px;">
+          Checking print server…
+        </div>
 
-          <div style="padding: 14px 16px; background: rgba(255,255,255,.03); border-radius: 8px;">
-            <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">Recommended printers</div>
-            <div style="font-size: 13px; color: var(--text-dim); line-height: 1.6;">
-              Any USB thermal printer with ESC/POS support:<br>
-              &middot; TVS RP 3200 (&#8377;1,500&ndash;2,500)<br>
-              &middot; Xprinter XP-80C (&#8377;2,000&ndash;3,000)<br>
-              &middot; Epson TM-T82 (&#8377;9,000+ &mdash; premium)<br>
-              <span style="font-size: 12px; opacity: .8;">
-                Bluetooth printers are NOT needed and usually don't work in browsers.
-              </span>
-            </div>
-          </div>
+        <div id="printer-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;"></div>
+
+        <div style="margin-top: 14px; font-size: 12px; color: var(--text-dim); line-height: 1.5;">
+          Print server runs on <code>http://127.0.0.1:9111</code>. Start it with
+          <code>python print_server.py</code> on this PC.
         </div>
       </div>
     </div>
@@ -387,6 +393,187 @@
     renderList();
     var btn = document.getElementById('connect-bluetooth-btn');
     if (btn) btn.addEventListener('click', connect);
+  });
+})();
+</script>
+<script>
+(function () {
+  async function loadPrinterStatus() {
+    var banner = document.getElementById('printer-status-banner');
+    var grid   = document.getElementById('printer-grid');
+    if (!banner || !grid) return;
+
+    try {
+      var r = await fetch('/printers/status');
+      var d = await r.json();
+
+      if (!d.online) {
+        banner.style.background = 'rgba(239,68,68,.15)';
+        banner.style.color = '#fca5a5';
+        banner.textContent = 'Print server OFFLINE — start python print_server.py on this PC';
+        grid.innerHTML = '';
+        return;
+      }
+
+      banner.style.background = 'rgba(34,197,94,.15)';
+      banner.style.color = '#86efac';
+      banner.textContent = 'Print server online · ' + d.printers.length + ' printer(s) configured';
+
+      grid.innerHTML = d.printers.map(function (name) {
+        return '<div style="padding:14px;border:1px solid rgba(148,163,184,.25);border-radius:10px;background:rgba(255,255,255,.03);">'
+          + '<div style="font-weight:700;font-size:14px;margin-bottom:4px;">' + name + '</div>'
+          + '<button type="button" class="btn btn-secondary btn-sm" data-test="' + name + '" style="font-size:12px;">Test print</button>'
+          + '<div class="printer-result" data-for="' + name + '" style="font-size:11.5px;margin-top:6px;color:var(--text-dim);"></div>'
+          + '</div>';
+      }).join('');
+
+      grid.querySelectorAll('[data-test]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          var name = b.dataset.test;
+          var out = grid.querySelector('.printer-result[data-for="' + name + '"]');
+          if (out) out.textContent = 'Sending…';
+          try {
+            var rr = await fetch('/printers/test/' + name, { method: 'POST' });
+            var dd = await rr.json();
+            if (out) out.textContent = dd.success ? '✓ printed' : '✗ ' + (dd.error || 'failed');
+          } catch (e) {
+            if (out) out.textContent = '✗ ' + e.message;
+          }
+        });
+      });
+    } catch (e) {
+      if (banner) {
+        banner.style.background = 'rgba(239,68,68,.15)';
+        banner.style.color = '#fca5a5';
+        banner.textContent = 'Could not reach /printers/status: ' + e.message;
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadPrinterStatus();
+    var btn = document.getElementById('printer-refresh');
+    if (btn) btn.addEventListener('click', loadPrinterStatus);
+    setInterval(loadPrinterStatus, 15000);
+  });
+})();
+</script>
+<script>
+(function () {
+  var KEY = 'uh_bt_devices';
+
+  function getList() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveList(l) {
+    try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
+  }
+
+  function render() {
+    var list = getList();
+    var wrap = document.getElementById('bt-list');
+    if (!wrap) return;
+
+    if (!list.length) {
+      wrap.innerHTML = '<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-dim); font-size: 13px; border: 1px dashed rgba(148,163,184,.3); border-radius: 10px;">'
+        + 'No Bluetooth devices saved yet. Click <b>+ Connect Bluetooth device</b>.'
+        + '</div>';
+      return;
+    }
+
+    wrap.innerHTML = list.map(function (d, i) {
+      return '<div style="padding:14px;border:1px solid rgba(34,197,94,.3);border-radius:10px;background:rgba(34,197,94,.08);position:relative;">'
+        + '<div style="font-size:20px;margin-bottom:6px;">&#128246;</div>'
+        + '<div style="font-weight:700;font-size:13.5px;word-break:break-word;">' + (d.name || 'Bluetooth device') + '</div>'
+        + '<div style="font-size:11px;color:var(--text-dim);margin-top:4px;word-break:break-all;">id: ' + (d.id || '').substring(0, 16) + '</div>'
+        + '<button type="button" data-forget="' + i + '" style="margin-top:8px;padding:3px 9px;font-size:11px;background:transparent;border:1px solid rgba(239,68,68,.5);color:#fca5a5;border-radius:6px;cursor:pointer;font-family:inherit;">Forget</button>'
+        + '</div>';
+    }).join('');
+
+    wrap.querySelectorAll('[data-forget]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var l = getList();
+        l.splice(parseInt(b.dataset.forget, 10), 1);
+        saveList(l);
+        render();
+      });
+    });
+  }
+
+  function checkSupport() {
+    var el = document.getElementById('bt-supported');
+    if (!el) return false;
+    if (!navigator.bluetooth) {
+      var onHttp = location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+      if (onHttp) {
+        el.style.background = 'rgba(234,179,8,.15)';
+        el.style.color = '#fde68a';
+        el.innerHTML = '&#9888; Web Bluetooth needs HTTPS or localhost. Use the deployed HTTPS site or open on the local PC.';
+      } else {
+        el.style.background = 'rgba(239,68,68,.15)';
+        el.style.color = '#fca5a5';
+        el.innerHTML = '&#10007; This browser doesn&rsquo;t support Web Bluetooth. Use Chrome or Edge on Windows / Android / macOS.';
+      }
+      return false;
+    }
+    el.style.background = 'rgba(34,197,94,.15)';
+    el.style.color = '#86efac';
+    el.innerHTML = '&#10003; Web Bluetooth is available. Click to pair a device.';
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    render();
+    var supported = checkSupport();
+
+    var btn = document.getElementById('bt-add-btn');
+    if (!btn) return;
+
+    btn.addEventListener('click', async function () {
+      if (!navigator.bluetooth) {
+        alert('Bluetooth is not available in this browser.\n\nUse Chrome or Edge on Windows/Android, over HTTPS or localhost.');
+        return;
+      }
+      try {
+        btn.disabled = true;
+        btn.textContent = 'Opening picker…';
+        var device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            'device_information', 'battery_service',
+            '000018f0-0000-1000-8000-00805f9b34fb',
+            '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+            'e7810a71-73ae-499d-8c15-faaef0c3f2'.replace('faaef0', 'faa9aef0'), // normalise
+            '0000ff00-0000-1000-8000-00805f9b34fb'
+          ]
+        });
+        if (!device) return;
+        var list = getList().filter(function (d) { return d.id !== device.id; });
+        list.push({ name: device.name || 'Bluetooth device', id: device.id, ts: Date.now() });
+        saveList(list);
+        render();
+
+        // best-effort: try to open GATT (works on real BLE peripherals)
+        try {
+          if (device.gatt) await device.gatt.connect();
+        } catch (e) {
+          console.warn('[bt] gatt connect failed:', e);
+        }
+
+        device.addEventListener('gattserverdisconnected', function () {
+          console.log('[bt] disconnected:', device.name);
+        });
+      } catch (err) {
+        if (err.name === 'NotFoundError') {
+          console.log('[bt] no device selected');
+        } else {
+          alert('Bluetooth error: ' + err.message);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Connect Bluetooth device';
+      }
+    });
   });
 })();
 </script>

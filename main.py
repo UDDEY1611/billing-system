@@ -22,7 +22,7 @@ from routes import (
     auth_routes, menu_routes, category_routes,
     customer_routes, order_routes, bill_routes,
     inventory_routes, table_routes, payment_routes,
-    dashboard_routes, report_routes, settings_routes
+    dashboard_routes, report_routes, settings_routes, printer_routes
 )
 
 # Create tables AFTER models are imported, and upgrade older SQLite schemas.
@@ -52,6 +52,7 @@ app.include_router(payment_routes.router)
 app.include_router(dashboard_routes.router)
 app.include_router(report_routes.router)
 app.include_router(settings_routes.router)
+app.include_router(printer_routes.router)
 
 
 @app.get("/")

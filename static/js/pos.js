@@ -268,6 +268,48 @@ function updateUpiQr(amount) {
 }
 
 /* ==================== settle & bill ==================== */
+
+/* ============================================================
+   Send KOT to the local print server (127.0.0.1:9111).
+   Silently does nothing if the server isn't running.
+   ============================================================ */
+async function sendKOTToPrintServer(orderData) {
+  try {
+    // Is the print server online?
+    var status = await fetch('/printers/status').then(function (r) { return r.json(); });
+    if (!status.online || !status.printers || !status.printers.length) {
+      console.log('[print] server offline or no printers — skipping');
+      return;
+    }
+
+    // Send to every kitchen printer that starts with "kot"
+    var kots = status.printers.filter(function (n) { return n.indexOf('kot') === 0; });
+    var bill = status.printers.filter(function (n) { return n === 'bill'; })[0] || null;
+
+    var payload = {
+      order_number: orderData.order_number || ('#' + orderData.order_id),
+      order_type: orderData.order_type || 'dine-in',
+      table: orderData.table || null,
+      time_str: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      notes: orderData.notes || null,
+      items: orderData.items || [],
+    };
+
+    var jobs = kots.map(function (name) {
+      return fetch('/printers/print-kot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({}, payload, { printer: name })),
+      });
+    });
+
+    await Promise.all(jobs).catch(function (e) { console.warn('[print] KOT error', e); });
+    console.log('[print] KOT sent to', kots.length, 'printer(s)');
+  } catch (e) {
+    console.warn('[print] server unavailable:', e.message);
+  }
+}
+
 async function processPaymentAndBill() {
   var btn = document.getElementById('btn-confirm-payment');
   if (btn) btn.disabled = true;
@@ -322,6 +364,15 @@ async function processPaymentAndBill() {
 
     safeCloseModal('payment-modal');
     safeToast('Bill ' + bill.bill_number + ' generated!', 'success');
+
+    // fire-and-forget KOT to kitchen printers
+    sendKOTToPrintServer({
+      order_id: bill.order_id,
+      order_number: bill.order_number,
+      order_type: orderType,
+      table: tableId ? getText('pos-table-select') : null,
+      items: cart.map(function (i) { return { item_name: i.name, quantity: i.qty }; }),
+    });
 
     if (receiptWindow) receiptWindow.location.href = '/bills/receipt-html/' + bill.id;
     if (shouldPrintKitchenKOT()) window.open('/orders/kot-html/' + bill.order_id, '_blank', 'width=380,height=500');

@@ -1,0 +1,49 @@
+"""Proxy endpoints for the local print server."""
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
+from dependencies.auth import require_login
+import urllib.request, json
+
+router = APIRouter(prefix="/printers", tags=["printers"])
+
+PRINT_SERVER = "http://127.0.0.1:9111"
+
+
+def _ping(path, method="GET", body=None, timeout=3):
+    url = PRINT_SERVER + path
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read().decode())
+    except Exception as e:
+        return 0, {"error": str(e)}
+
+
+@router.get("/status")
+def printer_status(user: dict = Depends(require_login)):
+    """Is the local print server running, and which printers does it know?"""
+    code, data = _ping("/")
+    if code == 200:
+        return {"online": True, "printers": data.get("printers", [])}
+    return {"online": False, "error": data.get("error", "print server offline"),
+            "printers": []}
+
+
+@router.post("/test/{name}")
+def printer_test(name: str, user: dict = Depends(require_login)):
+    """Send a test page to printer `name` (kot1/kot2/kot3/bill)."""
+    code, data = _ping(f"/test/{name}", method="POST")
+    if code == 200:
+        return data
+    raise HTTPException(502, data.get("error", "print failed"))
+
+
+@router.post("/print-kot")
+def proxy_print_kot(payload: dict, user: dict = Depends(require_login)):
+    """Forward a KOT payload to the local print server."""
+    code, data = _ping("/print-kot", method="POST", body=payload)
+    if code == 200:
+        return data
+    return JSONResponse({"success": False, "error": data.get("error", "print server unreachable")}, status_code=200)

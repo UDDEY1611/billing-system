@@ -1,0 +1,8 @@
+{
+  "printers": {
+    "kot1": { "name": "Kitchen 1",       "port": "COM3", "baud": 9600 },
+    "kot2": { "name": "Kitchen 2",       "port": "COM4", "baud": 9600 },
+    "kot3": { "name": "Kitchen 3",       "port": "COM5", "baud": 9600 },
+    "bill": { "name": "Billing Counter", "port": "COM6", "baud": 9600 }
+  }
+}
