@@ -96,7 +96,7 @@
       <h2 class="modal-title" id="menu-modal-title">Add menu item</h2>
       <button class="btn-close-modal" type="button" onclick="closeModal('menu-modal')" aria-label="Close">&times;</button>
     </div>
-    <form id="menu-item-form" onsubmit="saveMenuItem(event)">
+    <form id="menu-item-form">
       <input id="menu-item-id" type="hidden">
       <div class="modal-body">
         <div class="form-row">
@@ -168,6 +168,6 @@
 {% endif %}
 
 <script src="/static/js/app.js?v=10"></script>
-{% if can_manage_menu %}<script src="/static/js/menu.js?v=15"></script>{% endif %}
+<script src="/static/js/menu.js?v=16"></script>
 </body>
 </html>

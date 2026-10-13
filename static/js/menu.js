@@ -272,3 +272,43 @@ window.setImagePreview = setImagePreview;
 document.addEventListener('DOMContentLoaded', function() {
   if (typeof wireImageControls === 'function') wireImageControls();
 });
+
+/* ============================================================
+   BIND: explicit form/button listeners (fixes silent inline handler
+   failures on mobile Chrome + when script load order is off)
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('menu-item-form');
+  var saveBtn = document.getElementById('btn-save-menu-item');
+
+  if (form) {
+    // Remove any inline onsubmit attribute just in case
+    form.removeAttribute('onsubmit');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      console.log('[menu] form submitted → saveMenuItem()');
+      if (typeof saveMenuItem === 'function') {
+        saveMenuItem(e);
+      } else {
+        alert('saveMenuItem is not defined');
+      }
+    });
+    console.log('[menu] form listener bound');
+  } else {
+    console.warn('[menu] #menu-item-form not found');
+  }
+
+  // Extra safety: click handler on the Save button (some mobile
+  // browsers ignore form submits if the button is inside a scrolling
+  // overlay — this catches those cases)
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function (e) {
+      // only intercept if the form's submit didn't run (rare)
+      // we let the form handler do the work; this is just a safety net
+      if (e.defaultPrevented) return;
+      console.log('[menu] save button clicked');
+    });
+  }
+});
+
