@@ -542,3 +542,63 @@
     border: 1px solid rgba(148,163,184,.3);
   }
 }
+
+/* ============================================================
+   Modal + form flow — the <form> sits between .modal-box and
+   .modal-footer so it must also be a flex column
+   ============================================================ */
+@media (max-width: 900px) {
+  /* The <form> inside every modal-box */
+  html body .modal-overlay .modal-box > form {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  html body .modal-overlay .modal-box > form > .modal-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    min-height: 0 !important;
+    padding: 16px 18px !important;
+  }
+  html body .modal-overlay .modal-box > form > .modal-footer {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    gap: 8px !important;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) !important;
+    background: #0f2e26 !important;
+    border-top: 1px solid rgba(255,255,255,.15) !important;
+    box-shadow: 0 -6px 16px rgba(0,0,0,.4) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  html body .modal-overlay .modal-box > form > .modal-footer .btn {
+    flex: 1 1 0 !important;
+    min-height: 48px !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    border-radius: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Also handle modals WITHOUT a <form> (e.g. payment_modal) */
+  html body .modal-overlay .modal-box > .modal-footer {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    gap: 8px !important;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) !important;
+    background: #0f2e26 !important;
+    border-top: 1px solid rgba(255,255,255,.15) !important;
+  }
+  html body .modal-overlay .modal-box > .modal-footer .btn {
+    flex: 1 1 0 !important;
+    min-height: 48px !important;
+  }
+}
