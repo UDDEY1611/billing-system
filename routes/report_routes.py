@@ -24,11 +24,18 @@ def reports_page(
     daily = report_service.daily_sales(db, start_date, end_date)
     top = report_service.top_items(db, start_date, end_date)
     payments = report_service.payment_breakdown(db, start_date, end_date)
+    # Compute real per-period stats from the range
+    total_rev = daily.get("total_revenue", 0)
+    total_ord = daily.get("total_orders", 0)
+    total_items = daily.get("total_items", 0)
+    avg_order = round(total_rev / total_ord, 2) if total_ord else 0.0
+
     summary = {
-        "today_revenue": daily["total_revenue"],
-        "today_orders": daily["total_orders"],
-        "total_revenue": daily["total_revenue"],
-        "total_orders": daily["total_orders"],
+        "total_revenue": total_rev,
+        "total_orders": total_ord,
+        "total_items": total_items,
+        "avg_order": avg_order,
+        "days_in_range": len(daily.get("rows", [])),
     }
     return templates.TemplateResponse(
         request=request,
