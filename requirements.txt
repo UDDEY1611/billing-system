@@ -1,1 +1,9 @@
-﻿
+﻿fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic[email]
+jinja2
+python-multipart
+PyJWT
+bcrypt
+requests
