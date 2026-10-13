@@ -2,6 +2,7 @@
 uvicorn[standard]
 sqlalchemy
 pydantic[email]
+pydantic-settings
 jinja2
 python-multipart
 PyJWT
