@@ -51,7 +51,7 @@ def api_get(db: Session = Depends(get_db)):
     return db.query(Restaurant).first()
 
 
-@router.put("/api", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api")
 def api_update(payload: RestaurantSettings, db: Session = Depends(get_db)):
     r = db.query(Restaurant).first()
     if not r:

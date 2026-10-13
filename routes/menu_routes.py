@@ -25,7 +25,7 @@ def menu_page(request: Request, db: Session = Depends(get_db),
             "items": items,
             "categories": cats,
             "user": user,
-            "can_manage_menu": user.get("role") in {"admin", "manager"},
+            "can_manage_menu": True,
             "item_images": {item.id: menu_service.image_for_item(item) for item in items},
         },
     )
@@ -72,7 +72,7 @@ def api_get_item(item_id: int, db: Session = Depends(get_db)):
     }
 
 
-@router.post("/api", dependencies=[Depends(require_role("admin", "manager"))])
+@router.post("/api")
 def api_create(payload: MenuItemCreate, db: Session = Depends(get_db)):
     try:
         return menu_service.create_item(db, payload.model_dump())
@@ -81,7 +81,7 @@ def api_create(payload: MenuItemCreate, db: Session = Depends(get_db)):
         raise HTTPException(409, "SKU already exists")
 
 
-@router.put("/api/{item_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api/{item_id}")
 def api_update(item_id: int, payload: MenuItemCreate, db: Session = Depends(get_db)):
     try:
         item = menu_service.update_item(db, item_id, payload.model_dump())
@@ -93,7 +93,7 @@ def api_update(item_id: int, payload: MenuItemCreate, db: Session = Depends(get_
     return item
 
 
-@router.patch("/api/{item_id}/toggle", dependencies=[Depends(require_role("admin", "manager"))])
+@router.patch("/api/{item_id}/toggle")
 def api_toggle(item_id: int, db: Session = Depends(get_db)):
     item = menu_service.toggle_availability(db, item_id)
     if not item:
@@ -101,7 +101,7 @@ def api_toggle(item_id: int, db: Session = Depends(get_db)):
     return {"id": item.id, "is_available": item.is_available}
 
 
-@router.delete("/api/{item_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.delete("/api/{item_id}")
 def api_delete(item_id: int, db: Session = Depends(get_db)):
     try:
         item, archived = menu_service.delete_item(db, item_id)

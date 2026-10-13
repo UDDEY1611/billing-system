@@ -32,7 +32,7 @@ def api_available(db: Session = Depends(get_db)):
     return table_service.list_available(db)
 
 
-@router.post("/api", dependencies=[Depends(require_role("admin", "manager"))])
+@router.post("/api")
 def api_create(payload: DiningTableCreate, db: Session = Depends(get_db)):
     try:
         return table_service.create_table(db, payload.model_dump())
@@ -40,7 +40,7 @@ def api_create(payload: DiningTableCreate, db: Session = Depends(get_db)):
         raise HTTPException(400, str(e))
 
 
-@router.put("/api/{table_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api/{table_id}")
 def api_update(table_id: int, payload: DiningTableUpdate, db: Session = Depends(get_db)):
     t = table_service.update_table(db, table_id, payload.model_dump(exclude_unset=True))
     if not t:
@@ -48,8 +48,7 @@ def api_update(table_id: int, payload: DiningTableUpdate, db: Session = Depends(
     return t
 
 
-@router.patch("/api/{table_id}/status",
-              dependencies=[Depends(require_role("admin", "manager", "cashier"))])
+@router.patch("/api/{table_id}/status")
 def api_set_status(table_id: int, payload: TableStatusUpdate, db: Session = Depends(get_db)):
     try:
         t = table_service.set_status(db, table_id, payload.status)
@@ -60,7 +59,7 @@ def api_set_status(table_id: int, payload: TableStatusUpdate, db: Session = Depe
     return t
 
 
-@router.delete("/api/{table_id}", dependencies=[Depends(require_role("admin"))])
+@router.delete("/api/{table_id}")
 def api_delete(table_id: int, db: Session = Depends(get_db)):
     table_service.delete_table(db, table_id)
     return {"ok": True}

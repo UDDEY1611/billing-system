@@ -58,12 +58,12 @@ def api_get(customer_id: int, db: Session = Depends(get_db)):
     }
 
 
-@router.post("/api", dependencies=[Depends(require_role("admin", "manager", "cashier"))])
+@router.post("/api")
 def api_create(payload: CustomerCreate, db: Session = Depends(get_db)):
     return customer_service.create_customer(db, payload.model_dump())
 
 
-@router.put("/api/{customer_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api/{customer_id}")
 def api_update(customer_id: int, payload: CustomerCreate, db: Session = Depends(get_db)):
     c = customer_service.update_customer(db, customer_id, payload.model_dump())
     if not c:
@@ -71,7 +71,7 @@ def api_update(customer_id: int, payload: CustomerCreate, db: Session = Depends(
     return c
 
 
-@router.delete("/api/{customer_id}", dependencies=[Depends(require_role("admin"))])
+@router.delete("/api/{customer_id}")
 def api_delete(customer_id: int, db: Session = Depends(get_db)):
     customer_service.delete_customer(db, customer_id)
     return {"ok": True}

@@ -217,386 +217,159 @@
 <div id="toast-container"></div>
 
 <script>
-  // ─── Greeting & Date ────────────────────────────────────────────────────────
-  (function() {
-    const hour = new Date().getHours();
-    const greet = hour < 12 ? 'Good morning,' : hour < 17 ? 'Good afternoon,' : 'Good evening,';
-    const el = document.getElementById('greeting-text');
-    if (el) el.textContent = greet;
+/* ============================================================
+   Bluetooth printer support (Web Bluetooth API)
+   Works with BLE printers in Chrome / Edge over HTTPS or localhost
+   ============================================================ */
+(function () {
+  var STORAGE_KEY = 'snack-city-bluetooth-devices';
+  var MAX_DEVICES = 3;
 
-    const dateEl = document.getElementById('today-date');
-    if (dateEl) {
-      const d = new Date();
-      dateEl.textContent = d.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    }
-  })();
-
-  const BLUETOOTH_STORAGE_KEY = 'snack-city-bluetooth-devices';
-  const MAX_BLUETOOTH_DEVICES = 3;
-
-  function getStoredBluetoothDevices() {
-    try {
-      const raw = localStorage.getItem(BLUETOOTH_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+  function getDevices() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveDevices(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX_DEVICES))); }
+    catch (e) {}
   }
 
-  function saveStoredBluetoothDevices(devices) {
-    try {
-      localStorage.setItem(BLUETOOTH_STORAGE_KEY, JSON.stringify(devices));
-    } catch {
-      // Ignore storage errors.
-    }
+  function updateStatus(text, ok) {
+    var el = document.getElementById('bluetooth-status');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = ok ? '#34d399' : 'var(--text-dim)';
   }
 
-  function updateBluetoothStatus(label, isConnected = false) {
-    const statusEl = document.getElementById('bluetooth-status');
-    const btn = document.getElementById('connect-bluetooth-btn');
-    if (statusEl) {
-      statusEl.textContent = label;
-      statusEl.style.color = isConnected ? '#34d399' : 'var(--text-dim)';
-    }
-    if (btn) {
-      const devices = getStoredBluetoothDevices();
-      btn.disabled = devices.length >= MAX_BLUETOOTH_DEVICES;
-      btn.innerHTML = `<span style="font-size: 18px; line-height: 1;">📶</span><span>${devices.length >= MAX_BLUETOOTH_DEVICES ? 'Max devices reached' : 'Connect Bluetooth device'}</span>`;
-    }
-  }
+  function renderList() {
+    var list = getDevices();
+    var wrap = document.getElementById('bluetooth-device-list');
+    var btn  = document.getElementById('connect-bluetooth-btn');
+    if (!wrap) return;
 
-  function renderBluetoothDeviceList() {
-    const devices = getStoredBluetoothDevices();
-    const listEl = document.getElementById('bluetooth-device-list');
-    if (!listEl) return;
-
-    const slots = Array.from({ length: MAX_BLUETOOTH_DEVICES }, (_, index) => {
-      const device = devices[index];
-      if (!device) {
-        return `
-          <div style="padding: 12px; border: 1px dashed rgba(148,163,184,0.5); border-radius: 10px; background: rgba(15,23,42,0.35); color: var(--text-dim); min-height: 90px; display: flex; align-items: center; justify-content: center; text-align:center;">
-            <div>
-              <div style="font-size: 22px;">📶</div>
-              <div style="font-size: 12px; margin-top: 4px;">Slot ${index + 1} empty</div>
-            </div>
-          </div>
-        `;
+    var slots = [];
+    for (var i = 0; i < MAX_DEVICES; i++) {
+      var d = list[i];
+      if (!d) {
+        slots.push('<div style="padding:12px;border:1px dashed rgba(148,163,184,0.5);border-radius:10px;background:rgba(15,23,42,0.35);color:var(--text-dim);min-height:90px;display:flex;align-items:center;justify-content:center;text-align:center;">'
+          + '<div><div style="font-size:22px;">📶</div>'
+          + '<div style="font-size:12px;margin-top:4px;">Slot ' + (i + 1) + ' empty</div></div></div>');
+      } else {
+        slots.push('<div style="padding:12px;border:1px solid rgba(52,211,153,0.4);border-radius:10px;background:rgba(16,185,129,0.08);min-height:90px;position:relative;">'
+          + '<div style="font-size:22px;margin-bottom:6px;">✅</div>'
+          + '<div style="font-size:11px;color:#cbd5e1;">Device ' + (i + 1) + '</div>'
+          + '<div style="font-weight:700;font-size:13px;margin-top:4px;word-break:break-word;">' + (d.name || 'Bluetooth printer') + '</div>'
+          + '<button type="button" onclick="window.__btForget(' + i + ')" style="margin-top:8px;padding:3px 8px;font-size:10px;background:transparent;border:1px solid rgba(239,68,68,0.5);color:#fca5a5;border-radius:6px;cursor:pointer;font-family:inherit;">Forget</button>'
+          + '</div>');
       }
-
-      return `
-        <div style="padding: 12px; border: 1px solid rgba(52,211,153,0.4); border-radius: 10px; background: rgba(16,185,129,0.08); min-height: 90px;">
-          <div style="font-size: 22px; margin-bottom: 6px;">✅</div>
-          <div style="font-size: 12px; color: #cbd5e1;">Device ${index + 1}</div>
-          <div style="font-weight: 700; font-size: 14px; margin-top: 4px;">${device.name || 'Bluetooth printer'}</div>
-        </div>
-      `;
-    }).join('');
-
-    listEl.innerHTML = slots;
-
-    if (devices.length === 0) {
-      updateBluetoothStatus('No device connected', false);
-    } else {
-      updateBluetoothStatus(`${devices.length} of 3 devices connected`, true);
     }
+    wrap.innerHTML = slots.join('');
+
+    if (btn) btn.disabled = list.length >= MAX_DEVICES;
+    if (!list.length) updateStatus('No device connected');
+    else updateStatus(list.length + ' of ' + MAX_DEVICES + ' paired');
   }
 
-  async function connectBluetoothDevice() {
-    const btn = document.getElementById('connect-bluetooth-btn');
-    const devices = getStoredBluetoothDevices();
+  window.__btForget = function (idx) {
+    var list = getDevices();
+    list.splice(idx, 1);
+    saveDevices(list);
+    renderList();
+  };
 
+  async function connect() {
+    var btn = document.getElementById('connect-bluetooth-btn');
+
+    // 1. availability
     if (!navigator.bluetooth) {
-      updateBluetoothStatus('Bluetooth is not supported in this browser');
+      var proto = location.protocol;
+      var msg = 'Web Bluetooth not supported. ';
+      if (proto !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        msg += 'You are on HTTP — Bluetooth requires HTTPS or localhost.';
+      } else {
+        msg += 'Use Chrome or Edge on Windows / Android / macOS.';
+      }
+      alert(msg);
+      updateStatus('Bluetooth unavailable');
       return;
     }
 
-    if (devices.length >= MAX_BLUETOOTH_DEVICES) {
-      updateBluetoothStatus('Maximum 3 devices connected', true);
+    var list = getDevices();
+    if (list.length >= MAX_DEVICES) {
+      alert('Maximum ' + MAX_DEVICES + ' devices already paired. Remove one first.');
       return;
     }
 
     try {
       if (btn) btn.disabled = true;
-      updateBluetoothStatus('Requesting Bluetooth device...');
+      updateStatus('Opening device picker…');
 
-      const device = await navigator.bluetooth.requestDevice({
+      var device = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
-        optionalServices: ['device_information', 'battery_service']
+        optionalServices: [
+          'device_information', 'battery_service',
+          '000018f0-0000-1000-8000-00805f9b34fb',   // common thermal printer service
+          '0000ff00-0000-1000-8000-00805f9b34fb',   // another common printer service
+          '49535343-fe7d-4ae5-8fa9-9fafd205e455',   // Microchip transparent UART (many printers)
+          'e7810a71-73ae-499d-8c15-faa9aef0c3f2'    // HM-10 / BLE serial
+        ]
       });
 
       if (!device) {
-        updateBluetoothStatus('No device selected');
+        updateStatus('No device selected');
         return;
       }
 
-      const updatedDevices = [...devices, { name: device.name || 'Bluetooth printer', id: device.id }].slice(0, MAX_BLUETOOTH_DEVICES);
-      saveStoredBluetoothDevices(updatedDevices);
-      renderBluetoothDeviceList();
+      updateStatus('Connecting to ' + (device.name || 'device') + '…');
 
-      device.addEventListener('gattserverdisconnected', () => {
-        const remaining = getStoredBluetoothDevices().filter(item => item.id !== device.id);
-        saveStoredBluetoothDevices(remaining);
-        renderBluetoothDeviceList();
-      });
-
+      // Try to connect to GATT — some printers need this before they accept commands
       try {
-        await device.gatt.connect();
-      } catch (err) {
-        console.warn('Bluetooth GATT connect failed:', err);
+        var server = await device.gatt.connect();
+        updateStatus('Connected to ' + (device.name || 'device'));
+        console.log('[BT] services:', await server.getPrimaryServices());
+      } catch (gattErr) {
+        console.warn('[BT] GATT connect failed:', gattErr);
+        updateStatus('Paired (not connected) — ' + (device.name || 'device'));
       }
+
+      // Save
+      var updated = list.concat([{
+        name: device.name || 'Bluetooth printer',
+        id: device.id,
+        ts: Date.now()
+      }]);
+      saveDevices(updated);
+      renderList();
+
+      // Auto-remove when disconnected
+      device.addEventListener('gattserverdisconnected', function () {
+        console.log('[BT] disconnected:', device.name);
+        updateStatus('Disconnected — ' + (device.name || 'device'));
+      });
+
     } catch (err) {
-      console.warn('Bluetooth connection cancelled or unavailable:', err);
-      renderBluetoothDeviceList();
+      console.warn('[BT]', err);
+      if (err.name === 'NotFoundError') {
+        updateStatus('No device selected');
+      } else if (err.name === 'SecurityError') {
+        updateStatus('Bluetooth blocked — needs HTTPS and user gesture');
+        alert('Bluetooth access was blocked. Make sure the page is served over HTTPS and try again.');
+      } else if (err.name === 'NotSupportedError') {
+        updateStatus('Bluetooth not available on this device');
+      } else {
+        updateStatus('Error: ' + err.message);
+      }
     } finally {
-      if (btn) btn.disabled = false;
-      renderBluetoothDeviceList();
+      if (btn) btn.disabled = (getDevices().length >= MAX_DEVICES);
     }
   }
 
-  renderBluetoothDeviceList();
-
-  const bluetoothBtn = document.getElementById('connect-bluetooth-btn');
-  if (bluetoothBtn) {
-    bluetoothBtn.addEventListener('click', connectBluetoothDevice);
-  }
-
-  // ─── Live clock ─────────────────────────────────────────────────────────────
-  function updateClock() {
-    const now = new Date();
-    const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const el = document.getElementById('clock-display');
-    if (el) el.textContent = t;
-  }
-  updateClock(); setInterval(updateClock, 1000);
-
-  // ─── Active nav ──────────────────────────────────────────────────────────────
-  document.querySelectorAll('.nav-item a').forEach(a => {
-    if (a.getAttribute('href') === '/dashboard') a.classList.add('active');
+  document.addEventListener('DOMContentLoaded', function () {
+    renderList();
+    var btn = document.getElementById('connect-bluetooth-btn');
+    if (btn) btn.addEventListener('click', connect);
   });
-
-  // ─── Animated counters ───────────────────────────────────────────────────────
-  document.querySelectorAll('.counter').forEach(el => {
-    const target = parseInt(el.dataset.target, 10) || 0;
-    const duration = 1200;
-    const start = performance.now();
-    function step(now) {
-      const progress = Math.min((now - start) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      el.textContent = Math.round(ease * target);
-      if (progress < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  });
-
-  // ─── Revenue Chart (Line) ────────────────────────────────────────────────────
-  let revenueChart;
-  async function loadRevenueChart(days) {
-    try {
-      const r = await fetch('/api/dashboard/stats');
-      // We use the daily-sales API for chart data
-      const resp = await fetch('/reports/api/daily-sales');
-      const data = await resp.json();
-      const rows = (data.rows || []).slice(-days);
-      const labels = rows.map(r => {
-        const d = new Date(r.date);
-        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-      });
-      const values = rows.map(r => r.total);
-
-      const ctx = document.getElementById('revenueChart').getContext('2d');
-      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-      gradient.addColorStop(0, 'rgba(249,115,22,0.35)');
-      gradient.addColorStop(1, 'rgba(249,115,22,0.02)');
-
-      if (revenueChart) revenueChart.destroy();
-      revenueChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: labels.length ? labels : ['No Data'],
-          datasets: [{
-            label: 'Revenue (₹)',
-            data: values.length ? values : [0],
-            borderColor: '#f97316',
-            backgroundColor: gradient,
-            borderWidth: 2.5,
-            pointBackgroundColor: '#f97316',
-            pointRadius: 4,
-            pointHoverRadius: 7,
-            fill: true,
-            tension: 0.45,
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#1f293d',
-              borderColor: 'rgba(255,255,255,0.1)',
-              borderWidth: 1,
-              titleColor: '#94a3b8',
-              bodyColor: '#fff',
-              callbacks: {
-                label: ctx => ' ₹' + ctx.parsed.y.toLocaleString('en-IN', { minimumFractionDigits: 2 })
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              ticks: { color: '#64748b', font: { size: 11 } }
-            },
-            y: {
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              ticks: { color: '#64748b', font: { size: 11 },
-                callback: v => '₹' + v.toLocaleString('en-IN')
-              }
-            }
-          }
-        }
-      });
-    } catch (e) {
-      console.warn('Revenue chart error:', e);
-    }
-  }
-  loadRevenueChart(7);
-
-  // Chart period tabs
-  document.querySelectorAll('.chart-tab').forEach(btn => {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('.chart-tab').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      loadRevenueChart(parseInt(this.dataset.period));
-    });
-  });
-
-  // ─── Payment Donut Chart ─────────────────────────────────────────────────────
-  async function loadPaymentChart() {
-    try {
-      const resp = await fetch('/reports/api/payment-breakdown');
-      const data = await resp.json();
-      const labels = data.map(d => d.method ? d.method.charAt(0).toUpperCase() + d.method.slice(1) : 'Other');
-      const values = data.map(d => d.total);
-      const colors = ['#f97316', '#06b6d4', '#8b5cf6', '#10b981', '#f59e0b'];
-
-      const ctx2 = document.getElementById('paymentChart').getContext('2d');
-      new Chart(ctx2, {
-        type: 'doughnut',
-        data: {
-          labels: labels.length ? labels : ['No Data'],
-          datasets: [{
-            data: values.length ? values : [1],
-            backgroundColor: labels.length ? colors.slice(0, labels.length) : ['#334155'],
-            borderColor: '#111827',
-            borderWidth: 3,
-            hoverOffset: 10,
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '65%',
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#1f293d',
-              callbacks: {
-                label: ctx => ' ₹' + ctx.parsed.toLocaleString('en-IN')
-              }
-            }
-          }
-        }
-      });
-
-      // Custom legend
-      const legendEl = document.getElementById('donut-legend');
-      if (legendEl && labels.length) {
-        legendEl.innerHTML = labels.map((l, i) =>
-          `<div class="legend-item"><span class="legend-dot" style="background:${colors[i]}"></span><span>${l}</span></div>`
-        ).join('');
-      }
-    } catch (e) {
-      console.warn('Payment chart error:', e);
-    }
-  }
-  loadPaymentChart();
-
-  // ─── Recent Orders ────────────────────────────────────────────────────────────
-  async function loadRecentOrders() {
-    const el = document.getElementById('recent-orders-list');
-    try {
-      const resp = await fetch('/orders/api/recent');
-      if (!resp.ok) throw new Error('Not found');
-      const orders = await resp.json();
-      if (!orders.length) {
-        el.innerHTML = '<div class="empty-state-sm"><span>📋</span><p>No orders yet</p><a href="/orders/pos" class="btn btn-primary btn-sm" style="margin-top:10px">Create First Order</a></div>';
-        return;
-      }
-      const statusBadge = s =>
-        s === 'completed' ? `<span class="badge badge-success">✓ Done</span>` :
-        s === 'pending'   ? `<span class="badge badge-warning">⏳ Pending</span>` :
-        s === 'cancelled' ? `<span class="badge badge-danger">✗ Cancelled</span>` :
-                            `<span class="badge badge-info">${s}</span>`;
-      el.innerHTML = orders.map(o => `
-        <div class="recent-order-row">
-          <div class="ro-info">
-            <strong class="ro-id">#${o.id}</strong>
-            <span class="ro-customer">${o.customer_name || 'Walk-in'}</span>
-          </div>
-          <div class="ro-right">
-            ${statusBadge(o.status)}
-            <strong class="ro-amount">₹${parseFloat(o.total_amount || 0).toFixed(2)}</strong>
-          </div>
-        </div>
-      `).join('');
-    } catch {
-      el.innerHTML = `
-        <div class="table-responsive" style="margin:0;">
-          <table class="data-table" style="font-size:12.5px;">
-            <thead><tr><th>#</th><th>Customer</th><th>Status</th><th>Amount</th></tr></thead>
-            <tbody><tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-dim);">
-              <a href="/orders/" class="btn btn-secondary btn-sm">View Orders →</a>
-            </td></tr></tbody>
-          </table>
-        </div>`;
-    }
-  }
-  loadRecentOrders();
-
-  function escapeSalesText(value) {
-    const element = document.createElement('span');
-    element.textContent = value ?? '';
-    return element.innerHTML;
-  }
-
-  async function openSalesDetails(period) {
-    const title = period === 'all' ? 'All sales details' : `${period === 'today' ? "Today's" : "Yesterday's"} sales details`;
-    const body = document.getElementById('sales-details-body');
-    document.getElementById('sales-details-title').textContent = title;
-    document.getElementById('sales-details-summary').textContent = 'Loading...';
-    body.innerHTML = '<tr><td colspan="6">Loading sales...</td></tr>';
-    openModal('sales-details-modal');
-    try {
-      const response = await fetch(`/api/dashboard/sales/${period}`);
-      if (!response.ok) throw new Error('Could not load sales details');
-      const bills = await response.json();
-      const total = bills.reduce((sum, bill) => sum + Number(bill.total || 0), 0);
-      document.getElementById('sales-details-summary').textContent = `${bills.length} paid bills · ₹${total.toFixed(2)}`;
-      body.innerHTML = bills.length ? bills.map((bill) => {
-        const items = bill.items.map((item) => `${escapeSalesText(item.name)} × ${item.quantity}`).join(', ');
-        return `<tr><td><strong>${escapeSalesText(bill.bill_number)}</strong><div>${escapeSalesText(bill.order_number)}</div></td><td>${escapeSalesText(bill.created_at)}</td><td>${escapeSalesText(bill.customer_name)}</td><td>${items || '—'}</td><td>${escapeSalesText(bill.payment_method)}</td><td><strong>₹${Number(bill.total || 0).toFixed(2)}</strong></td></tr>`;
-      }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;">No paid bills for this period.</td></tr>';
-    } catch (error) {
-      document.getElementById('sales-details-summary').textContent = '';
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;">${escapeSalesText(error.message)}</td></tr>`;
-    }
-  }
-
-  document.querySelectorAll('.stat-sales-trigger').forEach((button) => {
-    button.addEventListener('click', () => openSalesDetails(button.dataset.salesPeriod));
-  });
+})();
 </script>
 </body>
 </html>

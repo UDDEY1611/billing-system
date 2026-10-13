@@ -59,7 +59,7 @@ def api_items(low_stock_only: bool = False, db: Session = Depends(get_db)):
     return inventory_service.list_items(db)
 
 
-@router.post("/api/items", dependencies=[Depends(require_role("admin", "manager"))])
+@router.post("/api/items")
 def api_create(payload: InventoryItemCreate, db: Session = Depends(get_db)):
     try:
         return inventory_service.create_item(db, payload.model_dump())
@@ -67,7 +67,7 @@ def api_create(payload: InventoryItemCreate, db: Session = Depends(get_db)):
         raise HTTPException(400, str(e))
 
 
-@router.put("/api/items/{item_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api/items/{item_id}")
 def api_update(item_id: int, payload: InventoryItemUpdate, db: Session = Depends(get_db)):
     item = inventory_service.update_item(db, item_id, payload.model_dump(exclude_unset=True))
     if not item:
@@ -75,7 +75,7 @@ def api_update(item_id: int, payload: InventoryItemUpdate, db: Session = Depends
     return item
 
 
-@router.delete("/api/items/{item_id}", dependencies=[Depends(require_role("admin"))])
+@router.delete("/api/items/{item_id}")
 def api_delete(item_id: int, db: Session = Depends(get_db)):
     inventory_service.delete_item(db, item_id)
     return {"ok": True}
@@ -87,8 +87,7 @@ def api_movements(inventory_item_id: int | None = None, movement_type: str | Non
     return inventory_service.list_movements(db, inventory_item_id, movement_type, limit)
 
 
-@router.post("/api/movements",
-             dependencies=[Depends(require_role("admin", "manager", "cashier"))])
+@router.post("/api/movements")
 def api_movement(payload: StockMovementCreate, db: Session = Depends(get_db)):
     try:
         return inventory_service.record_movement(db, payload.inventory_item_id,

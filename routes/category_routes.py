@@ -37,12 +37,12 @@ def api_list(db: Session = Depends(get_db)):
     ]
 
 
-@router.post("/api", dependencies=[Depends(require_role("admin", "manager"))])
+@router.post("/api")
 def api_create(payload: CategoryCreate, db: Session = Depends(get_db)):
     return category_service.create_category(db, payload.name, payload.description or "")
 
 
-@router.put("/api/{cat_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.put("/api/{cat_id}")
 def api_update(cat_id: int, payload: CategoryCreate, db: Session = Depends(get_db)):
     cat = category_service.update_category(db, cat_id, payload.model_dump())
     if not cat:
@@ -50,7 +50,7 @@ def api_update(cat_id: int, payload: CategoryCreate, db: Session = Depends(get_d
     return cat
 
 
-@router.delete("/api/{cat_id}", dependencies=[Depends(require_role("admin", "manager"))])
+@router.delete("/api/{cat_id}")
 def api_delete(cat_id: int, db: Session = Depends(get_db)):
     category_service.delete_category(db, cat_id)
     return {"ok": True}

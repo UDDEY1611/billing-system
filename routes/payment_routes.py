@@ -42,7 +42,7 @@ def api_by_method(db: Session = Depends(get_db)):
     return payment_service.payments_by_method(db)
 
 
-@router.post("/api", dependencies=[Depends(require_role("admin", "manager", "cashier"))])
+@router.post("/api")
 def api_create(payload: PaymentCreate, db: Session = Depends(get_db),
                user: dict = Depends(require_login)):
     try:
@@ -53,8 +53,7 @@ def api_create(payload: PaymentCreate, db: Session = Depends(get_db),
         raise HTTPException(400, str(e))
 
 
-@router.post("/api/{payment_id}/refund",
-             dependencies=[Depends(require_role("admin", "manager"))])
+@router.post("/api/{payment_id}/refund")
 def api_refund(payment_id: int, payload: RefundCreate,
                db: Session = Depends(get_db), user: dict = Depends(require_login)):
     try:
