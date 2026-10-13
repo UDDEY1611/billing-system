@@ -95,47 +95,84 @@ async function openEditMenuModal(id) {
 }
 
 async function saveMenuItem(e) {
-  // Upload the chosen image first (if any) and store its URL in the hidden field
-  try { if (typeof uploadMenuImage === 'function') await uploadMenuImage(); }
-  catch (e) { alert('Image upload failed: ' + e.message); return; }
-
-  e.preventDefault();
-  const id = document.getElementById('menu-item-id').value;
-  const payload = {
-    name: document.getElementById('item-name').value.trim(),
-    category_id: parseInt(document.getElementById('item-category').value) || null,
-    price: parseFloat(document.getElementById('item-price').value) || 0,
-    cost_price: parseFloat(document.getElementById('item-cost').value) || 0,
-    sku: document.getElementById('item-sku').value.trim() || null,
-    preparation_time: parseInt(document.getElementById('item-prep').value) || 0,
-    is_veg: document.getElementById('item-veg').checked,
-    is_available: document.getElementById('item-available').checked,
-    description: document.getElementById('item-desc').value.trim() || null,
-    image_url: (document.getElementById('item-image-url') || {}).value || null,
-  };
+  if (e && e.preventDefault) e.preventDefault();
+  console.log('[menu] saveMenuItem called');
 
   try {
-    const url = id ? `/menu/api/${id}` : '/menu/api';
-    const method = id ? 'PUT' : 'POST';
+    // 1. try uploading an image, but don't let that block the save
+    var imageUrl = null;
+    try {
+      if (typeof uploadMenuImage === 'function') {
+        imageUrl = await uploadMenuImage();
+        console.log('[menu] image uploaded:', imageUrl);
+      }
+    } catch (imgErr) {
+      console.warn('[menu] image upload failed:', imgErr);
+      if (typeof showToast === 'function') showToast('Image upload failed: ' + imgErr.message, 'error');
+      // continue — still save the item without the image
+    }
 
-    const res = await fetch(url, {
+    // 2. build payload safely
+    var getVal = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
+    var getChk = function (id) { var el = document.getElementById(id); return el ? el.checked : false; };
+    var getCheckedOrTrue = function (id) {
+      var el = document.getElementById(id);
+      return el ? el.checked : true;
+    };
+
+    var id = getVal('menu-item-id');
+    var name = (getVal('item-name') || '').trim();
+    var price = parseFloat(getVal('item-price')) || 0;
+
+    if (!name) { alert('Item name is required'); return; }
+    if (price <= 0) { alert('Price must be greater than 0'); return; }
+
+    var catRaw = getVal('item-category');
+    var payload = {
+      name: name,
+      category_id: catRaw ? parseInt(catRaw, 10) : null,
+      price: price,
+      cost_price: parseFloat(getVal('item-cost')) || 0,
+      sku: (getVal('item-sku') || '').trim() || null,
+      preparation_time: parseInt(getVal('item-prep'), 10) || 0,
+      is_veg: getChk('item-veg'),
+      is_available: getCheckedOrTrue('item-available'),
+      description: (getVal('item-desc') || '').trim() || null,
+      image_url: imageUrl,
+    };
+    console.log('[menu] payload:', payload);
+
+    var url = id ? ('/menu/api/' + id) : '/menu/api';
+    var method = id ? 'PUT' : 'POST';
+
+    var res = await fetch(url, {
       method: method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    console.log('[menu] response status:', res.status);
+
+    var data = await res.json().catch(function () { return {}; });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || 'Failed to save menu item');
+      var msg = data.detail || data.message || ('Save failed (' + res.status + ')');
+      console.error('[menu] save failed:', msg, data);
+      alert('Save failed: ' + (typeof msg === 'string' ? msg : JSON.stringify(msg)));
+      return;
     }
 
-    showToast(`Menu item ${id ? 'updated' : 'added'} successfully!`, 'success');
-    closeModal('menu-modal');
-    setTimeout(() => window.location.reload(), 800);
+    console.log('[menu] saved OK:', data);
+    if (typeof showToast === 'function') showToast('Item "' + name + '" saved', 'success');
+    if (typeof closeModal === 'function') closeModal('menu-modal');
+    setTimeout(function () { window.location.reload(); }, 500);
+
   } catch (err) {
-    showToast(err.message, 'error');
+    console.error('[menu] save crashed:', err);
+    alert('Save crashed: ' + err.message);
   }
 }
+
+
 
 async function toggleItemAvailability(id, input) {
   try {
