@@ -155,3 +155,69 @@
   window.addEventListener('resize', sync);
 })();
 
+/* ============================================================
+   Mobile topbar (hamburger + brand + user avatar)
+   ============================================================ */
+(function () {
+  function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+
+  function userInitial() {
+    try {
+      var u = (window.USER || {}).username || '';
+      if (!u) {
+        var m = document.querySelector('.sidebar a, .nav-sidebar a');
+        // fallback
+        return 'U';
+      }
+      return u.charAt(0).toUpperCase();
+    } catch (e) { return 'U'; }
+  }
+
+  function ensureMobileTopbar() {
+    if (document.getElementById('mobile-topbar')) return;
+    var bar = document.createElement('header');
+    bar.id = 'mobile-topbar';
+    bar.innerHTML =
+      '<div class="mt-left">'
+        + '<button type="button" class="mt-menu" id="mobile-hamburger-btn" aria-label="Menu">&#9776;</button>'
+        + '<div class="mt-brand">'
+          + '<div class="mt-name">UH Billing</div>'
+          + '<div class="mt-tag">POS System</div>'
+        + '</div>'
+      + '</div>'
+      + '<a href="/settings/" class="mt-user" aria-label="Settings">' + userInitial() + '</a>';
+    document.body.insertBefore(bar, document.body.firstChild);
+
+    var btn = document.getElementById('mobile-hamburger-btn');
+    if (btn) btn.addEventListener('click', function () {
+      document.body.classList.toggle('mobile-sidebar-open');
+    });
+
+    // overlay to close drawer
+    if (!document.getElementById('mobile-overlay')) {
+      var ov = document.createElement('div');
+      ov.id = 'mobile-overlay';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function () {
+        document.body.classList.remove('mobile-sidebar-open');
+      });
+    }
+  }
+
+  function removeMobileTopbar() {
+    var b = document.getElementById('mobile-topbar');
+    var o = document.getElementById('mobile-overlay');
+    if (b) b.remove();
+    if (o) o.remove();
+    document.body.classList.remove('mobile-sidebar-open');
+  }
+
+  function sync() {
+    if (isMobile()) ensureMobileTopbar();
+    else removeMobileTopbar();
+  }
+
+  document.addEventListener('DOMContentLoaded', sync);
+  window.addEventListener('resize', sync);
+})();
+
