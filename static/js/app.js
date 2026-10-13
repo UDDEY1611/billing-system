@@ -114,3 +114,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+
+/* ============================================================
+   Mobile: inject hamburger + overlay, toggle sidebar
+   ============================================================ */
+(function () {
+  function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+
+  function ensureHamburger() {
+    if (document.getElementById('mobile-hamburger')) return;
+    var btn = document.createElement('button');
+    btn.id = 'mobile-hamburger';
+    btn.type = 'button';
+    btn.innerHTML = '&#9776;';  // ☰
+    btn.setAttribute('aria-label', 'Open menu');
+    document.body.appendChild(btn);
+
+    var ov = document.createElement('div');
+    ov.id = 'mobile-overlay';
+    document.body.appendChild(ov);
+
+    btn.addEventListener('click', function () {
+      document.body.classList.toggle('mobile-sidebar-open');
+    });
+    ov.addEventListener('click', function () {
+      document.body.classList.remove('mobile-sidebar-open');
+    });
+    // close when a sidebar link is clicked
+    document.addEventListener('click', function (ev) {
+      var link = ev.target.closest && ev.target.closest('.sidebar a, .nav-sidebar a, .main-sidebar a');
+      if (link) document.body.classList.remove('mobile-sidebar-open');
+    });
+  }
+
+  function removeHamburger() {
+    var b = document.getElementById('mobile-hamburger');
+    var o = document.getElementById('mobile-overlay');
+    if (b) b.remove();
+    if (o) o.remove();
+    document.body.classList.remove('mobile-sidebar-open');
+  }
+
+  function sync() {
+    if (isMobile()) ensureHamburger();
+    else removeHamburger();
+  }
+
+  document.addEventListener('DOMContentLoaded', sync);
+  window.addEventListener('resize', sync);
+})();

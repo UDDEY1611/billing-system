@@ -1,0 +1,174 @@
+﻿/* ============================================================
+   UH Billing System — Mobile-friendly overrides
+   Loaded after every page's other stylesheets
+   ============================================================ */
+
+/* ---------- Hamburger + overlay (created by JS) ---------- */
+#mobile-hamburger {
+  display: none;
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 1001;
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d2691e, #b85614);
+  color: #fff;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  font-family: inherit;
+}
+#mobile-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 1000;
+}
+body.mobile-sidebar-open #mobile-overlay { display: block; }
+
+/* ---------- Phone / tablet layout ---------- */
+@media (max-width: 900px) {
+
+  /* show hamburger */
+  #mobile-hamburger { display: grid; place-items: center; }
+
+  /* sidebar becomes a slide-in drawer */
+  body > .sidebar,
+  body > aside.sidebar,
+  body > nav.sidebar,
+  body > .nav-sidebar,
+  body > .main-sidebar,
+  aside.sidebar {
+    position: fixed !important;
+    top: 0; left: 0;
+    height: 100vh !important;
+    width: 260px !important;
+    max-width: 82vw;
+    z-index: 1002;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: 0 0 40px rgba(0,0,0,.35);
+  }
+  body.mobile-sidebar-open > .sidebar,
+  body.mobile-sidebar-open > aside.sidebar,
+  body.mobile-sidebar-open > nav.sidebar,
+  body.mobile-sidebar-open > .nav-sidebar,
+  body.mobile-sidebar-open > .main-sidebar {
+    transform: translateX(0);
+  }
+
+  /* content shifts up so the hamburger doesn't cover anything */
+  .main-wrapper {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 56px;
+  }
+
+  /* tighter content padding */
+  .content-body { padding: 12px 12px 24px !important; }
+
+  /* card padding tightened */
+  .content-card { padding: 16px !important; border-radius: 12px !important; }
+  .card-header-bar { flex-wrap: wrap; gap: 10px; }
+
+  /* stacks stat cards into 1 column */
+  .stats-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* dashboard split → stack */
+  .dashboard-grid,
+  .dashboard-grid--split {
+    display: block !important;
+  }
+  .dashboard-grid > * { margin-bottom: 16px; }
+
+  /* generic form rows → stack */
+  .form-row {
+    display: block !important;
+  }
+  .form-row > * { margin-bottom: 12px; }
+
+  /* inputs touch-friendly */
+  .form-control, .form-select, input, select, textarea {
+    font-size: 16px !important;   /* prevents iOS auto-zoom on focus */
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  /* buttons touch-friendly */
+  .btn { min-height: 44px; padding: 12px 18px; font-size: 15px; }
+  .btn-sm { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+
+  /* tables horizontal-scroll instead of squish */
+  .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .data-table { min-width: 640px; }
+  .data-table th, .data-table td { padding: 10px 12px; font-size: 13px; }
+
+  /* POS terminal — stack catalog above cart */
+  .pos-container {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  .pos-catalog-panel,
+  .pos-cart-panel {
+    width: 100% !important;
+    max-height: none !important;
+  }
+  .pos-items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .pos-item-card { min-height: 140px; }
+  .pos-item-title { font-size: 13px; }
+  .pos-item-price { font-size: 14px; }
+
+  /* cart sticky to bottom on scroll? — keep it normal but visible */
+  .cart-items-list { max-height: 40vh; overflow-y: auto; }
+
+  /* modals → full screen on phone */
+  .modal-box {
+    width: calc(100% - 20px) !important;
+    max-width: 100% !important;
+    max-height: 92vh !important;
+    overflow-y: auto;
+    border-radius: 14px !important;
+  }
+  .modal-overlay { padding: 10px !important; align-items: flex-end !important; }
+
+  /* welcome banner heading smaller */
+  .welcome-name { font-size: 22px !important; }
+  .welcome-banner { padding: 16px !important; }
+
+  /* login page already handled by its own media queries */
+  .auth-layout { grid-template-columns: 1fr !important; }
+}
+
+/* ---------- Very small phones ---------- */
+@media (max-width: 480px) {
+  .content-body { padding: 10px 8px 24px !important; }
+  .content-card { padding: 12px !important; }
+  .stat-value { font-size: 24px !important; }
+  .stat-label, .stat-desc { font-size: 12px !important; }
+  .pos-items-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .sidebar { width: 240px !important; }
+  #mobile-hamburger { width: 40px; height: 40px; font-size: 20px; }
+}
+
+/* ---------- Safe-area for notched phones ---------- */
+@supports (padding: max(0px)) {
+  .content-body { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  #mobile-hamburger { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+}
