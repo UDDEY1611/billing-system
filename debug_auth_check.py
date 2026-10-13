@@ -1,6 +1,6 @@
 import os
 
-os.chdir('c:/Users/subba/OneDrive/Desktop/uday/snack city billing/snack city pos')
+os.chdir('c:/Users/subba/OneDrive/Desktop/uday/uh billing system billing/uh billing system pos')
 os.environ['DATABASE_URL'] = 'sqlite:///./test_auth2.db'
 
 import main

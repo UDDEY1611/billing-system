@@ -30,7 +30,7 @@ def _left_right(left: str, right: str, width: int) -> str:
 
 def format_receipt(order, bill=None, restaurant=None, width: int = WIDTH_80MM) -> str:
     lines = []
-    name = getattr(restaurant, "name", None) or "Snack City"
+    name = getattr(restaurant, "name", None) or "UH Billing System"
     lines.append(_center(name.upper(), width))
     lines.append(_line(width, "="))
     bill_number = getattr(bill, "bill_number", None) or f"ORDER-{getattr(order, 'id', '?')}"

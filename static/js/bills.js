@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Bills & Receipts Controller
+ * UH Billing System — Bills & Receipts Controller
  */
 
 function searchBills() {

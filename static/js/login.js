@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Login Page Controller
+ * UH Billing System — Login Page Controller
  */
 
 function fillDemo(username, password) {

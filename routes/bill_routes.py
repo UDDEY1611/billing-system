@@ -264,7 +264,7 @@ table td {{ padding: 4px 0; }}
 <div class="divider"></div>
 <div class="footer">
   <p>{rest_footer}</p>
-  <p>*** Powered by Snack City POS ***</p>
+  <p>*** Powered by UH Billing System ***</p>
 </div>
 </body></html>"""
     return HTMLResponse(content=html)

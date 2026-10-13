@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Snack City POS & Billing",
-  "short_name": "Snack City",
-  "description": "Snack City point of sale and billing",
+  "name": "UH Billing System & Billing",
+  "short_name": "UH Billing System",
+  "description": "UH Billing System point of sale and billing",
   "start_url": "/login",
   "scope": "/",
   "display": "standalone",

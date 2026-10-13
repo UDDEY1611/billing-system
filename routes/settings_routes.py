@@ -105,7 +105,7 @@ async def upload_upi_qr(file: UploadFile = File(...),
 
     rest = db.query(Restaurant).first()
     if not rest:
-        rest = Restaurant(name="Snack City", tax_percent=5.0)
+        rest = Restaurant(name="UH Billing System", tax_percent=5.0)
         db.add(rest); db.flush()
     rest.upi_qr_path = f"/static/uploads/{dest.name}"
     db.commit(); db.refresh(rest)
@@ -128,7 +128,7 @@ def delete_upi_qr(db: Session = Depends(get_db)):
 def set_upi_id(payload: dict, db: Session = Depends(get_db)):
     rest = db.query(Restaurant).first()
     if not rest:
-        rest = Restaurant(name="Snack City", tax_percent=5.0)
+        rest = Restaurant(name="UH Billing System", tax_percent=5.0)
         db.add(rest); db.flush()
     rest.upi_id = (payload.get("upi_id") or "").strip() or None
     db.commit()

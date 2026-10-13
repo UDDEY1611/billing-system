@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Dashboard Controller
+ * UH Billing System — Dashboard Controller
  */
 
 async function refreshDashboardStats() {

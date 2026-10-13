@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    APP_NAME: str = "Snack City POS"
+    APP_NAME: str = "UH Billing System"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
 

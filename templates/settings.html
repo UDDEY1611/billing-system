@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Settings — Snack City POS</title>
+  <title>Settings — UH Billing System</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
           <div class="form-group">
             <label class="form-label">Restaurant Name *</label>
             <input type="text" name="name" class="form-control"
-              value="{{ restaurant.name if restaurant else '' }}" placeholder="Snack City" required>
+              value="{{ restaurant.name if restaurant else '' }}" placeholder="UH Billing System" required>
           </div>
           <div class="form-group">
             <label class="form-label">Phone</label>
@@ -132,7 +132,7 @@
       <div style="flex:1;min-width:260px;">
         <div class="form-group">
           <label class="form-label">UPI ID (optional)</label>
-          <input type="text" id="upi-id-input" class="form-control" placeholder="e.g. snackcity@ybl">
+          <input type="text" id="upi-id-input" class="form-control" placeholder="e.g. uhbilling@ybl">
           <p style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">
             Used only if no QR image is uploaded.
           </p>

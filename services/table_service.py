@@ -1,5 +1,5 @@
 """
-Table service — dining table management for Snack City POS.
+Table service — dining table management for UH Billing System.
 
 Handles:
     - CRUD for DiningTable

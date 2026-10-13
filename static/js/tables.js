@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Tables Controller (v4)
+ * UH Billing System — Tables Controller (v4)
  */
 console.log('[tables.js v4] loaded');
 

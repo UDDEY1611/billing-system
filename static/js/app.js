@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Global Application Utilities & UI Interactivity
+ * UH Billing System — Global Application Utilities & UI Interactivity
  */
 
 // 1. Toast Notification System

@@ -1,5 +1,5 @@
 """
-rebuild_all.py — writes every missing/empty source file for Snack City POS.
+rebuild_all.py — writes every missing/empty source file for UH Billing System.
 
 Run:
     python rebuild_all.py
@@ -147,7 +147,7 @@ class Restaurant(Base):
     __tablename__ = "restaurant"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), default="Snack City", nullable=False)
+    name = Column(String(100), default="UH Billing System", nullable=False)
     tagline = Column(String(150))
     address = Column(Text)
     phone = Column(String(20))
@@ -499,7 +499,7 @@ def _left_right(left: str, right: str, width: int) -> str:
 
 def format_receipt(order, bill=None, restaurant=None, width: int = WIDTH_80MM) -> str:
     lines = []
-    name = getattr(restaurant, "name", None) or "Snack City"
+    name = getattr(restaurant, "name", None) or "UH Billing System"
     lines.append(_center(name.upper(), width))
     lines.append(_line(width, "="))
     bill_number = getattr(bill, "bill_number", None) or f"ORDER-{getattr(order, 'id', '?')}"

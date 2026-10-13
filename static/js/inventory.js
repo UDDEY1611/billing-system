@@ -1,5 +1,5 @@
 ﻿/**
- * Snack City POS — Inventory Controller (v3)
+ * UH Billing System — Inventory Controller (v3)
  */
 console.log('[inventory.js v3] loaded');
 

@@ -14,7 +14,7 @@
   if (standalone) {
     installButton.textContent = 'Installed';
     installButton.disabled = true;
-    showFeedback('Snack City is installed on this device.');
+    showFeedback('UH Billing System is installed on this device.');
   }
 
   window.addEventListener('beforeinstallprompt', event => {
@@ -26,7 +26,7 @@
     installPrompt = null;
     installButton.textContent = 'Installed';
     installButton.disabled = true;
-    showFeedback('Snack City is installed on this device.');
+    showFeedback('UH Billing System is installed on this device.');
   });
 
   installButton.addEventListener('click', async () => {
@@ -35,13 +35,13 @@
       const choice = await installPrompt.userChoice;
       installPrompt = null;
       showFeedback(choice.outcome === 'accepted'
-        ? 'Snack City is being installed.'
+        ? 'UH Billing System is being installed.'
         : 'Installation was cancelled. You can try again from your browser menu.');
       return;
     }
 
     if (!window.isSecureContext) {
-      showFeedback('Install requires a secure HTTPS connection. Open the HTTPS version of Snack City on this device.');
+      showFeedback('Install requires a secure HTTPS connection. Open the HTTPS version of UH Billing System on this device.');
       return;
     }
 
@@ -53,7 +53,7 @@
     } else if (/Android/i.test(userAgent)) {
       showFeedback('Open your browser menu and choose Install app or Add to Home Screen.');
     } else {
-      showFeedback('In Chrome or Edge, use the install icon in the address bar or choose Install Snack City from the browser menu.');
+      showFeedback('In Chrome or Edge, use the install icon in the address bar or choose Install UH Billing System from the browser menu.');
     }
   });
 

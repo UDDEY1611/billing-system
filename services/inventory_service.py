@@ -1,5 +1,5 @@
 """
-Inventory service for Snack City POS.
+Inventory service for UH Billing System.
 
 Handles:
     - CRUD for InventoryItem

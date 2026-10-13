@@ -1,5 +1,5 @@
 /**
- * Snack City POS — Payments Controller
+ * UH Billing System — Payments Controller
  */
 
 function openRefundModal(paymentId, maxAmount) {

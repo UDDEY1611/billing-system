@@ -176,7 +176,7 @@ table {{ width: 100%; border-collapse: collapse; }}
 <div class="divider"></div>
 <table><tbody>{items_html}</tbody></table>
 <div class="divider"></div>
-<p style="font-size:12px;">Snack City POS</p>
+<p style="font-size:12px;">UH Billing System</p>
 </body></html>"""
     return HTMLResponse(content=html)
 

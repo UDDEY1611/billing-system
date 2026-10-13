@@ -60,7 +60,7 @@ function setImagePreview(url) {
 }
 
 /**
- * Snack City POS — Menu Management Controller
+ * UH Billing System — Menu Management Controller
  */
 
 function openAddMenuModal() {

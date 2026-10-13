@@ -1,5 +1,5 @@
 """
-seed_data.py — seeds the Snack City POS database with rich, realistic data.
+seed_data.py — seeds the UH Billing System database with rich, realistic data.
 """
 
 from datetime import datetime, timedelta
@@ -29,7 +29,7 @@ def seed():
     init_db()
     db = SessionLocal()
 
-    print("Seeding Snack City POS database...")
+    print("Seeding UH Billing System database...")
 
     # 1. Admin & Cashier User
     admin = db.query(User).filter_by(username="admin").first()
@@ -38,7 +38,7 @@ def seed():
             username="admin",
             hashed_password=get_password_hash("admin123"),
             full_name="Administrator",
-            email="admin@snackcity.com",
+            email="admin@uhbilling.com",
             phone="9876543210",
             role="admin",
             is_active=True,
@@ -52,7 +52,7 @@ def seed():
             username="cashier",
             hashed_password=get_password_hash("cashier123"),
             full_name="Alex Cashier",
-            email="cashier@snackcity.com",
+            email="cashier@uhbilling.com",
             phone="9876543211",
             role="cashier",
             is_active=True,
@@ -66,17 +66,17 @@ def seed():
     rest = db.query(Restaurant).first()
     if not rest:
         rest = Restaurant(
-            name="Snack City Bistro & Cafe",
+            name="UH Billing System Bistro & Cafe",
             tagline="Fresh Bites • Good Vibes • Fast Service",
             address="Shop 12, Food Galleria, MG Road, Bangalore 560001",
             phone="+91 98450 12345",
-            email="hello@snackcitypos.com",
+            email="hello@uhbillingpos.com",
             gst_number="29ABCDE1234F1Z5",
             fssai_number="11223344556677",
             tax_percent=5.0,
             service_charge_percent=0.0,
             currency_symbol="₹",
-            receipt_footer="Thank you for dining with us! Follow @snackcitycafe",
+            receipt_footer="Thank you for dining with us! Follow @uhbillingcafe",
             is_open=True,
         )
         db.add(rest)

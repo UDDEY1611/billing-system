@@ -6,7 +6,7 @@ class Restaurant(Base):
     __tablename__ = "restaurant"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), default="Snack City", nullable=False)
+    name = Column(String(100), default="UH Billing System", nullable=False)
     tagline = Column(String(150))
     address = Column(Text)
     phone = Column(String(20))

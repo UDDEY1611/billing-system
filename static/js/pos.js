@@ -1,5 +1,5 @@
 ﻿/**
- * Snack City POS — POS Terminal Controller (clean v2)
+ * UH Billing System — POS Terminal Controller (clean v2)
  */
 console.log('[pos.js v2] loaded');
 
