@@ -219,80 +219,66 @@
     } else {
       document.body.classList.remove('mob-drawer-open');
       var ids = ['mob-topbar', 'mob-overlay', 'mob-drawer', 'mob-bottom-nav', 'mob-quick-actions'];
-      ids.forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.remove();
-      });
-      var sb = document.querySelector('.sidebar');
-      if (sb) sb.style.removeProperty('display');
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', sync);
-  window.addEventListener('resize', sync);
-  // handle navigation between pages that may preserve the DOM
-  window.addEventListener('load', sync);
-})();
+      ids.forEach
 
 /* ============================================================
-   Light / Dark theme toggle
+   Light / Dark theme — floating toggle in the top-right corner
    ============================================================ */
 (function () {
   var KEY = 'uh-theme';
-  var ICON_SUN  = '\u2600\uFE0F'; // ☀️
-  var ICON_MOON = '\uD83C\uDF19'; // 🌙
+  var SUN  = '\u2600\uFE0F';   // ☀️
+  var MOON = '\uD83C\uDF19';   // 🌙
 
   function apply(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(KEY, theme);
-    // update all toggle buttons
-    document.querySelectorAll('#theme-toggle').forEach(function (b) {
-      b.textContent = theme === 'light' ? ICON_MOON : ICON_SUN;
-      b.setAttribute('title', theme === 'light' ? 'Switch to dark' : 'Switch to light');
-      b.setAttribute('aria-label', b.getAttribute('title'));
-    });
+    var btn = document.getElementById('theme-toggle-fab');
+    if (btn) {
+      btn.textContent = theme === 'light' ? MOON : SUN;
+      btn.title = theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
+    }
   }
 
-  function current() {
-    return localStorage.getItem(KEY) || 'dark';
-  }
+  function current() { return localStorage.getItem(KEY) || 'dark'; }
 
   function toggle() {
     apply(current() === 'light' ? 'dark' : 'light');
   }
 
   function makeButton() {
+    if (document.getElementById('theme-toggle-fab')) return;
     var b = document.createElement('button');
-    b.id = 'theme-toggle';
+    b.id = 'theme-toggle-fab';
     b.type = 'button';
+    b.setAttribute('aria-label', 'Toggle theme');
     b.addEventListener('click', toggle);
-    return b;
+    // fixed positioning right under the topbar's right edge
+    b.style.cssText = [
+      'position: fixed',
+      'top: 12px',
+      'right: 12px',
+      'width: 42px',
+      'height: 42px',
+      'border-radius: 12px',
+      'border: 1px solid var(--border, rgba(148,163,184,.25))',
+      'background: var(--bg-elevated, #1a2234)',
+      'color: var(--text, #e6ecf4)',
+      'font-size: 18px',
+      'cursor: pointer',
+      'display: grid',
+      'place-items: center',
+      'z-index: 9999',
+      'box-shadow: 0 4px 12px rgba(0,0,0,.25)',
+      'transition: transform .15s'
+    ].join(';');
+    document.body.appendChild(b);
+    apply(current());
   }
 
-  function ensureButtons() {
-    // Mobile topbar — insert before the user avatar
-    var mobUser = document.querySelector('#mob-topbar .mob-topbar-user');
-    if (mobUser && !document.querySelector('#mob-topbar #theme-toggle')) {
-      var mb = makeButton();
-      mobUser.parentNode.insertBefore(mb, mobUser);
-      mb.style.marginRight = '8px';
-    }
-    // Desktop navbar — insert before the notif buttons
-    var deskRight = document.querySelector('.top-navbar .navbar-right, .navbar-right');
-    if (deskRight && !deskRight.querySelector('#theme-toggle')) {
-      var db = makeButton();
-      deskRight.insertBefore(db, deskRight.firstChild);
-    }
-  }
-
-  // Apply immediately (avoid flash of wrong theme)
+  // Apply immediately so there's no flash of wrong theme
   apply(current());
 
-  document.addEventListener('DOMContentLoaded', function () {
-    ensureButtons();
-    // the mobile shell rebuilds the topbar on resize, so re-check periodically
-    setInterval(ensureButtons, 800);
-  });
-  window.addEventListener('resize', ensureButtons);
+  document.addEventListener('DOMContentLoaded', makeButton);
+  window.addEventListener('resize', makeButton);
 })();
 
