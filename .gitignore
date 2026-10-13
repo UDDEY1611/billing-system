@@ -86,3 +86,5 @@ desktop.ini
 # ============ Logs ============
 *.log
 startup.log
+
+_*.py
