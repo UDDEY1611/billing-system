@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ code }} Error — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .error-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 40px;
+      background: var(--bg-app);
+    }
+    .error-code {
+      font-family: var(--font-heading);
+      font-size: 120px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f97316, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .error-msg {
+      font-size: 22px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+  </style>
+</head>
+<body>
+<div class="error-page">
+  <div class="error-code">{{ code }}</div>
+  <div class="error-msg">{{ message }}</div>
+  <a href="/dashboard" class="btn btn-primary">← Back to Dashboard</a>
+</div>
+</body>
+</html>

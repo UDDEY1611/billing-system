@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <!-- Payment summary by method — always visible, values from DB -->
+    {% set cash_row = (by_method | selectattr('method','equalto','cash') | list | first) %}
+    {% set upi_row  = (by_method | selectattr('method','equalto','upi')  | list | first) %}
+    {% set card_row = (by_method | selectattr('method','equalto','card') | list | first) %}
+    <div class="stats-grid" style="margin-bottom: 28px;">
+      <div class="stat-card">
+        <div class="stat-label">💵 CASH</div>
+        <div class="stat-value">₹{{ '%.2f'|format(cash_row.total if cash_row else 0) }}</div>
+        <div class="stat-desc">{{ cash_row.count if cash_row else 0 }} payment(s)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">📱 UPI</div>
+        <div class="stat-value">₹{{ '%.2f'|format(upi_row.total if upi_row else 0) }}</div>
+        <div class="stat-desc">{{ upi_row.count if upi_row else 0 }} payment(s)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">💳 CARD</div>
+        <div class="stat-value">₹{{ '%.2f'|format(card_row.total if card_row else 0) }}</div>
+        <div class="stat-desc">{{ card_row.count if card_row else 0 }} payment(s)</div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">💳 Payment Transactions</span>
+        <input type="text" id="payment-search-input" class="form-control" placeholder="Search by Order ID..." onkeyup="searchPayments()" style="width: 250px;">
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Order</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>#{{ p.order_id }}</strong></td>
+              <td>
+                {% if p.method == 'cash' %}
+                  <span class="badge badge-success">💵 Cash</span>
+                {% elif p.method == 'upi' %}
+                  <span class="badge badge-info">📱 UPI</span>
+                {% elif p.method == 'card' %}
+                  <span class="badge badge-info">💳 Card</span>
+                {% else %}
+                  <span class="badge badge-muted">{{ p.method }}</span>
+                {% endif %}
+              </td>
+              <td><strong>₹{{ '%.2f'|format(p.amount) }}</strong></td>
+              <td>
+                {% if p.status == 'completed' %}
+                  <span class="badge badge-success">✓ {{ p.status }}</span>
+                {% elif p.status == 'pending' %}
+                  <span class="badge badge-warning">⏳ {{ p.status }}</span>
+                {% else %}
+                  <span class="badge badge-danger">{{ p.status }}</span>
+                {% endif %}
+              </td>
+              <td>{{ p.created_at.strftime('%d %b %Y, %I:%M %p') if p.created_at else '—' }}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" onclick="promptDeletePayment({{ p.id }})">Delete</button>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-dim);">
+                No payment transactions yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="delete-payment-modal" style="display:none; justify-content:center; align-items:center;">
+  <div class="modal-box" style="text-align:center;">
+    <h2 style="margin-top:0;">Delete Payment?</h2>
+    <p>Are you sure you want to delete this payment? This will also cancel the order. This action cannot be undone.</p>
+    <div style="margin-top:20px; display:flex; justify-content:center; gap:10px;">
+      <button class="btn btn-secondary" onclick="closeDeletePaymentModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDeletePayment()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const el = document.getElementById('clock-display');
+    if (el) el.textContent = t;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+  document.querySelectorAll('.nav-item a').forEach(a => {
+    if (a.getAttribute('href') === '/payments/') a.classList.add('active');
+  });
+</script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/payments.js"></script>
+</body>
+</html>

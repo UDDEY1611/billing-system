@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>POS Terminal - Snack City</title>
+	<link rel="stylesheet" href="/static/css/style.css">
+	<link rel="stylesheet" href="/static/css/pos.css?v=6">
+</head>
+<body data-tax-percent="{{ tax_percent|default(5) }}">
+	{% include "components/sidebar.html" %}
+	<div class="main-wrapper pos-main-wrapper">
+		{% include "components/navbar.html" %}
+		<main class="content-body pos-content-body">
+			<div class="pos-screen-heading">
+				<div>
+					<h2>Build a bill</h2>
+					<p>Select menu products, set quantities, then settle the order.</p>
+				</div>
+				<span class="pos-tax-note">Tax: {{ tax_percent|default(5) }}%</span>
+			</div>
+
+			<div class="pos-container">
+				<section class="pos-catalog-panel" aria-label="Product catalog">
+					<div class="pos-filter-bar">
+						<label class="pos-search-wrapper">
+							<span class="search-icon" aria-hidden="true">⌕</span>
+							<input id="pos-search" class="pos-search-input" type="search" placeholder="Search products or SKU" autocomplete="off">
+						</label>
+						<button type="button" class="veg-toggle-btn" onclick="toggleVegFilter(this)">
+							<span aria-hidden="true">●</span> Vegetarian
+						</button>
+					</div>
+
+					<nav class="pos-categories-nav" aria-label="Product categories">
+						<button type="button" class="cat-pill active" onclick="filterCategory('all', this)">All products</button>
+						{% for category in categories %}
+						<button type="button" class="cat-pill" onclick="filterCategory('{{ category.id }}', this)">{{ category.name }}</button>
+						{% endfor %}
+					</nav>
+
+					<div class="pos-items-grid">
+						{% for item in items if item.is_available %}
+						<button type="button" class="pos-item-card"
+							    data-item-id="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.price }}" data-sku="{{ item.sku or '' }}"
+										data-category="{{ item.category_id or '' }}" data-veg="{{ 'true' if item.is_veg else 'false' }}"
+										aria-label="Add {{ item.name }} to bill">
+							<span class="pos-item-image-wrap">
+								<img class="pos-item-image" src="{{ item_images[item.id] }}" alt="" loading="lazy" decoding="async">
+							</span>
+							<span class="item-top-row">
+								<span class="item-badge">{{ item.sku or 'MENU ITEM' }}</span>
+								<span class="item-veg-mark {{ 'is-veg' if item.is_veg else 'is-non-veg' }}" aria-label="{{ 'Vegetarian' if item.is_veg else 'Non-vegetarian' }}">{{ 'V' if item.is_veg else 'NV' }}</span>
+							</span>
+							<span class="pos-item-title">{{ item.name }}</span>
+							{% if item.description %}<span class="pos-item-desc">{{ item.description }}</span>{% endif %}
+							<span class="item-bottom-row">
+								<span class="pos-item-price">₹{{ '%.2f'|format(item.price) }}</span>
+								<span class="btn-add-quick" aria-hidden="true">+</span>
+							</span>
+						</button>
+						{% else %}
+						<p class="pos-no-products">No available products. Add menu items to start billing.</p>
+						{% endfor %}
+					</div>
+				</section>
+
+				<aside class="pos-cart-panel" aria-label="Current bill">
+					<div class="cart-header">
+						<h3>Current bill <span id="cart-badge-count" class="cart-item-count">0</span></h3>
+						<button type="button" class="btn-clear-cart" onclick="clearCart()">Clear</button>
+					</div>
+
+					<div class="cart-meta-bar">
+						<select id="pos-order-type" class="meta-control" aria-label="Order type">
+							<option value="dine-in">Dine-in</option>
+							<option value="takeaway">Takeaway</option>
+						</select>
+						<select id="pos-table-select" class="meta-control" aria-label="Dining table">
+							<option value="">No table</option>
+							{% for table in tables if table.is_active %}
+							<option value="{{ table.id }}">{{ table.table_number }} · {{ table.status|title }}</option>
+							{% endfor %}
+						</select>
+                                                <select id="parcel-charge-select" class="meta-control" aria-label="Parcel charge">
+                                                        <option value="0">No parcel</option>
+                                                        <option value="10">Parcel ₹10</option>
+                                                        <option value="20">Parcel ₹20</option>
+                                                        <option value="30">Parcel ₹30</option>
+                                                        <option value="40">Parcel ₹40</option>
+                                                </select>
+						<input id="pos-cust-name" class="meta-control" type="text" placeholder="Customer name" autocomplete="name">
+						<input id="pos-cust-phone" class="meta-control" type="tel" placeholder="Phone number" autocomplete="tel">
+					</div>
+
+					<div id="cart-items-list" class="cart-items-list" aria-live="polite"></div>
+
+					<div class="cart-summary">
+						<div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0.00</span></div>
+						<div class="summary-row"><span>Tax / GST ({{ tax_percent|default(5) }}%)</span><span id="cart-tax">₹0.00</span></div>
+                                                        <div class="summary-row"><span>Parcel</span><span id="cart-parcel">₹0.00</span></div>
+						<div class="summary-row total-row"><span>Total</span><span id="cart-total" class="total-amount">₹0.00</span></div>
+						<div class="cart-actions">
+							<button type="button" class="btn btn-secondary btn-kot" onclick="printKOT()">Kitchen ticket</button>
+							<button type="button" class="btn btn-primary btn-pay-now" onclick="openCheckoutModal()">Settle &amp; bill</button>
+						</div>
+					</div>
+				</aside>
+			</div>
+		</main>
+	</div>
+
+	{% include "components/payment_modal.html" %}
+	<script src="/static/js/app.js"></script>
+	<script src="/static/js/pos.js?v=11"></script>
+
+<script>
+  /* UPI config for the payment modal — populated from /settings/api/upi-info */
+  window.POS_UPI_QR_URL = '';
+  window.POS_UPI_ID     = '';
+  fetch('/settings/api/upi-info')
+    .then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(d){
+      window.POS_UPI_QR_URL = d.upi_qr_url || '';
+      window.POS_UPI_ID     = d.upi_id     || '';
+      if (window.POS_UPI_QR_URL) {
+        var img = document.getElementById('upi-qr-image');
+        if (img) img.src = window.POS_UPI_QR_URL + '?t=' + Date.now();
+      }
+    })
+    .catch(function(){});
+</script>
+
+</body>
+</html>

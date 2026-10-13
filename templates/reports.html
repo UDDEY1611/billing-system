@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Reports — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="content-card" style="margin-bottom: 20px;">
+      <div class="card-header-bar">
+        <span class="card-title">📅 Sales by Date</span>
+      </div>
+      <form method="get" action="/reports/" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+        <label style="display:flex; flex-direction:column; color: var(--text-dim); font-size: 12px; gap:6px;">
+          From
+          <input type="date" name="start_date" value="{{ start_date or '' }}" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface-elevated); color: var(--text-main);">
+        </label>
+        <label style="display:flex; flex-direction:column; color: var(--text-dim); font-size: 12px; gap:6px;">
+          To
+          <input type="date" name="end_date" value="{{ end_date or '' }}" style="padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface-elevated); color: var(--text-main);">
+        </label>
+        <button type="submit" class="btn btn-primary">Apply Filter</button>
+        <a href="/reports/" class="btn btn-secondary">Reset</a>
+        
+        <div style="display:flex; gap: 8px; margin-left: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" onclick="setFilter('daily')">Daily</button>
+          <button type="button" class="btn btn-secondary" onclick="setFilter('weekly')">Weekly</button>
+          <button type="button" class="btn btn-secondary" onclick="setFilter('monthly')">Monthly</button>
+          <button type="button" class="btn btn-secondary" onclick="setFilter('yearly')">Yearly</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid">
+      <div class="stat-card" style="--card-accent: #f97316;">
+        <div class="stat-label">📅 Selected Revenue</div>
+        <div class="stat-value">₹{{ summary.today_revenue or 0 }}</div>
+        <div class="stat-desc">For selected period</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #10b981;">
+        <div class="stat-label">📋 Orders</div>
+        <div class="stat-value">{{ summary.today_orders or 0 }}</div>
+        <div class="stat-desc">Orders in range</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #06b6d4;">
+        <div class="stat-label">💰 Total Revenue</div>
+        <div class="stat-value">₹{{ summary.total_revenue or 0 }}</div>
+        <div class="stat-desc">Revenue in range</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #8b5cf6;">
+        <div class="stat-label">📊 Total Orders</div>
+        <div class="stat-value">{{ summary.total_orders or 0 }}</div>
+        <div class="stat-desc">Orders in range</div>
+      </div>
+    </div>
+
+    <!-- Daily Sales Table -->
+    <div class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">📈 Daily Sales Report</span>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Orders</th>
+              <th>Items Sold</th>
+              <th>Total Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in daily.rows %}
+            <tr>
+              <td><strong>{{ r.date }}</strong></td>
+              <td>{{ r.orders }}</td>
+              <td>{{ r.items_sold }}</td>
+              <td><strong style="color: var(--success);">₹{{ '%.2f'|format(r.total) }}</strong></td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" style="text-align:center; padding: 40px; color: var(--text-dim);">
+                No sales data available for the selected date range.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const el = document.getElementById('clock-display');
+    if (el) el.textContent = t;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+  document.querySelectorAll('.nav-item a').forEach(a => {
+    if (a.getAttribute('href') === '/reports/') a.classList.add('active');
+  });
+
+  function setFilter(type) {
+    const today = new Date();
+    let start = new Date();
+    
+    if (type === 'daily') {
+      start = today;
+    } else if (type === 'weekly') {
+      start.setDate(today.getDate() - 7);
+    } else if (type === 'monthly') {
+      start.setMonth(today.getMonth() - 1);
+    } else if (type === 'yearly') {
+      start.setFullYear(today.getFullYear() - 1);
+    }
+
+    const startStr = start.toISOString().split('T')[0];
+    const endStr = today.toISOString().split('T')[0];
+
+    document.querySelector('input[name="start_date"]').value = startStr;
+    document.querySelector('input[name="end_date"]').value = endStr;
+    document.querySelector('form').submit();
+  }
+</script>
+</body>
+</html>

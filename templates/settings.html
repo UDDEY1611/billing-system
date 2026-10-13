@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="content-card" style="max-width: 640px;">
+      <div class="card-header-bar">
+        <span class="card-title">⚙️ Restaurant Settings</span>
+      </div>
+
+      {% if saved %}
+      <p class="settings-save-status" role="status">Settings saved successfully.</p>
+      {% endif %}
+
+      <form method="post" action="/settings/">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Restaurant Name *</label>
+            <input type="text" name="name" class="form-control"
+              value="{{ restaurant.name if restaurant else '' }}" placeholder="Snack City" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" name="phone" class="form-control"
+              value="{{ restaurant.phone if restaurant else '' }}" placeholder="+91 9999999999">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input type="text" name="address" class="form-control"
+            value="{{ restaurant.address if restaurant else '' }}" placeholder="Full address">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">GST Number</label>
+            <input type="text" name="gst_number" class="form-control"
+              value="{{ restaurant.gst_number if restaurant else '' }}" placeholder="22AAAAA0000A1Z5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tax %</label>
+            <input type="number" name="tax_percent" class="form-control"
+              value="{{ restaurant.tax_percent if restaurant else 5 }}" step="0.1" min="0" max="100">
+          </div>
+        </div>
+        <div style="margin-top: 8px;">
+          <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="success-modal" style="display:none; justify-content:center; align-items:center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+  <div class="modal-box" style="text-align:center; background: white; padding: 2rem; border-radius: 8px; max-width: 400px; width: 90%;">
+    <h2 style="margin-top:0; color: #10b981;">✓ Success</h2>
+    <p>Settings saved successfully.</p>
+    <div style="margin-top:20px;">
+      <button class="btn btn-primary" onclick="document.getElementById('success-modal').style.display='none'">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const el = document.getElementById('clock-display');
+    if (el) el.textContent = t;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+  
+  document.querySelectorAll('.nav-item a').forEach(a => {
+    if (a.getAttribute('href') === '/settings/') a.classList.add('active');
+  });
+
+  const form = document.querySelector('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const data = new URLSearchParams(formData);
+    
+    try {
+      const res = await fetch('/settings/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: data.toString()
+      });
+      if (res.ok) {
+        document.getElementById('success-modal').style.display = 'flex';
+        // Optionally update any settings badges or labels here if needed
+      } else {
+        alert('Failed to save settings');
+      }
+    } catch (err) {
+      alert('Network error while saving settings');
+    }
+  });
+</script>
+
+<!-- ==================== UPI QR CARD ==================== -->
+<div class="content-card" id="upi-qr-card" style="margin-top:24px;">
+  <div class="card-header-bar">
+    <span class="card-title">📱 UPI QR for billing</span>
+  </div>
+  <div style="padding:20px;">
+    <p style="color:var(--text-dim);font-size:13.5px;margin-bottom:16px;max-width:640px;">
+      Upload the UPI QR image provided by your bank or UPI app. This QR will appear
+      on the payment screen whenever a customer chooses <b>UPI</b>.
+    </p>
+
+    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;">
+      <div style="text-align:center;">
+        <div id="upi-qr-preview" style="width:180px;height:180px;border:2px dashed var(--border-subtle);
+                    border-radius:12px;display:grid;place-items:center;background:var(--bg-surface);
+                    font-size:12px;color:var(--text-dim);overflow:hidden;">
+          No QR uploaded yet
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:260px;">
+        <div class="form-group">
+          <label class="form-label">UPI ID (optional)</label>
+          <input type="text" id="upi-id-input" class="form-control" placeholder="e.g. snackcity@ybl">
+          <p style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">
+            Used only if no QR image is uploaded.
+          </p>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label class="form-label">QR image</label>
+          <input type="file" id="upi-qr-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
+          <p style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">
+            PNG / JPG / WEBP / GIF · max 2 MB.
+          </p>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="upi-qr-upload">Upload QR</button>
+          <button type="button" class="btn btn-secondary" id="upi-qr-remove">Remove</button>
+        </div>
+        <p id="upi-qr-status" style="font-size:12.5px;margin-top:10px;color:var(--text-dim);min-height:16px;"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var previewEl = document.getElementById('upi-qr-preview');
+  var fileEl    = document.getElementById('upi-qr-file');
+  var idEl      = document.getElementById('upi-id-input');
+  var uploadEl  = document.getElementById('upi-qr-upload');
+  var removeEl  = document.getElementById('upi-qr-remove');
+  var statusEl  = document.getElementById('upi-qr-status');
+
+  function setStatus(msg, kind){
+    statusEl.textContent = msg || '';
+    statusEl.style.color = (kind === 'error') ? 'var(--danger)' :
+                           (kind === 'ok')    ? 'var(--success)' : 'var(--text-dim)';
+  }
+
+  function renderPreview(url){
+    if (url){
+      previewEl.innerHTML = '<img src="' + url + '?t=' + Date.now() +
+                            '" alt="UPI QR" style="max-width:100%;max-height:100%;object-fit:contain;">';
+    } else {
+      previewEl.innerHTML = 'No QR uploaded yet';
+    }
+  }
+
+  async function loadInfo(){
+    try{
+      var r = await fetch('/settings/api/upi-info');
+      if (!r.ok) throw new Error('Could not load UPI info');
+      var d = await r.json();
+      if (d.upi_id) idEl.value = d.upi_id;
+      renderPreview(d.upi_qr_url || '');
+    }catch(e){
+      setStatus(e.message, 'error');
+    }
+  }
+
+  uploadEl.addEventListener('click', async function(){
+    if (!fileEl.files || !fileEl.files[0]){
+      setStatus('Please choose an image first.', 'error');
+      return;
+    }
+    var fd = new FormData();
+    fd.append('file', fileEl.files[0]);
+
+    uploadEl.disabled = true;
+    setStatus('Uploading…');
+
+    try{
+      var r = await fetch('/settings/api/upi-qr', { method:'POST', body: fd });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Upload failed');
+      // save UPI id if provided
+      if (idEl.value.trim()){
+        await fetch('/settings/api/upi-id', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ upi_id: idEl.value.trim() })
+        });
+      }
+      renderPreview(d.upi_qr_url);
+      setStatus('QR saved ✓  It will now appear on the payment screen.', 'ok');
+      fileEl.value = '';
+    }catch(e){
+      setStatus(e.message, 'error');
+    }finally{
+      uploadEl.disabled = false;
+    }
+  });
+
+  removeEl.addEventListener('click', async function(){
+    if (!confirm('Remove the current UPI QR?')) return;
+    try{
+      var r = await fetch('/settings/api/upi-qr', { method:'DELETE' });
+      if (!r.ok) throw new Error('Remove failed');
+      renderPreview('');
+      setStatus('QR removed.', 'ok');
+    }catch(e){
+      setStatus(e.message, 'error');
+    }
+  });
+
+  loadInfo();
+})();
+</script>
+
+</body>
+</html>

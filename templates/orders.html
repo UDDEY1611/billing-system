@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/orders.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">📋 Orders</span>
+        <div>
+          <button class="btn btn-danger" style="margin-right:8px;" onclick="promptClearAll()">Clear All Orders</button>
+          <a href="/orders/pos" class="btn btn-primary">⚡ New POS Order</a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Table</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Date</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>#{{ o.id }}</strong></td>
+              <td>{{ o.customer.name if o.customer else '—' }}</td>
+              <td>{{ o.table.table_number if o.table else '—' }}</td>
+              <td>
+                {% if o.status == 'completed' %}
+                  <span class="badge badge-success">✓ {{ o.status }}</span>
+                {% elif o.status == 'pending' %}
+                  <span class="badge badge-warning">⏳ {{ o.status }}</span>
+                {% elif o.status == 'cancelled' %}
+                  <span class="badge badge-danger">✗ {{ o.status }}</span>
+                {% else %}
+                  <span class="badge badge-info">{{ o.status }}</span>
+                {% endif %}
+              </td>
+              <td><strong>₹{{ '%.2f'|format(o.total_amount) }}</strong></td>
+              <td>{{ o.created_at.strftime('%d %b %Y, %I:%M %p') if o.created_at else '—' }}</td>
+              <td>
+                <button class="btn btn-secondary btn-sm" style="margin-right:4px;" type="button" onclick="viewOrderDetails({{ o.id }})">Details</button>
+                <button class="btn btn-danger btn-sm" type="button" onclick="promptDeleteOrder({{ o.id }})">Delete</button>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" style="text-align:center; padding: 40px; color: var(--text-dim);">
+                No orders yet. <a href="/orders/pos" class="btn btn-primary btn-sm" style="margin-left:12px;">Create First Order</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="order-details-modal">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="order-details-title" style="max-width:760px;">
+    <div class="modal-header">
+      <h2 class="modal-title" id="order-details-title">Order details</h2>
+      <button class="btn-close-modal" type="button" onclick="closeModal('order-details-modal')" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <dl class="order-detail-summary">
+        <div><dt>Customer</dt><dd id="modal-order-customer"></dd></div>
+        <div><dt>Type / table</dt><dd id="modal-order-type"></dd></div>
+        <div><dt>Status</dt><dd id="modal-order-status"></dd></div>
+        <div><dt>Placed</dt><dd id="modal-order-date"></dd></div>
+        <div><dt>Total</dt><dd id="modal-order-total"></dd></div>
+      </dl>
+      <p id="modal-order-notes" class="order-detail-notes" hidden></p>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+          <tbody id="modal-order-items-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="modal-order-kot-btn" type="button">Print kitchen ticket</button>
+      <button class="btn btn-primary" type="button" onclick="closeModal('order-details-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="delete-order-modal" style="display:none; justify-content:center; align-items:center;">
+  <div class="modal-box" style="text-align:center;">
+    <h2 style="margin-top:0;">Delete Order?</h2>
+    <p>Are you sure you want to delete this order? This action cannot be undone.</p>
+    <div style="margin-top:20px; display:flex; justify-content:center; gap:10px;">
+      <button class="btn btn-secondary" onclick="closeDeleteModal('delete-order-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDeleteOrder()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="clear-all-modal" style="display:none; justify-content:center; align-items:center;">
+  <div class="modal-box" style="text-align:center;">
+    <h2 style="margin-top:0;">Clear All Orders?</h2>
+    <p>This action cannot be undone. Are you sure?</p>
+    <div style="margin-top:20px; display:flex; justify-content:center; gap:10px;">
+      <button class="btn btn-secondary" onclick="closeDeleteModal('clear-all-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmClearAll()">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const el = document.getElementById('clock-display');
+    if (el) el.textContent = t;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+  document.querySelectorAll('.nav-item a').forEach(a => {
+    if (a.getAttribute('href') === '/orders/') a.classList.add('active');
+  });
+</script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/orders.js?v=14"></script>
+</body>
+</html>

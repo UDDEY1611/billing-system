@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bills & Receipts — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">🧾 Bills & Receipts</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Bill Number</th>
+              <th>Order</th>
+              <th>Subtotal</th>
+              <th>Tax</th>
+              <th>Discount</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bills %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ b.bill_number }}</strong></td>
+              <td>#{{ b.order_id }}</td>
+              <td>₹{{ '%.2f'|format(b.subtotal) }}</td>
+              <td>₹{{ '%.2f'|format(b.tax) }}</td>
+              <td>₹{{ '%.2f'|format(b.discount or 0) }}</td>
+              <td><strong style="color: var(--success);">₹{{ '%.2f'|format(b.total) }}</strong></td>
+              <td>
+                {% if b.payment_method == 'cash' %}
+                  <span class="badge badge-success">💵 Cash</span>
+                {% elif b.payment_method == 'upi' %}
+                  <span class="badge badge-info">📱 UPI</span>
+                {% elif b.payment_method == 'card' %}
+                  <span class="badge badge-info">💳 Card</span>
+                {% else %}
+                  <span class="badge badge-muted">{{ b.payment_method or '—' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="/bills/receipt-html/{{ b.id }}" class="btn btn-secondary btn-sm" target="_blank" style="margin-right:6px;">Print</a>
+                <button class="btn btn-danger btn-sm" type="button" onclick="deleteBill({{ b.id }})">Delete</button>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="9" style="text-align:center; padding: 40px; color: var(--text-dim);">
+                No bills generated yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const el = document.getElementById('clock-display');
+    if (el) el.textContent = t;
+  }
+  updateClock(); setInterval(updateClock, 1000);
+  document.querySelectorAll('.nav-item a').forEach(a => {
+    if (a.getAttribute('href') === '/bills/') a.classList.add('active');
+  });
+</script>
+
+<script>
+  async function deleteBill(billId) {
+    if (!confirm('Delete bill #' + billId + '? This cannot be undone.')) return;
+    try {
+      const r = await fetch('/bills/api/' + billId, { method: 'DELETE' });
+      const d = await r.json();
+      if (d.success) {
+        if (typeof showToast === 'function') showToast('Bill deleted', 'success');
+        setTimeout(() => location.reload(), 300);
+      } else {
+        alert(d.message || d.detail || 'Failed to delete bill');
+      }
+    } catch (e) { alert('Error: ' + e.message); }
+  }
+</script>
+
+</body>
+</html>

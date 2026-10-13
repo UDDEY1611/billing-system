@@ -1,0 +1,80 @@
+﻿# ============ Python ============
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+ENV/
+
+# ============ Database (NEVER commit) ============
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+snack_city.db
+snack_city.db.backup_*
+test_auth.db
+
+# ============ Environment / secrets ============
+.env
+.env.*
+*.secret
+config/secrets.py
+
+# ============ User uploads ============
+static/uploads/
+
+# ============ Scratch / test files ============
+test_project.py
+test_full.py
+test_app.py
+failures.csv
+_dump*.txt
+_dump*.py
+_fix*.py
+_diag*.py
+_show*.py
+_chk*.py
+_bust*.py
+_casc*.py
+_force*.py
+_raw*.py
+_call*.py
+_final*.py
+_hard*.py
+_img*.py
+_clean*.py
+_check*.py
+_who*.py
+_*.py
+
+# ============ Backups ============
+*.bak
+*.bak_*
+*.bak2
+*.bak3
+*.bak4
+*.bak5
+*.bak6
+*.bak_reset
+*.bak_clean
+*.bak_cascade
+*.bak_harddelete
+*.bak_upi
+*.bak_upi2
+*.bak_img
+*.bak_img2
+
+# ============ IDE / OS ============
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============ Logs ============
+*.log
+startup.log

@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account — Snack City POS</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <meta name="theme-color" content="#0f2e26">
+  <style>
+    :root{
+      --brand:#0f2e26;--accent:#d2691e;--accent-hover:#b85614;
+      --cream:#f6f1e7;--text:#0f2e26;--text-dim:#5c6b64;
+      --border:#e3ddd1;--error:#c94b4b;--success:#2b8a57;--warning:#d99b2b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    .shell{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
+
+    .brand-side{position:relative;background:linear-gradient(135deg,#0f2e26 0%,#123b31 50%,#1a5444 100%);
+                color:#fff;padding:48px 56px;display:flex;flex-direction:column;overflow:hidden}
+    .brand-side::before,.brand-side::after{content:"";position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;pointer-events:none}
+    .brand-side::before{width:400px;height:400px;background:#d2691e;top:-120px;right:-100px;animation:fl1 14s ease-in-out infinite}
+    .brand-side::after{width:320px;height:320px;background:#4ade80;bottom:-100px;left:-80px;opacity:.15;animation:fl2 18s ease-in-out infinite}
+    @keyframes fl1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,40px) scale(1.1)}}
+    @keyframes fl2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
+
+    .logo{position:relative;z-index:2;display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:#fff;margin-bottom:48px}
+    .logo-mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#d2691e,#b85614);
+               display:grid;place-items:center;font-weight:900;font-size:20px;
+               box-shadow:0 8px 24px rgba(210,105,30,.4),inset 0 0 0 1px rgba(255,255,255,.15)}
+    .logo-text{display:flex;flex-direction:column}
+    .logo-name{font-size:18px;font-weight:800}
+    .logo-tag{font-size:12px;color:rgba(255,255,255,.6);font-weight:500;letter-spacing:.5px}
+
+    .hero{position:relative;z-index:2;margin-bottom:36px}
+    .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:#d2691e;margin-bottom:16px;
+             padding:6px 12px;background:rgba(210,105,30,.15);border:1px solid rgba(210,105,30,.3);border-radius:100px}
+    .hero h1{font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.08;letter-spacing:-1.5px;margin-bottom:18px}
+    .hero h1 em{font-style:normal;color:#d2691e}
+    .hero p{font-size:15px;color:rgba(255,255,255,.7);line-height:1.6;max-width:420px}
+
+    .steps{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;margin-bottom:auto}
+    .step{display:flex;align-items:center;gap:14px;padding:13px 18px;background:rgba(255,255,255,.05);
+          border:1px solid rgba(255,255,255,.08);border-radius:14px;backdrop-filter:blur(8px)}
+    .step-num{width:30px;height:30px;border-radius:50%;background:rgba(210,105,30,.2);border:1px solid rgba(210,105,30,.4);
+              display:grid;place-items:center;font-size:13px;font-weight:800;color:#d2691e;flex-shrink:0}
+    .step-text strong{display:block;font-size:13px;font-weight:700}
+    .step-text span{font-size:12px;color:rgba(255,255,255,.55)}
+
+    .brand-footer{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
+                  padding-top:28px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.5)}
+    .trust-dots{display:flex;gap:6px}
+    .trust-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}
+    .trust-dot.on{background:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.6)}
+
+    .form-side{display:grid;place-items:center;padding:40px 48px;background:var(--cream)}
+    .form-card{width:100%;max-width:460px;animation:up .6s cubic-bezier(.22,1,.36,1) backwards}
+    @keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+    .form-head{margin-bottom:22px}
+    .eyebrow-light{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+    .form-head h2{font-size:30px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+    .form-head p{font-size:14px;color:var(--text-dim);line-height:1.5}
+
+    .progress{height:4px;background:#e6ebe8;border-radius:2px;margin-bottom:20px;overflow:hidden}
+    .progress > div{height:100%;width:0;background:linear-gradient(90deg,#d2691e,#b85614);
+                    transition:width .3s ease;border-radius:2px}
+
+    .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;font-size:13.5px;line-height:1.5;margin-bottom:16px}
+    .alert-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
+    .alert-icon{width:20px;height:20px;border-radius:50%;background:#fecaca;color:#b91c1c;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0;margin-top:1px}
+
+    .field{margin-bottom:14px}
+    .field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+    .field-label label{font-size:13px;font-weight:700}
+    .field-label .badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:100px;background:#f0fdf4;color:#166534}
+    .field-wrap{position:relative}
+    .input{width:100%;padding:13px 44px 13px 44px;font-size:14.5px;font-family:inherit;background:#fff;
+           border:1.5px solid var(--border);border-radius:12px;color:var(--text);transition:all .15s;outline:none}
+    .input::placeholder{color:#a4a49e}
+    .input:hover{border-color:#d0c9b8}
+    .input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(210,105,30,.12)}
+    .input.is-error{border-color:var(--error);box-shadow:0 0 0 4px rgba(201,75,75,.1)}
+    .input.is-valid{border-color:var(--success)}
+    .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8b8b85;pointer-events:none;display:grid}
+    .input-icon svg{width:18px;height:18px}
+    .field-icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+                border-radius:8px;border:none;background:transparent;display:grid;place-items:center;cursor:pointer;
+                color:#8b8b85;transition:all .15s;padding:0}
+    .field-icon:hover{background:#f3efe5;color:var(--text)}
+    .field-icon svg{width:18px;height:18px}
+    .field-help{font-size:12px;color:var(--text-dim);margin-top:5px;min-height:15px}
+    .field-help.ok{color:var(--success)}
+    .field-help.bad{color:var(--error)}
+
+    .pw-meter{height:5px;background:#e6ebe8;border-radius:3px;margin-top:6px;overflow:hidden}
+    .pw-meter > span{display:block;height:100%;width:0;background:#c94b4b;transition:width .2s,background .2s}
+    .pw-meter[data-score="1"] > span{width:33%;background:#c94b4b}
+    .pw-meter[data-score="2"] > span{width:66%;background:#d99b2b}
+    .pw-meter[data-score="3"] > span{width:100%;background:#2b8a57}
+
+    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    .terms{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--text-dim);line-height:1.5;margin:6px 0 16px}
+    .terms input{position:absolute;opacity:0;pointer-events:none}
+    .terms .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);background:#fff;
+                display:grid;place-items:center;transition:all .15s;flex-shrink:0;cursor:pointer;margin-top:1px}
+    .terms input:checked + .box{background:var(--accent);border-color:var(--accent)}
+    .terms input:checked + .box::after{content:"";width:5px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translate(-1px,-1px)}
+    .terms a{color:var(--accent);text-decoration:none;font-weight:600}
+
+    .btn-primary{width:100%;padding:14px 20px;font-size:15px;font-weight:700;font-family:inherit;color:#fff;
+                 background:linear-gradient(135deg,#d2691e,#b85614);border:none;border-radius:12px;cursor:pointer;
+                 display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;
+                 box-shadow:0 4px 14px rgba(210,105,30,.3),inset 0 1px 0 rgba(255,255,255,.15)}
+    .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px rgba(210,105,30,.4),inset 0 1px 0 rgba(255,255,255,.15)}
+    .btn-primary:disabled{opacity:.85;cursor:wait}
+    .btn-primary .arrow{transition:transform .15s}
+    .btn-primary:hover .arrow{transform:translateX(3px)}
+    .spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite}
+    @keyframes spn{to{transform:rotate(360deg)}}
+    .btn-primary[data-loading="1"] .spinner{display:inline-block}
+
+    .switch-line{text-align:center;margin-top:20px;font-size:13.5px;color:var(--text-dim)}
+    .switch-line a{color:var(--accent);text-decoration:none;font-weight:700}
+    .switch-line a:hover{text-decoration:underline;text-underline-offset:3px}
+
+    .form-footer{text-align:center;margin-top:20px;font-size:11px;color:#a4a49e}
+
+    @media (max-width:900px){
+      .shell{grid-template-columns:1fr}
+      .brand-side{padding:32px 24px}
+      .hero h1{font-size:28px}
+      .hero{margin-bottom:20px}
+      .steps{display:none}
+      .logo{margin-bottom:20px}
+      .form-side{padding:28px 20px}
+      .row-2{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <section class="brand-side">
+    <a class="logo" href="/login">
+      <span class="logo-mark">SC</span>
+      <span class="logo-text">
+        <span class="logo-name">Snack City</span>
+        <span class="logo-tag">POS &amp; Billing</span>
+      </span>
+    </a>
+    <div class="hero">
+      <span class="eyebrow">GET STARTED</span>
+      <h1>A fresh<br>start for your <em>team.</em></h1>
+      <p>Set up your account in under a minute. The first user becomes the admin automatically.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span>
+        <span class="step-text"><strong>Enter your details</strong><span>Username, email, and password</span></span></div>
+      <div class="step"><span class="step-num">2</span>
+        <span class="step-text"><strong>Sign in</strong><span>Use the credentials you just created</span></span></div>
+      <div class="step"><span class="step-num">3</span>
+        <span class="step-text"><strong>Set up your restaurant</strong><span>Menu, tables, tax settings</span></span></div>
+    </div>
+    <div class="brand-footer">
+      <span>&copy; Snack City POS</span>
+      <div class="trust-dots"><span class="trust-dot on"></span><span class="trust-dot on"></span><span class="trust-dot on"></span></div>
+      <span>v1.0 &middot; Secure</span>
+    </div>
+  </section>
+
+  <section class="form-side">
+    <div class="form-card">
+      <div class="form-head">
+        <span class="eyebrow-light">CREATE ACCOUNT</span>
+        <h2>Join Snack City</h2>
+        <p>Fill in the fields below to create your workspace.</p>
+      </div>
+
+      <div class="progress"><div id="progress-bar"></div></div>
+
+      {% if error %}
+      <div class="alert alert-error" role="alert">
+        <span class="alert-icon">!</span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form id="register-form" method="post" action="/register" autocomplete="off" novalidate>
+        <div class="field">
+          <div class="field-label">
+            <label for="username">Username <span style="color:#c94b4b">*</span></label>
+            <span class="badge" id="username-badge" style="display:none">Looks good</span>
+          </div>
+          <div class="field-wrap">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <input id="username" name="username" type="text" required minlength="3" maxlength="50"
+                   class="input" placeholder="e.g. john_doe" autocomplete="off">
+          </div>
+          <div class="field-help" id="username-help"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><label for="full_name">Full name</label></div>
+          <div class="field-wrap">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22h20"/><path d="M4 22V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M9 6h1M14 6h1M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1"/></svg>
+            </span>
+            <input id="full_name" name="full_name" type="text" maxlength="120"
+                   class="input" placeholder="Your full name" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><label for="email">Email address <span style="color:#c94b4b">*</span></label></div>
+          <div class="field-wrap">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </span>
+            <input id="email" name="email" type="email" required
+                   class="input" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field-help" id="email-help"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <div class="field-label"><label for="password">Password <span style="color:#c94b4b">*</span></label></div>
+            <div class="field-wrap">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input id="password" name="password" type="password" required minlength="6" maxlength="128"
+                     class="input" placeholder="Min 6 characters" autocomplete="off">
+              <button type="button" class="field-icon" data-target="password" aria-label="Show password" tabindex="-1">
+                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <div class="pw-meter" id="pw-meter" aria-hidden="true"><span></span></div>
+            <div class="field-help" id="pw-hint">8+ chars, mix letters/numbers/symbols</div>
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="confirm_password">Confirm <span style="color:#c94b4b">*</span></label></div>
+            <div class="field-wrap">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <input id="confirm_password" name="confirm_password" type="password" required minlength="6" maxlength="128"
+                     class="input" placeholder="Repeat password" autocomplete="off">
+              <button type="button" class="field-icon" data-target="confirm_password" aria-label="Show password" tabindex="-1">
+                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <div class="field-help" id="match-help"></div>
+          </div>
+        </div>
+
+        <label class="terms" for="terms">
+          <input id="terms" name="terms" type="checkbox" required>
+          <span class="box"></span>
+          <span>I agree to the <a href="#" onclick="return false">Terms of Service</a> and <a href="#" onclick="return false">Privacy Policy</a>.</span>
+        </label>
+
+        <button class="btn-primary" type="submit" id="submit-btn">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-text">Create account</span>
+          <span class="arrow">&rarr;</span>
+        </button>
+      </form>
+
+      <p class="switch-line">Already have an account? <a href="/login">Sign in</a></p>
+      <p class="form-footer">Your data is encrypted and never shared</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var form=document.getElementById('register-form'),
+      username=document.getElementById('username'),
+      email=document.getElementById('email'),
+      pw=document.getElementById('password'),
+      cpw=document.getElementById('confirm_password'),
+      terms=document.getElementById('terms'),
+      submit=document.getElementById('submit-btn'),
+      meter=document.getElementById('pw-meter'),
+      pwHint=document.getElementById('pw-hint'),
+      matchHelp=document.getElementById('match-help'),
+      emailHelp=document.getElementById('email-help'),
+      usernameHelp=document.getElementById('username-help'),
+      usernameBadge=document.getElementById('username-badge'),
+      progress=document.getElementById('progress-bar');
+
+  function togglePw(btn){
+    var el=document.getElementById(btn.dataset.target);
+    var showing=el.type==='text';
+    el.type=showing?'password':'text';
+    btn.querySelector('.eye-open').style.display=showing?'':'none';
+    btn.querySelector('.eye-closed').style.display=showing?'none':'';
+    btn.setAttribute('aria-label',showing?'Show password':'Hide password');
+    el.focus();
+  }
+  document.querySelectorAll('.field-icon').forEach(function(b){
+    b.addEventListener('click',function(){togglePw(b);});
+  });
+
+  function score(p){
+    var s=0;
+    if(p.length>=6)s++;
+    if(p.length>=10)s++;
+    if(/[A-Z]/.test(p)&&/[a-z]/.test(p))s++;
+    if(/[0-9]/.test(p))s++;
+    if(/[^A-Za-z0-9]/.test(p))s++;
+    return Math.min(3,Math.floor(s*3/5));
+  }
+
+  function updateStrength(){
+    if(!pw.value){meter.dataset.score='';pwHint.textContent='8+ chars, mix letters/numbers/symbols';pwHint.className='field-help';return;}
+    var s=score(pw.value);
+    meter.dataset.score=String(s);
+    pwHint.textContent=s<=1?'Weak password':(s===2?'Medium password':'Strong password');
+    pwHint.className='field-help '+(s===3?'ok':'');
+  }
+
+  function updateMatch(){
+    if(!cpw.value){matchHelp.textContent='';matchHelp.className='field-help';return;}
+    var ok=cpw.value===pw.value;
+    matchHelp.textContent=ok?'Passwords match':'Passwords do not match';
+    matchHelp.className='field-help '+(ok?'ok':'bad');
+    cpw.classList.toggle('is-valid',ok);
+    cpw.classList.toggle('is-error',!ok);
+  }
+
+  var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function updateEmail(){
+    if(!email.value){emailHelp.textContent='';emailHelp.className='field-help';email.classList.remove('is-valid','is-error');return;}
+    var ok=EMAIL_RE.test(email.value);
+    emailHelp.textContent=ok?'':('That doesn\'t look like a valid email');
+    emailHelp.className='field-help '+(ok?'':'bad');
+    email.classList.toggle('is-valid',ok);
+    email.classList.toggle('is-error',!ok);
+  }
+
+  function updateUsername(){
+    if(!username.value){usernameHelp.textContent='';usernameHelp.className='field-help';usernameBadge.style.display='none';username.classList.remove('is-valid','is-error');return;}
+    var ok=username.value.trim().length>=3;
+    usernameHelp.textContent=ok?'':('At least 3 characters');
+    usernameHelp.className='field-help '+(ok?'':'bad');
+    usernameBadge.style.display=ok?'inline':'none';
+    username.classList.toggle('is-valid',ok);
+    username.classList.toggle('is-error',!ok);
+  }
+
+  function updateProgress(){
+    var filled=0;
+    if(username.value.trim().length>=3)filled++;
+    if(email.value&&EMAIL_RE.test(email.value))filled++;
+    if(pw.value.length>=6)filled++;
+    if(cpw.value&&cpw.value===pw.value)filled++;
+    if(terms.checked)filled++;
+    progress.style.width=(filled/5*100)+'%';
+  }
+
+  pw.addEventListener('input',function(){updateStrength();updateMatch();updateProgress();});
+  cpw.addEventListener('input',function(){updateMatch();updateProgress();});
+  email.addEventListener('input',function(){updateEmail();updateProgress();});
+  username.addEventListener('input',function(){updateUsername();updateProgress();});
+  terms.addEventListener('change',updateProgress);
+
+  form.addEventListener('submit',function(e){
+    var errs=[];
+    if(username.value.trim().length<3){e.preventDefault();username.classList.add('is-error');usernameHelp.textContent='Username must be at least 3 characters';usernameHelp.className='field-help bad';errs.push('username');}
+    if(!EMAIL_RE.test(email.value)){e.preventDefault();email.classList.add('is-error');emailHelp.textContent='Please enter a valid email';emailHelp.className='field-help bad';errs.push('email');}
+    if(pw.value.length<6){e.preventDefault();pw.classList.add('is-error');pwHint.textContent='Password must be at least 6 characters';pwHint.className='field-help bad';errs.push('password');}
+    if(pw.value!==cpw.value){e.preventDefault();cpw.classList.add('is-error');matchHelp.textContent='Passwords do not match';matchHelp.className='field-help bad';errs.push('confirm');}
+    if(!terms.checked){e.preventDefault();alert('Please accept the Terms of Service to continue.');errs.push('terms');}
+    if(errs.length){
+      var first=document.getElementById(errs[0]==='confirm'?'confirm_password':errs[0]);
+      if(first)first.focus();
+      return;
+    }
+    submit.dataset.loading='1';
+    submit.disabled=true;
+  });
+})();
+</script>
+</body>
+</html>

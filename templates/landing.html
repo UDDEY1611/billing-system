@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Snack City POP Billing</title>
+  <link rel="stylesheet" href="/static/css/landing.css">
+</head>
+<body>
+  <div class="parallax-container">
+    <div class="card-3d">
+      <div class="card-content">
+        <h1 class="glitch" data-text="SNACK CITY">SNACK CITY</h1>
+        <h2>POP BILLING SYSTEM</h2>
+        <p>The ultimate production-grade management solution.</p>
+        <a href="/login" class="btn-enter">Enter System</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const container = document.querySelector('.parallax-container');
+    const card = document.querySelector('.card-3d');
+
+    container.addEventListener('mousemove', (e) => {
+      let xAxis = (window.innerWidth / 2 - e.pageX) / 20;
+      let yAxis = (window.innerHeight / 2 - e.pageY) / 20;
+      card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+    });
+
+    container.addEventListener('mouseenter', (e) => {
+      card.style.transition = 'none';
+    });
+
+    container.addEventListener('mouseleave', (e) => {
+      card.style.transition = 'all 0.5s ease';
+      card.style.transform = `rotateY(0deg) rotateX(0deg)`;
+    });
+  </script>
+</body>
+</html>

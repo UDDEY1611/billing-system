@@ -1,0 +1,979 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Snack City POS</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#0f2e26">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/app-icon-192.png">
+  <style>
+    :root{
+      --brand:#0f2e26;--brand2:#123b31;--brand3:#1a5444;
+      --accent:#d2691e;--accent-hover:#b85614;--accent-soft:rgba(210,105,30,.15);
+      --cream:#f6f1e7;--text:#0f2e26;--text-dim:#5c6b64;
+      --border:#e3ddd1;--error:#c94b4b;--success:#2b8a57;--warning:#d99b2b;
+      --card:#ffffff;
+    }
+    [data-theme="dark"]{
+      --cream:#0b1a16;--text:#e8f0ec;--text-dim:#8fa69e;
+      --border:#1e3a33;--card:#122a24;--accent:#e08a3e;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+         background:var(--cream);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden;
+         transition:background .3s,color .3s}
+    .shell{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
+
+    /* ============ LEFT BRAND ============ */
+    .brand-side{position:relative;background:linear-gradient(135deg,#0f2e26 0%,#123b31 50%,#1a5444 100%);
+                color:#fff;padding:44px 56px;display:flex;flex-direction:column;overflow:hidden}
+    .brand-side::before,.brand-side::after{content:"";position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;pointer-events:none}
+    .brand-side::before{width:400px;height:400px;background:#d2691e;top:-120px;right:-100px;animation:fl1 14s ease-in-out infinite}
+    .brand-side::after{width:320px;height:320px;background:#4ade80;bottom:-100px;left:-80px;opacity:.15;animation:fl2 18s ease-in-out infinite}
+    @keyframes fl1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,40px) scale(1.1)}}
+    @keyframes fl2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
+
+    .emoji-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+    .emoji-float{position:absolute;font-size:22px;opacity:.06;animation:floatUp linear infinite;user-select:none}
+    @keyframes floatUp{
+      0%{transform:translateY(100vh) rotate(0deg);opacity:0}
+      10%{opacity:.08}
+      90%{opacity:.08}
+      100%{transform:translateY(-100px) rotate(360deg);opacity:0}
+    }
+
+    .grid-overlay{position:absolute;inset:0;background-image:
+      linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+      background-size:40px 40px;pointer-events:none;z-index:1}
+
+    .logo{position:relative;z-index:3;display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:#fff;margin-bottom:40px}
+    .logo-mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#d2691e,#b85614);
+               display:grid;place-items:center;font-weight:900;font-size:20px;letter-spacing:-.5px;
+               box-shadow:0 8px 24px rgba(210,105,30,.4),inset 0 0 0 1px rgba(255,255,255,.15);
+               transition:transform .3s}
+    .logo:hover .logo-mark{transform:rotate(-6deg) scale(1.05)}
+    .logo-text{display:flex;flex-direction:column}
+    .logo-name{font-size:18px;font-weight:800;letter-spacing:-.3px}
+    .logo-tag{font-size:12px;color:rgba(255,255,255,.6);font-weight:500;letter-spacing:.5px}
+
+    .hero{position:relative;z-index:3;margin-bottom:28px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:2px;color:#d2691e;
+             margin-bottom:16px;padding:6px 12px;background:var(--accent-soft);
+             border:1px solid rgba(210,105,30,.3);border-radius:100px}
+    .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:#d2691e;
+                     animation:pulse 2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .hero h1{font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.08;letter-spacing:-1.5px;margin-bottom:14px}
+    .hero h1 em{font-style:normal;color:#d2691e}
+
+    .typing-line{font-size:15px;color:rgba(255,255,255,.7);line-height:1.6;max-width:420px;min-height:1.6em}
+    .typing-line .caret{display:inline-block;width:2px;height:1.1em;background:#d2691e;
+                        vertical-align:text-bottom;margin-left:2px;animation:blink 1s step-end infinite}
+    @keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+
+    .features{position:relative;z-index:3;display:flex;flex-direction:column;gap:11px;margin-bottom:20px}
+    .feature{display:flex;align-items:center;gap:14px;padding:12px 16px;background:rgba(255,255,255,.05);
+             border:1px solid rgba(255,255,255,.08);border-radius:14px;backdrop-filter:blur(8px);
+             transition:all .2s}
+    .feature:hover{background:rgba(255,255,255,.08);transform:translateX(4px);border-color:rgba(210,105,30,.3)}
+    .feature-icon{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);
+                  border:1px solid rgba(210,105,30,.35);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+    .feature-text strong{display:block;font-size:13.5px;font-weight:700}
+    .feature-text span{font-size:12px;color:rgba(255,255,255,.55)}
+
+    .testimonial{position:relative;z-index:3;padding:14px 18px;background:rgba(255,255,255,.04);
+                 border:1px solid rgba(255,255,255,.08);border-left:3px solid #d2691e;border-radius:10px;
+                 margin-bottom:auto;min-height:90px}
+    .testimonial .quote{font-size:13px;line-height:1.5;color:rgba(255,255,255,.85);font-style:italic;margin-bottom:6px}
+    .testimonial .author{font-size:11.5px;color:rgba(255,255,255,.5);font-weight:600;letter-spacing:.3px}
+    .testimonial .author::before{content:"— "}
+    @keyframes fadeSlide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+    .testimonial-dots{position:absolute;right:14px;bottom:10px;display:flex;gap:5px}
+    .testimonial-dots .dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.2);transition:all .3s;cursor:pointer}
+    .testimonial-dots .dot.on{background:#d2691e;width:16px;border-radius:3px}
+
+    .brand-footer{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;
+                  padding-top:20px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.5);gap:14px;flex-wrap:wrap}
+    .live-clock{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+    .live-clock .time{font-weight:700;color:rgba(255,255,255,.85);font-size:13px}
+    .live-clock .date{font-size:11.5px}
+    .trust-dots{display:flex;gap:6px}
+    .trust-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}
+    .trust-dot.on{background:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.6)}
+
+    /* ============ RIGHT FORM ============ */
+    .form-side{display:grid;place-items:center;padding:44px;background:var(--cream);position:relative;transition:background .3s}
+    .form-card{width:100%;max-width:440px;animation:up .6s cubic-bezier(.22,1,.36,1) backwards;position:relative}
+    @keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+    /* top-right toolbar */
+    .top-toolbar{position:absolute;top:-44px;right:0;display:flex;gap:8px;align-items:center}
+    .tb-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);
+            cursor:pointer;display:grid;place-items:center;transition:all .15s;padding:0;font-family:inherit}
+    .tb-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .tb-btn svg{width:16px;height:16px}
+    .lang-wrap{position:relative}
+    .lang-btn{width:auto;padding:0 12px;gap:6px;display:inline-flex;font-size:12px;font-weight:700}
+    .lang-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card);border:1px solid var(--border);
+               border-radius:10px;padding:5px;min-width:130px;display:none;z-index:20;
+               box-shadow:0 12px 32px rgba(0,0,0,.12)}
+    .lang-menu.on{display:block;animation:fade .15s}
+    @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+    .lang-menu button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;background:none;cursor:pointer;
+                      font-family:inherit;font-size:13px;color:var(--text);border-radius:7px;transition:background .15s}
+    .lang-menu button:hover{background:var(--accent-soft);color:var(--accent)}
+
+    /* conn status */
+    .conn-status{position:absolute;top:-44px;left:0;display:inline-flex;align-items:center;gap:7px;
+                 font-size:11px;color:var(--text-dim);font-weight:600;background:var(--card);padding:7px 12px;
+                 border:1px solid var(--border);border-radius:100px}
+    .conn-dot{width:7px;height:7px;border-radius:50%;background:#d99b2b;transition:background .3s}
+    .conn-dot.online{background:#2b8a57;box-shadow:0 0 8px rgba(43,138,87,.5)}
+    .conn-dot.offline{background:#c94b4b}
+
+    .form-head{margin-bottom:22px;margin-top:12px}
+    .eyebrow-light{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
+    .form-head h2{font-size:30px;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+    .form-head p{font-size:14px;color:var(--text-dim);line-height:1.5}
+
+    /* recent accounts */
+    .recent-accounts{margin-bottom:18px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+    .recent-accounts .ra-label{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--text-dim);margin-bottom:8px;
+                               display:flex;justify-content:space-between;align-items:center}
+    .recent-accounts .ra-clear{background:none;border:0;color:var(--accent);font-size:11px;cursor:pointer;
+                               font-family:inherit;text-decoration:underline;text-underline-offset:2px}
+    .ra-chips{display:flex;gap:6px;flex-wrap:wrap}
+    .ra-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;background:var(--cream);
+             border:1px solid var(--border);border-radius:100px;cursor:pointer;transition:all .15s;font-family:inherit}
+    .ra-chip:hover{border-color:var(--accent)}
+    .ra-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#d2691e,#b85614);
+               color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+    .ra-text{font-size:12px;font-weight:600;color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;font-size:13.5px;line-height:1.5;margin-bottom:16px}
+    .alert-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;animation:shk .5s}
+    .alert-success{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+    .alert-warning{background:#fffbeb;border:1px solid #fde68a;color:#92400e;animation:shk .5s}
+    [data-theme="dark"] .alert-error{background:rgba(201,75,75,.12);border-color:rgba(201,75,75,.3);color:#f5a3a3}
+    [data-theme="dark"] .alert-success{background:rgba(43,138,87,.15);border-color:rgba(43,138,87,.35);color:#86efac}
+    [data-theme="dark"] .alert-warning{background:rgba(217,155,43,.15);border-color:rgba(217,155,43,.35);color:#fcd34d}
+    @keyframes shk{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+    .alert-icon{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0;margin-top:1px}
+    .alert-error .alert-icon{background:#fecaca;color:#b91c1c}
+    .alert-success .alert-icon{background:#bbf7d0;color:#166534}
+    .alert-warning .alert-icon{background:#fde68a;color:#92400e}
+    [data-theme="dark"] .alert-icon{background:rgba(255,255,255,.12) !important;color:inherit !important}
+
+    .field{margin-bottom:14px}
+    .field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+    .field-label label{font-size:13px;font-weight:700}
+    .caps-warn{font-size:11px;color:var(--warning);font-weight:600;display:none}
+    .caps-warn.on{display:inline}
+
+    .field-wrap{position:relative}
+    .input{width:100%;padding:13px 44px 13px 44px;font-size:14.5px;font-family:inherit;background:var(--card);
+           border:1.5px solid var(--border);border-radius:12px;color:var(--text);transition:all .15s;outline:none}
+    .input::placeholder{color:#a4a49e}
+    .input:hover{border-color:#d0c9b8}
+    .input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(210,105,30,.12)}
+    .input.is-error{border-color:var(--error);box-shadow:0 0 0 4px rgba(201,75,75,.1)}
+    .input.is-valid{border-color:var(--success)}
+    .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8b8b85;pointer-events:none;display:grid}
+    .input-icon svg{width:18px;height:18px}
+    .field-icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+                border-radius:8px;border:none;background:transparent;display:grid;place-items:center;
+                cursor:pointer;color:#8b8b85;transition:all .15s;padding:0}
+    .field-icon:hover{background:rgba(210,105,30,.08);color:var(--accent)}
+    .field-icon svg{width:18px;height:18px}
+    .field-icon.speaking{color:var(--accent);animation:pulse 1s infinite}
+    .field-help{font-size:12px;color:var(--text-dim);margin-top:5px;min-height:15px}
+    .field-help.ok{color:var(--success)}
+    .field-help.bad{color:var(--error)}
+
+    .row-between{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+    .check{display:inline-flex;align-items:center;gap:9px;font-size:13px;cursor:pointer;user-select:none}
+    .check input{position:absolute;opacity:0;pointer-events:none}
+    .check .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);background:var(--card);
+                display:grid;place-items:center;transition:all .15s}
+    .check input:checked + .box{background:var(--accent);border-color:var(--accent)}
+    .check input:checked + .box::after{content:"";width:5px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translate(-1px,-1px)}
+    .link-quiet{font-size:13px;color:var(--accent);text-decoration:none;font-weight:600}
+    .link-quiet:hover{color:var(--accent-hover)}
+
+    .btn-primary{width:100%;padding:15px 20px;font-size:15px;font-weight:700;font-family:inherit;color:#fff;
+                 background:linear-gradient(135deg,#d2691e,#b85614);border:none;border-radius:12px;cursor:pointer;
+                 display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;position:relative;overflow:hidden;
+                 box-shadow:0 4px 14px rgba(210,105,30,.3),inset 0 1px 0 rgba(255,255,255,.15)}
+    .btn-primary::before{content:"";position:absolute;top:0;left:-100%;width:100%;height:100%;
+                         background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transition:left .5s}
+    .btn-primary:hover::before{left:100%}
+    .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px rgba(210,105,30,.4),inset 0 1px 0 rgba(255,255,255,.15)}
+    .btn-primary:disabled{opacity:.85;cursor:wait}
+    .btn-primary .arrow{transition:transform .15s}
+    .btn-primary:hover .arrow{transform:translateX(3px)}
+    .spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite}
+    @keyframes spn{to{transform:rotate(360deg)}}
+    .btn-primary[data-loading="1"] .spinner{display:inline-block}
+
+    /* PIN pad */
+    .pin-toggle{margin-top:12px;text-align:center}
+    .pin-toggle button{background:none;border:1px dashed var(--border);border-radius:10px;padding:9px 14px;
+                       font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text-dim);
+                       cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+    .pin-toggle button:hover{border-color:var(--accent);color:var(--accent);border-style:solid}
+    .pin-toggle button svg{width:14px;height:14px}
+    .pin-pad{margin-top:14px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;
+             display:none;animation:fade .2s}
+    .pin-pad.on{display:block}
+    .pin-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;color:var(--text-dim)}
+    .pin-display{display:flex;justify-content:center;gap:10px;margin-bottom:14px;min-height:22px}
+    .pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);transition:all .15s}
+    .pin-dot.filled{background:var(--accent);border-color:var(--accent);transform:scale(1.05)}
+    .pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .pin-btn{padding:14px 0;font-family:inherit;font-size:18px;font-weight:700;background:var(--cream);
+             border:1px solid var(--border);border-radius:10px;cursor:pointer;color:var(--text);transition:all .12s}
+    .pin-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .pin-btn:active{transform:scale(.96)}
+    .pin-btn.pin-clear{font-size:12px;color:var(--error);font-weight:700}
+    .pin-btn.pin-login{font-size:12px;color:var(--accent);font-weight:800;background:var(--accent-soft);border-color:transparent}
+
+    .divider{display:flex;align-items:center;gap:14px;margin:20px 0;font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:1px}
+    .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+
+    .install-row{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border:1.5px solid var(--border);border-radius:12px}
+    .install-icon{width:34px;height:34px;border-radius:9px;background:rgba(43,138,87,.12);color:var(--success);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+    .install-info{flex:1}
+    .install-info strong{display:block;font-size:13px;font-weight:700}
+    .install-info span{font-size:11.5px;color:var(--text-dim)}
+    .install-btn{padding:8px 16px;font-size:12.5px;font-weight:700;font-family:inherit;color:var(--accent);background:var(--card);
+                 border:1.5px solid var(--accent);border-radius:9px;cursor:pointer;transition:all .15s}
+    .install-btn:hover{background:var(--accent);color:#fff}
+
+    .switch-line{text-align:center;margin-top:18px;font-size:13.5px;color:var(--text-dim)}
+    .switch-line a{color:var(--accent);text-decoration:none;font-weight:700}
+    .switch-line a:hover{text-decoration:underline;text-underline-offset:3px}
+
+    .trust-badges{display:flex;justify-content:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+    .trust-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim);font-weight:600}
+    .trust-badge svg{width:13px;height:13px;color:var(--success)}
+
+    .form-footer{text-align:center;margin-top:16px;font-size:11px;color:var(--text-dim)}
+
+    .kbd-hint{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--text-dim);flex-wrap:wrap}
+    .kbd-hint kbd{padding:2px 6px;background:var(--card);border:1px solid var(--border);border-radius:5px;
+                  font-family:inherit;font-size:11px;font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+
+    /* help bubble */
+    .help-fab{position:fixed;bottom:22px;right:22px;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;
+              background:linear-gradient(135deg,#d2691e,#b85614);color:#fff;display:grid;place-items:center;
+              box-shadow:0 8px 24px rgba(210,105,30,.4);z-index:900;transition:transform .2s}
+    .help-fab:hover{transform:scale(1.08)}
+    .help-fab svg{width:22px;height:22px}
+    .help-panel{position:fixed;bottom:82px;right:22px;width:280px;background:var(--card);border:1px solid var(--border);
+                border-radius:14px;padding:16px;display:none;z-index:901;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+    .help-panel.on{display:block;animation:fade .2s}
+    .help-panel h4{font-size:14px;font-weight:800;margin-bottom:10px}
+    .help-panel p{font-size:12.5px;color:var(--text-dim);margin-bottom:10px;line-height:1.5}
+    .help-link{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;
+               text-decoration:none;color:var(--text);font-size:13px;font-weight:600;transition:background .15s}
+    .help-link:hover{background:var(--accent-soft);color:var(--accent)}
+    .help-link svg{width:15px;height:15px;color:var(--accent)}
+
+    /* kbd overlay */
+    .kbd-overlay{position:fixed;inset:0;background:rgba(15,46,38,.6);backdrop-filter:blur(6px);
+                 display:none;place-items:center;z-index:1000;animation:fade .2s}
+    .kbd-overlay.on{display:grid}
+    .kbd-panel{background:var(--card);border-radius:16px;padding:24px 30px;max-width:420px;width:calc(100% - 40px);
+               box-shadow:0 24px 60px rgba(0,0,0,.25);color:var(--text)}
+    .kbd-panel h3{font-size:16px;font-weight:800;margin-bottom:14px}
+    .kbd-panel .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-bottom:1px solid var(--border)}
+    .kbd-panel .row:last-child{border-bottom:0}
+    .kbd-panel .row kbd{padding:3px 8px;background:var(--cream);border:1px solid var(--border);border-radius:6px;
+                        font-family:inherit;font-weight:700;font-size:12px;color:var(--text)}
+
+    @media (max-width:900px){
+      .shell{grid-template-columns:1fr}
+      .brand-side{padding:32px 24px}
+      .hero h1{font-size:28px}
+      .hero{margin-bottom:20px}
+      .features,.testimonial{display:none}
+      .logo{margin-bottom:20px}
+      .form-side{padding:32px 20px}
+      .top-toolbar{top:-40px}
+      .conn-status{top:-40px}
+      .help-fab{bottom:16px;right:16px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      *{animation:none !important;transition:none !important}
+    }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <section class="brand-side">
+    <div class="grid-overlay"></div>
+    <div class="emoji-field" id="emoji-field"></div>
+
+    <a class="logo" href="/login">
+      <span class="logo-mark">SC</span>
+      <span class="logo-text">
+        <span class="logo-name">Snack City</span>
+        <span class="logo-tag">POS &amp; Billing</span>
+      </span>
+    </a>
+
+    <div class="hero">
+      <span class="eyebrow" data-i18n="eyebrow">SNACK CITY POS</span>
+      <h1 data-i18n="headline_html">Good service<br>starts <em>here.</em></h1>
+      <p class="typing-line"><span id="typing-text"></span><span class="caret"></span></p>
+    </div>
+
+    <div class="features">
+      <div class="feature"><span class="feature-icon">&#9889;</span>
+        <span class="feature-text"><strong data-i18n="f1_t">Lightning-fast billing</strong><span data-i18n="f1_s">Order to receipt in 20 seconds</span></span></div>
+      <div class="feature"><span class="feature-icon">&#128202;</span>
+        <span class="feature-text"><strong data-i18n="f2_t">Live dashboard</strong><span data-i18n="f2_s">Sales, orders and stock in real time</span></span></div>
+      <div class="feature"><span class="feature-icon">&#128274;</span>
+        <span class="feature-text"><strong data-i18n="f3_t">Role-based access</strong><span data-i18n="f3_s">Owner, manager and cashier permissions</span></span></div>
+    </div>
+
+    <div class="testimonial" id="testimonial">
+      <div class="quote" id="testimonial-quote"></div>
+      <div class="author" id="testimonial-author"></div>
+      <div class="testimonial-dots" id="testimonial-dots"></div>
+    </div>
+
+    <div class="brand-footer">
+      <div class="live-clock">
+        <span class="time" id="live-time">--:--:--</span>
+        <span class="date" id="live-date"></span>
+      </div>
+      <div class="trust-dots"><span class="trust-dot on"></span><span class="trust-dot on"></span><span class="trust-dot on"></span></div>
+      <span data-i18n="footer">v1.0 &middot; Secure</span>
+    </div>
+  </section>
+
+  <section class="form-side">
+    <div class="form-card">
+      <div class="conn-status">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span id="conn-text">Connecting…</span>
+      </div>
+
+      <div class="top-toolbar">
+        <div class="lang-wrap">
+          <button class="tb-btn lang-btn" id="lang-btn" aria-label="Language">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span id="lang-label">EN</span>
+          </button>
+          <div class="lang-menu" id="lang-menu">
+            <button data-lang="en">English</button>
+            <button data-lang="hi">हिन्दी</button>
+            <button data-lang="ta">தமிழ்</button>
+            <button data-lang="te">తెలుగు</button>
+          </div>
+        </div>
+        <button class="tb-btn" id="theme-btn" aria-label="Toggle theme" title="Toggle dark mode">
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+
+      <div class="form-head">
+        <span class="eyebrow-light" data-i18n="eyebrow2">TEAM ACCESS</span>
+        <h2 data-i18n="welcome">Welcome back</h2>
+        <p data-i18n="subhead">Sign in to continue to your workspace.</p>
+      </div>
+
+      <div class="recent-accounts" id="recent-accounts" style="display:none">
+        <div class="ra-label">
+          <span data-i18n="recent">Recent on this device</span>
+          <button class="ra-clear" id="ra-clear" data-i18n="clear">Clear</button>
+        </div>
+        <div class="ra-chips" id="ra-chips"></div>
+      </div>
+
+      {% if registered %}
+      <div class="alert alert-success" role="status">
+        <span class="alert-icon">&#10003;</span>
+        <span data-i18n="reg_ok">Account created. Sign in with your new details.</span>
+      </div>
+      {% endif %}
+      {% if error %}
+      <div class="alert alert-error" role="alert">
+        <span class="alert-icon">!</span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <div class="alert alert-warning" id="attempts-warn" style="display:none" role="alert">
+        <span class="alert-icon">!</span>
+        <span id="attempts-text"></span>
+      </div>
+
+      <form id="login-form" method="post" action="/login" autocomplete="off" novalidate>
+        <div class="field">
+          <div class="field-label"><label for="email" data-i18n="email_label">Email address</label></div>
+          <div class="field-wrap">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </span>
+            <input id="email" name="email" type="email" required class="input"
+                   placeholder="you@example.com" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" inputmode="email" value="">
+            <button type="button" class="field-icon" id="voice-btn" aria-label="Voice input" title="Speak your email">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+          <div class="field-help" id="email-help"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <label for="password" data-i18n="pw_label">Password</label>
+            <span class="caps-warn" id="caps-warn" data-i18n="caps">Caps Lock is on</span>
+          </div>
+          <div class="field-wrap">
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <input id="password" name="password" type="password" required class="input"
+                   placeholder="Enter your password" autocomplete="off">
+            <button type="button" class="field-icon" id="pw-toggle" aria-label="Show password" tabindex="-1">
+              <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <label class="check" for="remember_me">
+            <input id="remember_me" name="remember_me" type="checkbox" value="true">
+            <span class="box"></span>
+            <span data-i18n="remember">Remember me for 30 days</span>
+          </label>
+          <a class="link-quiet" href="/forgot-password" data-i18n="forgot">Forgot password?</a>
+        </div>
+
+        <button class="btn-primary" type="submit" id="submit-btn">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-text" data-i18n="signin">Sign in</span>
+          <span class="arrow">&rarr;</span>
+        </button>
+      </form>
+
+      <div class="pin-toggle">
+        <button type="button" id="pin-open">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span data-i18n="pin_open">Use PIN pad for fast login</span>
+        </button>
+      </div>
+
+      <div class="pin-pad" id="pin-pad">
+        <div class="pin-header">
+          <span data-i18n="pin_title">Quick PIN login</span>
+          <button type="button" id="pin-close" style="background:none;border:0;color:var(--text-dim);cursor:pointer;font-family:inherit;font-size:11px">Close ×</button>
+        </div>
+        <div class="pin-display" id="pin-display">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="pin-grid">
+          <button type="button" class="pin-btn" data-d="1">1</button>
+          <button type="button" class="pin-btn" data-d="2">2</button>
+          <button type="button" class="pin-btn" data-d="3">3</button>
+          <button type="button" class="pin-btn" data-d="4">4</button>
+          <button type="button" class="pin-btn" data-d="5">5</button>
+          <button type="button" class="pin-btn" data-d="6">6</button>
+          <button type="button" class="pin-btn" data-d="7">7</button>
+          <button type="button" class="pin-btn" data-d="8">8</button>
+          <button type="button" class="pin-btn" data-d="9">9</button>
+          <button type="button" class="pin-btn pin-clear" data-act="clear">Clear</button>
+          <button type="button" class="pin-btn" data-d="0">0</button>
+          <button type="button" class="pin-btn pin-login" data-act="login">Login</button>
+        </div>
+      </div>
+
+      <p class="field-help" id="forgot-hint" style="display:none;margin-top:12px;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;">
+        <span data-i18n="forgot_hint">Ask your administrator to reset your password from the Settings page.</span>
+      </p>
+
+      <div class="divider" data-i18n="or">OR</div>
+
+      <div class="install-row">
+        <span class="install-icon">&#8595;</span>
+        <div class="install-info">
+          <strong data-i18n="install_t">Install Snack City</strong>
+          <span data-i18n="install_s">Open directly from this device</span>
+        </div>
+        <button class="install-btn" id="install-app-button" type="button" data-i18n="install_btn">Install</button>
+      </div>
+      <p class="field-help" id="install-app-feedback" style="text-align:center;margin-top:8px;" hidden></p>
+
+      <p class="switch-line">
+        <span data-i18n="new_here">New to Snack City?</span>
+        <a href="/register" data-i18n="create">Create an account</a>
+      </p>
+
+      <div class="trust-badges">
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span data-i18n="tb1">256-bit SSL</span>
+        </span>
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span data-i18n="tb2">Role-based</span>
+        </span>
+        <span class="trust-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span data-i18n="tb3">Data encrypted</span>
+        </span>
+      </div>
+
+      <p class="form-footer" data-i18n="copy">© Snack City POS · All rights reserved</p>
+      <div class="kbd-hint">
+        <span><kbd>Tab</kbd> <span data-i18n="k1">next field</span></span>
+        <span><kbd>Enter</kbd> <span data-i18n="k2">sign in</span></span>
+        <span><kbd>?</kbd> <span data-i18n="k3">shortcuts</span></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- help fab -->
+<button class="help-fab" id="help-fab" aria-label="Help">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+</button>
+<div class="help-panel" id="help-panel">
+  <h4 data-i18n="help_t">Need help?</h4>
+  <p data-i18n="help_p">Can't log in? Reach out to your manager or our support team.</p>
+  <a class="help-link" href="mailto:support@snackcity.local">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    <span data-i18n="help_email">Email support</span>
+  </a>
+  <a class="help-link" href="tel:+911234567890">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    <span data-i18n="help_phone">Call us</span>
+  </a>
+</div>
+
+<!-- kbd shortcuts overlay -->
+<div class="kbd-overlay" id="kbd-overlay">
+  <div class="kbd-panel">
+    <h3 data-i18n="kbd_t">Keyboard shortcuts</h3>
+    <div class="row"><span data-i18n="kbd_e">Focus email field</span><kbd>E</kbd></div>
+    <div class="row"><span data-i18n="kbd_p">Focus password field</span><kbd>P</kbd></div>
+    <div class="row"><span data-i18n="kbd_v">Show / hide password</span><kbd>Alt</kbd>+<kbd>P</kbd></div>
+    <div class="row"><span data-i18n="kbd_l">Toggle dark mode</span><kbd>Alt</kbd>+<kbd>D</kbd></div>
+    <div class="row"><span data-i18n="kbd_enter">Sign in</span><kbd>Enter</kbd></div>
+    <div class="row"><span data-i18n="kbd_help">Toggle this panel</span><kbd>?</kbd></div>
+    <div class="row"><span data-i18n="kbd_close">Close this panel</span><kbd>Esc</kbd></div>
+  </div>
+</div>
+
+<script src="/static/js/pwa-install.js?v=2"></script>
+<script>
+(function(){
+  /* ========== i18n ========== */
+  var I18N = {
+    en:{eyebrow:"SNACK CITY POS",headline_html:"Good service<br>starts <em>here.</em>",
+        f1_t:"Lightning-fast billing",f1_s:"Order to receipt in 20 seconds",
+        f2_t:"Live dashboard",f2_s:"Sales, orders and stock in real time",
+        f3_t:"Role-based access",f3_s:"Owner, manager and cashier permissions",
+        footer:"v1.0 · Secure",eyebrow2:"TEAM ACCESS",welcome:"Welcome back",
+        subhead:"Sign in to continue to your workspace.",
+        recent:"Recent on this device",clear:"Clear",
+        reg_ok:"Account created. Sign in with your new details.",
+        email_label:"Email address",pw_label:"Password",caps:"Caps Lock is on",
+        remember:"Remember me for 30 days",forgot:"Forgot password?",signin:"Sign in",
+        pin_open:"Use PIN pad for fast login",pin_title:"Quick PIN login",
+        forgot_hint:"Ask your administrator to reset your password from the Settings page.",
+        or:"OR",install_t:"Install Snack City",install_s:"Open directly from this device",install_btn:"Install",
+        new_here:"New to Snack City?",create:"Create an account",
+        tb1:"256-bit SSL",tb2:"Role-based",tb3:"Data encrypted",
+        copy:"© Snack City POS · All rights reserved",k1:"next field",k2:"sign in",k3:"shortcuts",
+        help_t:"Need help?",help_p:"Can't log in? Reach out to your manager or our support team.",
+        help_email:"Email support",help_phone:"Call us",
+        kbd_t:"Keyboard shortcuts",kbd_e:"Focus email field",kbd_p:"Focus password field",
+        kbd_v:"Show / hide password",kbd_l:"Toggle dark mode",kbd_enter:"Sign in",
+        kbd_help:"Toggle this panel",kbd_close:"Close this panel"},
+    hi:{eyebrow:"स्नैक सिटी पीओएस",headline_html:"अच्छी सेवा<br>यहीं से <em>शुरू होती है।</em>",
+        f1_t:"तेज़ बिलिंग",f1_s:"20 सेकंड में ऑर्डर से रसीद",
+        f2_t:"लाइव डैशबोर्ड",f2_s:"बिक्री, ऑर्डर और स्टॉक रीयल-टाइम में",
+        f3_t:"भूमिका-आधारित एक्सेस",f3_s:"मालिक, मैनेजर और कैशियर अनुमतियाँ",
+        footer:"v1.0 · सुरक्षित",eyebrow2:"टीम एक्सेस",welcome:"वापसी पर स्वागत है",
+        subhead:"अपने कार्यक्षेत्र में जारी रखने के लिए साइन इन करें।",
+        recent:"इस डिवाइस पर हाल के",clear:"साफ करें",
+        reg_ok:"खाता बन गया। अपनी नई जानकारी से साइन इन करें।",
+        email_label:"ईमेल पता",pw_label:"पासवर्ड",caps:"कैप्स लॉक चालू है",
+        remember:"30 दिनों तक याद रखें",forgot:"पासवर्ड भूल गए?",signin:"साइन इन",
+        pin_open:"तेज़ लॉगिन के लिए पिन पैड",pin_title:"क्विक पिन लॉगिन",
+        forgot_hint:"अपने व्यवस्थापक से सेटिंग्स पेज से पासवर्ड रीसेट करने को कहें।",
+        or:"या",install_t:"स्नैक सिटी इंस्टॉल करें",install_s:"इस डिवाइस से सीधे खोलें",install_btn:"इंस्टॉल",
+        new_here:"स्नैक सिटी में नए हैं?",create:"खाता बनाएं",
+        tb1:"256-बिट एसएसएल",tb2:"भूमिका-आधारित",tb3:"डेटा एन्क्रिप्टेड",
+        copy:"© स्नैक सिटी पीओएस · सर्वाधिकार सुरक्षित",k1:"अगला फ़ील्ड",k2:"साइन इन",k3:"शॉर्टकट",
+        help_t:"मदद चाहिए?",help_p:"लॉग इन नहीं हो रहा? अपने मैनेजर या हमारी सपोर्ट टीम से संपर्क करें।",
+        help_email:"ईमेल सपोर्ट",help_phone:"कॉल करें",
+        kbd_t:"कीबोर्ड शॉर्टकट",kbd_e:"ईमेल फ़ील्ड पर जाएं",kbd_p:"पासवर्ड फ़ील्ड पर जाएं",
+        kbd_v:"पासवर्ड दिखाएं / छिपाएं",kbd_l:"डार्क मोड टॉगल करें",kbd_enter:"साइन इन",
+        kbd_help:"यह पैनल टॉगल करें",kbd_close:"इस पैनल को बंद करें"},
+    ta:{eyebrow:"ஸ்நாக் சிட்டி POS",headline_html:"நல்ல சேவை<br>இங்கே <em>தொடங்குகிறது.</em>",
+        f1_t:"விரைவான பில்லிங்",f1_s:"20 வினாடிகளில் ஆர்டரில் இருந்து ரசீது",
+        f2_t:"நேரடி டாஷ்போர்டு",f2_s:"விற்பனை, ஆர்டர்கள், இருப்பு நேரடியாக",
+        f3_t:"பங்கு அடிப்படையிலான அணுகல்",f3_s:"உரிமையாளர், மேலாளர், காசாளர் அனுமதிகள்",
+        footer:"v1.0 · பாதுகாப்பானது",eyebrow2:"குழு அணுகல்",welcome:"மீண்டும் வருக",
+        subhead:"உங்கள் பணியிடத்தில் தொடர உள்நுழையவும்.",
+        recent:"இந்த சாதனத்தில் சமீபத்திய",clear:"அழி",
+        reg_ok:"கணக்கு உருவாக்கப்பட்டது. புதிய விவரங்களுடன் உள்நுழையவும்.",
+        email_label:"மின்னஞ்சல் முகவரி",pw_label:"கடவுச்சொல்",caps:"Caps Lock இயக்கத்தில் உள்ளது",
+        remember:"30 நாட்களுக்கு நினைவில் வை",forgot:"கடவுச்சொல் மறந்துவிட்டதா?",signin:"உள்நுழை",
+        pin_open:"விரைவு உள்நுழைவுக்கு PIN",pin_title:"விரைவு PIN உள்நுழைவு",
+        forgot_hint:"அமைப்புகள் பக்கத்திலிருந்து கடவுச்சொல்லை மீட்டமைக்க நிர்வாகியிடம் கேளுங்கள்.",
+        or:"அல்லது",install_t:"ஸ்நாக் சிட்டி நிறுவு",install_s:"இந்த சாதனத்திலிருந்து நேரடியாக திற",install_btn:"நிறுவு",
+        new_here:"ஸ்நாக் சிட்டிக்கு புதியவரா?",create:"கணக்கை உருவாக்கு",
+        tb1:"256-bit SSL",tb2:"பங்கு அடிப்படையில்",tb3:"தரவு என்க்ரிப்ட்",
+        copy:"© ஸ்நாக் சிட்டி POS · அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை",k1:"அடுத்த புலம்",k2:"உள்நுழை",k3:"குறுக்குவழிகள்",
+        help_t:"உதவி தேவையா?",help_p:"உள்நுழைய முடியவில்லையா? உங்கள் மேலாளர் அல்லது எங்கள் ஆதரவு குழுவைத் தொடர்பு கொள்ளவும்.",
+        help_email:"மின்னஞ்சல் ஆதரவு",help_phone:"எங்களை அழைக்கவும்",
+        kbd_t:"விசைப்பலகை குறுக்குவழிகள்",kbd_e:"மின்னஞ்சல் புலம்",kbd_p:"கடவுச்சொல் புலம்",
+        kbd_v:"கடவுச்சொல் காட்டு / மறை",kbd_l:"இருண்ட பயன்முறை",kbd_enter:"உள்நுழை",
+        kbd_help:"இந்த பேனலை மாற்று",kbd_close:"இந்த பேனலை மூடு"},
+    te:{eyebrow:"స్నాక్ సిటీ POS",headline_html:"మంచి సేవ<br>ఇక్కడే <em>మొదలవుతుంది.</em>",
+        f1_t:"వేగవంతమైన బిల్లింగ్",f1_s:"20 సెకన్లలో ఆర్డర్ నుండి రసీదు",
+        f2_t:"లైవ్ డాష్‌బోర్డ్",f2_s:"అమ్మకాలు, ఆర్డర్లు, స్టాక్ నిజ సమయంలో",
+        f3_t:"పాత్ర ఆధారిత యాక్సెస్",f3_s:"యజమాని, మేనేజర్, క్యాషియర్ అనుమతులు",
+        footer:"v1.0 · సురక్షితం",eyebrow2:"టీమ్ యాక్సెస్",welcome:"తిరిగి స్వాగతం",
+        subhead:"మీ వర్క్‌స్పేస్‌లో కొనసాగడానికి సైన్ ఇన్ చేయండి.",
+        recent:"ఈ పరికరంలో ఇటీవలి",clear:"క్లియర్",
+        reg_ok:"ఖాతా సృష్టించబడింది. కొత్త వివరాలతో సైన్ ఇన్ చేయండి.",
+        email_label:"ఇమెయిల్ చిరునామా",pw_label:"పాస్‌వర్డ్",caps:"Caps Lock ఆన్‌లో ఉంది",
+        remember:"30 రోజులు గుర్తుంచుకో",forgot:"పాస్‌వర్డ్ మర్చిపోయారా?",signin:"సైన్ ఇన్",
+        pin_open:"వేగవంతమైన లాగిన్ కోసం PIN ప్యాడ్",pin_title:"త్వరిత PIN లాగిన్",
+        forgot_hint:"సెట్టింగ్స్ పేజీ నుండి పాస్‌వర్డ్ రీసెట్ చేయమని అడ్మిన్‌ను అడగండి.",
+        or:"లేదా",install_t:"స్నాక్ సిటీ ఇన్‌స్టాల్ చేయండి",install_s:"ఈ పరికరం నుండి నేరుగా తెరవండి",install_btn:"ఇన్‌స్టాల్",
+        new_here:"స్నాక్ సిటీకి కొత్తవా?",create:"ఖాతా సృష్టించండి",
+        tb1:"256-bit SSL",tb2:"పాత్ర ఆధారిత",tb3:"డేటా ఎన్‌క్రిప్టెడ్",
+        copy:"© స్నాక్ సిటీ POS · అన్ని హక్కులు రిజర్వ్",k1:"తదుపరి ఫీల్డ్",k2:"సైన్ ఇన్",k3:"షార్ట్‌కట్‌లు",
+        help_t:"సహాయం కావాలా?",help_p:"లాగిన్ కాలేదా? మీ మేనేజర్ లేదా మా మద్దతు బృందాన్ని సంప్రదించండి.",
+        help_email:"ఇమెయిల్ మద్దతు",help_phone:"మమ్మల్ని కాల్ చేయండి",
+        kbd_t:"కీబోర్డ్ షార్ట్‌కట్‌లు",kbd_e:"ఇమెయిల్ ఫీల్డ్",kbd_p:"పాస్‌వర్డ్ ఫీల్డ్",
+        kbd_v:"పాస్‌వర్డ్ చూపించు / దాచు",kbd_l:"డార్క్ మోడ్",kbd_enter:"సైన్ ఇన్",
+        kbd_help:"ఈ ప్యానెల్ టోగుల్",kbd_close:"ఈ ప్యానెల్ మూసివేయి"}
+  };
+
+  function applyLang(code){
+    var dict=I18N[code]||I18N.en;
+    document.documentElement.lang=code;
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var k=el.getAttribute('data-i18n');
+      if(dict[k]===undefined)return;
+      if(k==='headline_html') el.innerHTML=dict[k];
+      else el.textContent=dict[k];
+    });
+    document.getElementById('lang-label').textContent=code.toUpperCase();
+    localStorage.setItem('pos-lang',code);
+  }
+
+  /* ========== theme ========== */
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme',t);
+    document.getElementById('icon-moon').style.display = t==='dark'?'none':'';
+    document.getElementById('icon-sun').style.display = t==='dark'?'':'none';
+    localStorage.setItem('pos-theme',t);
+  }
+
+  /* ========== recent accounts ========== */
+  function getAccounts(){try{return JSON.parse(localStorage.getItem('pos-accounts')||'[]');}catch{return [];}}
+  function saveAccount(email,username){
+    var list=getAccounts().filter(function(a){return a.email!==email;});
+    list.unshift({email:email,username:username||email.split('@')[0]});
+    list=list.slice(0,3);
+    localStorage.setItem('pos-accounts',JSON.stringify(list));
+  }
+  function renderAccounts(){
+    var list=getAccounts(),wrap=document.getElementById('recent-accounts'),chips=document.getElementById('ra-chips');
+    if(!list.length){wrap.style.display='none';return;}
+    wrap.style.display='block';
+    chips.innerHTML='';
+    list.forEach(function(a){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='ra-chip';
+      b.innerHTML='<span class="ra-avatar">'+(a.username||'?').charAt(0).toUpperCase()+'</span>'+
+                  '<span class="ra-text">'+a.email+'</span>';
+      b.addEventListener('click',function(){
+        document.getElementById('email').value=a.email;
+        document.getElementById('email').dispatchEvent(new Event('input'));
+        document.getElementById('password').focus();
+      });
+      chips.appendChild(b);
+    });
+  }
+
+  /* ========== failed attempts ========== */
+  function attemptsKey(){return 'pos-fails';}
+  function getFails(){return parseInt(localStorage.getItem(attemptsKey())||'0',10);}
+  function incFails(){localStorage.setItem(attemptsKey(),String(getFails()+1));}
+  function clearFails(){localStorage.removeItem(attemptsKey());}
+  function renderFails(){
+    var n=getFails(),warn=document.getElementById('attempts-warn'),txt=document.getElementById('attempts-text');
+    if(n>=2){
+      txt.textContent=n>=4 ? 'Multiple failed attempts. Try resetting your password.' : (n+' failed attempts. Please check your details carefully.');
+      warn.style.display='flex';
+    } else {
+      warn.style.display='none';
+    }
+  }
+
+  /* ========== wire everything up ========== */
+  document.addEventListener('DOMContentLoaded',function(){
+    /* theme */
+    var savedTheme=localStorage.getItem('pos-theme')||'light';
+    applyTheme(savedTheme);
+    document.getElementById('theme-btn').addEventListener('click',function(){
+      applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+    });
+
+    /* lang */
+    var savedLang=localStorage.getItem('pos-lang')||'en';
+    applyLang(savedLang);
+    var langBtn=document.getElementById('lang-btn'),langMenu=document.getElementById('lang-menu');
+    langBtn.addEventListener('click',function(e){e.stopPropagation();langMenu.classList.toggle('on');});
+    document.addEventListener('click',function(){langMenu.classList.remove('on');});
+    langMenu.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){applyLang(b.dataset.lang);langMenu.classList.remove('on');});
+    });
+
+    /* accounts */
+    renderAccounts();
+    document.getElementById('ra-clear').addEventListener('click',function(){
+      localStorage.removeItem('pos-accounts');renderAccounts();
+    });
+
+    /* failed attempts */
+    renderFails();
+
+    /* form fields */
+    var form=document.getElementById('login-form'),
+        email=document.getElementById('email'),
+        password=document.getElementById('password'),
+        pwToggle=document.getElementById('pw-toggle'),
+        eyeOpen=document.getElementById('eye-open'),
+        eyeClose=document.getElementById('eye-closed'),
+        capsWarn=document.getElementById('caps-warn'),
+        submit=document.getElementById('submit-btn'),
+        emailHelp=document.getElementById('email-help'),
+        forgot=document.getElementById('forgot-link'),
+        forgotHint=document.getElementById('forgot-hint');
+
+    function togglePw(){
+      var showing=password.type==='text';
+      password.type=showing?'password':'text';
+      eyeOpen.style.display=showing?'':'none';
+      eyeClose.style.display=showing?'none':'';
+      pwToggle.setAttribute('aria-label',showing?'Show password':'Hide password');
+      password.focus();
+    }
+    pwToggle.addEventListener('click',togglePw);
+
+    function caps(e){if(typeof e.getModifierState==='function')capsWarn.classList.toggle('on',e.getModifierState('CapsLock'));}
+    password.addEventListener('keydown',caps);
+    password.addEventListener('keyup',caps);
+    password.addEventListener('blur',function(){capsWarn.classList.remove('on');});
+
+    var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    email.addEventListener('input',function(){
+      email.classList.remove('is-error');
+      if(!email.value){emailHelp.textContent='';emailHelp.className='field-help';email.classList.remove('is-valid');return;}
+      var ok=EMAIL_RE.test(email.value);
+      emailHelp.textContent=ok?'':('That doesn\'t look like a valid email');
+      emailHelp.className='field-help '+(ok?'':'bad');
+      email.classList.toggle('is-valid',ok);
+    });
+
+    forgot.addEventListener('click',function(e){
+      e.preventDefault();
+      forgotHint.style.display=forgotHint.style.display==='none'?'block':'none';
+    });
+
+    form.addEventListener('submit',function(e){
+      if(!EMAIL_RE.test(email.value)){
+        e.preventDefault();
+        email.classList.add('is-error');
+        emailHelp.textContent='Please enter a valid email address';
+        emailHelp.className='field-help bad';
+        email.focus();
+        return;
+      }
+      if(!password.value){
+        e.preventDefault();
+        password.classList.add('is-error');
+        password.focus();
+        return;
+      }
+      submit.dataset.loading='1';
+      submit.disabled=true;
+      /* remember this account for next time */
+      saveAccount(email.value.trim().toLowerCase(), email.value.split('@')[0]);
+      /* if we already had an error on page load, this is a failed retry */
+      {% if error %}incFails();{% else %}clearFails();{% endif %}
+    });
+
+    /* PIN pad */
+    var pinPad=document.getElementById('pin-pad'),
+        pinDisplay=document.getElementById('pin-display'),
+        pinBuf='',
+        pinDots=pinDisplay.querySelectorAll('.pin-dot');
+
+    function updateDots(){
+      pinDots.forEach(function(d,i){d.classList.toggle('filled',i<pinBuf.length);});
+    }
+    document.getElementById('pin-open').addEventListener('click',function(){
+      pinPad.classList.add('on');
+      var accounts=getAccounts();
+      if(accounts.length&&!email.value){email.value=accounts[0].email;email.dispatchEvent(new Event('input'));}
+    });
+    document.getElementById('pin-close').addEventListener('click',function(){
+      pinPad.classList.remove('on');pinBuf='';updateDots();
+    });
+    document.querySelectorAll('.pin-btn').forEach(function(b){
+      b.addEventListener('click',function(){
+        var d=b.dataset.d, act=b.dataset.act;
+        if(d&&pinBuf.length<8){pinBuf+=d;updateDots();password.value=pinBuf;password.dispatchEvent(new Event('input'));}
+        else if(act==='clear'){pinBuf='';password.value='';updateDots();}
+        else if(act==='login'){
+          if(!email.value){
+            alert('Please enter your email first (or pick a recent account).');
+            return;
+          }
+          if(pinBuf.length<4){alert('Enter at least 4 digits.');return;}
+          form.requestSubmit();
+        }
+      });
+    });
+
+    /* voice input */
+    var voiceBtn=document.getElementById('voice-btn');
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){voiceBtn.style.display='none';}
+    else{
+      var rec=new SR();rec.lang='en-IN';rec.interimResults=false;rec.maxAlternatives=1;
+      var listening=false;
+      voiceBtn.addEventListener('click',function(){
+        if(listening){rec.stop();return;}
+        try{rec.start();}catch(e){}
+      });
+      rec.onstart=function(){listening=true;voiceBtn.classList.add('speaking');email.placeholder='Listening…';};
+      rec.onend=function(){listening=false;voiceBtn.classList.remove('speaking');email.placeholder='you@example.com';};
+      rec.onresult=function(ev){
+        var txt=ev.results[0][0].transcript.replace(/\s+/g,'').toLowerCase()
+                 .replace(' at ','@').replace(' at the rate ','@').replace(' dot ','.');
+        email.value=txt;email.dispatchEvent(new Event('input'));password.focus();
+      };
+      rec.onerror=function(){listening=false;voiceBtn.classList.remove('speaking');};
+    }
+
+    /* typing effect */
+    var phrases=[
+      "One clear view for every order, payment, and daily close.",
+      "Built for fast-paced kitchens.",
+      "Every bill, every order, tracked in real time.",
+      "Simple enough for a busy Friday night."
+    ];
+    var tp=document.getElementById('typing-text'),pi=0,ci=0,deleting=false;
+    function type(){
+      var p=phrases[pi];
+      if(!deleting){
+        tp.textContent=p.slice(0,++ci);
+        if(ci===p.length){deleting=true;setTimeout(type,2000);return;}
+        setTimeout(type,28);
+      }else{
+        tp.textContent=p.slice(0,--ci);
+        if(ci===0){deleting=false;pi=(pi+1)%phrases.length;setTimeout(type,300);return;}
+        setTimeout(type,14);
+      }
+    }
+    type();
+
+    /* testimonials */
+    var quotes=[
+      {q:"Cut our billing time by half. The team didn't need training.",a:"Ravi, Owner — Biryani House"},
+      {q:"The live dashboard shows exactly how the day's going.",a:"Meena, Manager — Tea Corner"},
+      {q:"Stock alerts stopped us running out during rush hour.",a:"Arjun, Chef — The Grill"},
+      {q:"Reports I used to build in Excel now take one click.",a:"Priya, Owner — Cafe Verde"}
+    ];
+    var qi=0;
+    var qEl=document.getElementById('testimonial-quote'),aEl=document.getElementById('testimonial-author'),
+        dotsEl=document.getElementById('testimonial-dots');
+    function renderQuote(i){
+      qEl.textContent='“'+quotes[i].q+'”';aEl.textContent=quotes[i].a;
+      qEl.style.animation='none';aEl.style.animation='none';
+      void qEl.offsetWidth;
+      qEl.style.animation='fadeSlide .5s ease';aEl.style.animation='fadeSlide .5s ease';
+      Array.from(dotsEl.children).forEach(function(d,j){d.classList.toggle('on',j===i);});
+    }
+    quotes.forEach(function(_,i){
+      var d=document.createElement('span');d.className='dot'+(i===0?' on':'');
+      d.addEventListener('click',function(){qi=i;renderQuote(i);});
+      dotsEl.appendChild(d);
+    });
+    renderQuote(0);
+    setInterval(function(){qi=(qi+1)%quotes.length;renderQuote(qi);},5000);
+
+    /* emoji particles */
+    var field=document.getElementById('emoji-field');
+    var icons=['🍔','🍕','🍟','🍗','🌮','🥤','🍰','🥪','🍩','🍦'];
+    for(var i=0;i<14;i++){
+      var e=document.createElement('span');
+      e.className='emoji-float';e.textContent=icons[i%icons.length];
+      e.style.left=(Math.random()*100)+'%';
+      e.style.fontSize=(16+Math.random()*14)+'px';
+      e.style.animationDuration=(18+Math.random()*20)+'s';
+      e.style.animationDelay=(-Math.random()*20)+'s';
+      field.appendChild(e);
+    }
+
+    /* live clock */
+    function tick(){
+      var d=new Date();
+      document.getElementById('live-time').textContent=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      document.getElementById('live-date').textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short'});
+    }
+    tick();setInterval(tick,1000);
+
+    /* connection status */
+    var cd=document.getElementById('conn-dot'),ct=document.getElementById('conn-text');
+    function ping(){
+      fetch('/login',{method:'HEAD',cache:'no-store'}).then(function(){
+        cd.classList.add('online');cd.classList.remove('offline');ct.textContent='Online';
+      }).catch(function(){
+        cd.classList.remove('online');cd.classList.add('offline');ct.textContent='Offline';
+      });
+    }
+    ping();setInterval(ping,15000);
+
+    /* help fab */
+    var fab=document.getElementById('help-fab'),panel=document.getElementById('help-panel');
+    fab.addEventListener('click',function(e){e.stopPropagation();panel.classList.toggle('on');});
+    document.addEventListener('click',function(ev){if(!panel.contains(ev.target)&&ev.target!==fab)panel.classList.remove('on');});
+
+    /* keyboard shortcuts */
+    var overlay=document.getElementById('kbd-overlay');
+    document.addEventListener('keydown',function(e){
+      if(e.altKey&&e.key.toLowerCase()==='p'){togglePw();e.preventDefault();return;}
+      if(e.altKey&&e.key.toLowerCase()==='d'){document.getElementById('theme-btn').click();e.preventDefault();return;}
+      if(e.target.tagName==='INPUT')return;
+      if(e.key==='?'||(e.shiftKey&&e.key==='/')){overlay.classList.add('on');e.preventDefault();return;}
+      if(e.key==='Escape'){overlay.classList.remove('on');panel.classList.remove('on');return;}
+      if(e.key.toLowerCase()==='e'){email.focus();e.preventDefault();return;}
+      if(e.key.toLowerCase()==='p'){password.focus();e.preventDefault();return;}
+    });
+    overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.classList.remove('on');});
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<header class="top-navbar">
+  <div class="navbar-left">
+    <h1 class="page-title">
+      {% if request.url.path.startswith('/dashboard') %}📊 Dashboard
+      {% elif request.url.path.startswith('/orders/pos') %}⚡ POS Terminal
+      {% elif request.url.path.startswith('/orders') %}📋 Orders
+      {% elif request.url.path.startswith('/bills') %}🧾 Bills &amp; Receipts
+      {% elif request.url.path.startswith('/payments') %}💳 Payments
+      {% elif request.url.path.startswith('/tables') %}🪑 Dining Tables
+      {% elif request.url.path.startswith('/menu') %}🍔 Menu Items
+      {% elif request.url.path.startswith('/categories') %}🏷️ Categories
+      {% elif request.url.path.startswith('/customers') %}👥 Customers
+      {% elif request.url.path.startswith('/inventory') %}📦 Inventory
+      {% elif request.url.path.startswith('/reports') %}📈 Reports
+      {% elif request.url.path.startswith('/settings') %}⚙️ Settings
+      {% else %}{{ title or 'Snack City POS' }}{% endif %}
+    </h1>
+  </div>
+
+  <div class="navbar-search">
+    <span class="ns-icon">🔍</span>
+    <input type="text" id="global-search" placeholder="Quick search…" autocomplete="off">
+  </div>
+
+  <div class="navbar-right">
+    <div class="live-clock" id="live-clock">
+      <span>🕒</span> <span id="clock-display">--:--:--</span>
+    </div>
+    <a href="/orders/pos" class="notif-btn" title="New Order" id="btn-new-order">
+      <span>⚡</span>
+    </a>
+    <a href="/reports/" class="notif-btn" title="Reports" id="btn-notif">
+      <span>📈</span>
+    </a>
+    <a href="/logout" class="notif-btn" title="Log out" id="btn-logout">
+      <span>🚪</span>
+    </a>
+  </div>
+</header>

@@ -1,0 +1,100 @@
+<aside class="sidebar">
+  <a href="/dashboard" class="sidebar-brand">
+    <div class="brand-icon">🍔</div>
+    <div class="brand-info">
+      <h2>Snack City</h2>
+      <span>POS & Billing</span>
+    </div>
+  </a>
+
+  <a href="/orders/pos" class="btn btn-primary sidebar-pos-btn">
+    <span>⚡</span> POS Terminal
+  </a>
+
+  <div class="nav-section-title">Main Operations</div>
+  <ul class="nav-menu">
+    <li class="nav-item">
+      <a href="/dashboard" id="nav-dashboard">
+        <span class="icon">📊</span>
+        <span>Dashboard</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/orders/" id="nav-orders">
+        <span class="icon">📋</span>
+        <span>Orders</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/bills/" id="nav-bills">
+        <span class="icon">🧾</span>
+        <span>Bills & Receipts</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/payments/" id="nav-payments">
+        <span class="icon">💳</span>
+        <span>Payments</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/tables/" id="nav-tables">
+        <span class="icon">🪑</span>
+        <span>Dining Tables</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="nav-section-title">Management</div>
+  <ul class="nav-menu">
+    <li class="nav-item">
+      <a href="/menu/" id="nav-menu">
+        <span class="icon">🍔</span>
+        <span>Menu Items</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/categories/" id="nav-categories">
+        <span class="icon">🏷️</span>
+        <span>Categories</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/customers/" id="nav-customers">
+        <span class="icon">👥</span>
+        <span>Customers</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/inventory/" id="nav-inventory">
+        <span class="icon">📦</span>
+        <span>Inventory & Stock</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/reports/" id="nav-reports">
+        <span class="icon">📈</span>
+        <span>Sales Reports</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/settings/" id="nav-settings">
+        <span class="icon">⚙️</span>
+        <span>Settings</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <div class="user-badge">
+      <div class="user-avatar">{{ (user.username[0] if user and user.username else 'U')|upper }}</div>
+      <div class="user-details">
+        <div class="user-name">{{ user.username if user else 'Cashier' }}</div>
+        <div class="user-role">{{ user.role if user else 'Staff' }}</div>
+      </div>
+    </div>
+    <a href="/logout" class="btn-logout" title="Log out">
+      <span aria-hidden="true">🚪</span><span>Log out</span>
+    </a>
+  </div>
+</aside>
