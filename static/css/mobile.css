@@ -362,57 +362,86 @@
   .data-table td strong { color: #f3b06e !important; }
 
   /* ============================================================
-     MODALS → bottom sheet
+     MODALS — bottom sheet with always-visible footer
      ============================================================ */
-  .modal-overlay { align-items: flex-end !important; padding: 0 !important; }
+  .modal-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+    z-index: 2000 !important;
+  }
   .modal-box {
-    width: 100% !important; max-width: 100% !important;
-    max-height: 92vh; overflow-y: auto;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    /* leave room for bottom nav so the Save button is reachable */
+    max-height: calc(92vh - 64px) !important;
+    overflow: hidden !important;      /* inner body scrolls */
     background: #0f2e26 !important;
     color: #e8f0ec !important;
     border-radius: 22px 22px 0 0 !important;
     animation: mobSheet .28s cubic-bezier(.22,1,.36,1);
-    padding-bottom: env(safe-area-inset-bottom);
+    margin-bottom: 64px !important;   /* sits ABOVE bottom nav */
+    padding-bottom: 0 !important;
   }
   @keyframes mobSheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  .modal-header { border-bottom: 1px solid rgba(255,255,255,.1) !important; padding: 16px 18px !important; }
-  .modal-title { color: #fff !important; font-size: 16px !important; }
-  .modal-body { padding: 16px 18px !important; }
+
+  /* header — fixed at top of sheet */
+  .modal-header {
+    flex: 0 0 auto !important;
+    border-bottom: 1px solid rgba(255,255,255,.1) !important;
+    padding: 16px 18px !important;
+    background: #0f2e26 !important;
+  }
+  .modal-title { color: #fff !important; font-size: 16px !important; font-weight: 700 !important; }
+  .btn-close-modal { color: #fff !important; font-size: 22px !important; }
+
+  /* body — scrolls if long */
+  .modal-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 18px !important;
+    min-height: 0 !important;
+  }
+
+  /* footer — always pinned at bottom of sheet */
   .modal-footer {
-    position: sticky; bottom: 0;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    gap: 8px !important;
     padding: 12px 18px !important;
     padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-    border-top: 1px solid rgba(255,255,255,.1) !important;
+    border-top: 1px solid rgba(255,255,255,.15) !important;
     background: #0f2e26 !important;
-    display: flex !important; gap: 8px;
+    box-shadow: 0 -6px 16px rgba(0,0,0,.35) !important;
+    position: relative !important;
+    z-index: 10;
   }
-  .modal-footer .btn { flex: 1 !important; }
-
-  /* ============================================================
-     FORMS
-     ============================================================ */
-  input, select, textarea {
-    width: 100% !important; font-size: 16px !important;
-    min-height: 44px; padding: 10px 12px !important;
-    border-radius: 10px !important; box-sizing: border-box;
-    background: rgba(255,255,255,.06) !important;
-    border: 1px solid rgba(148,163,184,.25) !important;
-    color: #e8f0ec !important;
-  }
-  input::placeholder, textarea::placeholder { color: rgba(232,240,236,.4) !important; }
-  .form-label { color: #e8f0ec !important; font-size: 13px !important; font-weight: 600 !important; }
-  .form-row { display: block !important; }
-  .form-row > * { margin-bottom: 12px !important; }
-  .btn {
-    min-height: 44px !important;
+  .modal-footer .btn {
+    flex: 1 !important;
+    min-height: 48px !important;
     font-size: 15px !important;
-    padding: 10px 16px !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
+    border-radius: 12px !important;
+  }
+  .modal-footer .btn-primary {
+    background: linear-gradient(135deg,#d2691e,#b85614) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 18px rgba(210,105,30,.4) !important;
+  }
+  .modal-footer .btn-secondary {
+    background: rgba(255,255,255,.08) !important;
+    color: #e8f0ec !important;
+    border: 1px solid rgba(255,255,255,.15) !important;
   }
 
+  /* When the page has bottom nav, shift the sheet up so the footer sits above it */
+  body { --mob-bottom-nav-h: 64px; }
+
+
   /* ============================================================
-     POS — cart as bottom sheet
+        POS — cart as bottom sheet
      ============================================================ */
   .pos-items-grid {
     display: grid !important;
@@ -437,4 +466,79 @@
 @media (max-width: 400px) {
   .mob-quick-actions { grid-template-columns: repeat(3, 1fr) !important; }
   .content-body { padding: 10px !important; }
+}
+
+/* ============================================================
+   Modal footer safety net — highest specificity
+   ============================================================ */
+@media (max-width: 900px) {
+  html body .modal-overlay .modal-box {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: calc(90vh - 64px) !important;
+    overflow: hidden !important;
+    margin-bottom: 64px !important;
+  }
+  html body .modal-overlay .modal-box .modal-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    max-height: none !important;
+  }
+  html body .modal-overlay .modal-box .modal-footer {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    bottom: auto !important;
+    flex: 0 0 auto !important;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom)) !important;
+    background: #0f2e26 !important;
+    border-top: 1px solid rgba(255,255,255,.15) !important;
+  }
+  html body .modal-overlay .modal-box .modal-footer .btn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-height: 48px !important;
+    flex: 1 !important;
+  }
+}
+
+/* ============================================================
+   File inputs — match theme, easy to tap on mobile
+   ============================================================ */
+@media (max-width: 900px) {
+  input[type="file"] {
+    padding: 10px 12px !important;
+    background: rgba(255,255,255,.06) !important;
+    border: 1px solid rgba(148,163,184,.25) !important;
+    color: #e8f0ec !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    min-height: 48px !important;
+    width: 100% !important;
+  }
+  input[type="file"]::file-selector-button,
+  input[type="file"]::-webkit-file-upload-button {
+    background: linear-gradient(135deg,#d2691e,#b85614) !important;
+    color: #fff !important;
+    border: none !important;
+    padding: 8px 14px !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    margin-right: 10px !important;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Category / Menu image preview thumb */
+  #category-image-preview img,
+  #item-image-preview img {
+    width: 90px !important;
+    height: 90px !important;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid rgba(148,163,184,.3);
+  }
 }
