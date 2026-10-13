@@ -20,19 +20,23 @@ test_auth.db
 # ============ Environment / secrets ============
 .env
 .env.*
+!.env.example
 *.secret
 config/secrets.py
 
 # ============ User uploads ============
 static/uploads/
 
-# ============ Scratch / test files ============
+# ============ Test scripts that contain credentials ============
 test_project.py
 test_full.py
 test_app.py
 failures.csv
-_dump*.txt
+
+# ============ Scratch files (specific patterns only) ============
+# These run scripts I create during setup, not the __init__.py package files
 _dump*.py
+_dump*.txt
 _fix*.py
 _diag*.py
 _show*.py
@@ -48,7 +52,11 @@ _img*.py
 _clean*.py
 _check*.py
 _who*.py
-_*.py
+_c.py
+_patch*.py
+_modal*.py
+_sync*.py
+_upi*.py
 
 # ============ Backups ============
 *.bak
