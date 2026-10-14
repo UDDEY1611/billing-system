@@ -1,15 +1,119 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard â€” UH Billing System</title>
-  <meta name="description" content="UH Billing System Dashboard â€“ overview of sales, orders, revenue and activity">
+  <title>Dashboard — UH Billing System</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/dashboard.css">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  <link rel="stylesheet" href="/static/css/theme.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
+  <style>
+    /* dashboard-specific polish */
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .dash-kpi {
+      background: var(--bg-card, #151c2c);
+      border: 1px solid var(--border, rgba(148,163,184,.18));
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .15s, border-color .15s;
+    }
+    .dash-kpi:hover { transform: translateY(-2px); border-color: var(--accent, #d2691e); }
+    .dash-kpi::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--accent-bar, #d2691e);
+    }
+    .dash-kpi-icon { font-size: 22px; margin-bottom: 8px; }
+    .dash-kpi-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--text-dim, #94a3b8); font-weight: 700; margin-bottom: 6px;
+    }
+    .dash-kpi-value {
+      font-size: 26px; font-weight: 800;
+      color: var(--text-strong, #ffffff); line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .dash-kpi-sub { font-size: 11.5px; color: var(--text-muted, #64748b); }
+
+    .dash-charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .dash-charts-row > .content-card { margin: 0; }
+    .dash-bottom-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) {
+      .dash-charts-row,
+      .dash-bottom-row { grid-template-columns: 1fr; }
+      .dash-kpi-value { font-size: 22px; }
+    }
+    .chart-container { position: relative; height: 260px; }
+    #donut-legend { padding: 8px 0; }
+    .quick-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .quick-action-card {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px;
+      padding: 14px 8px;
+      background: var(--bg-elevated, #1a2234);
+      border: 1px solid var(--border, rgba(148,163,184,.18));
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text, #e6ecf4);
+      text-align: center;
+      transition: transform .12s, border-color .12s;
+    }
+    .quick-action-card:active { transform: scale(.95); border-color: var(--accent, #d2691e); }
+    .quick-action-card .qa-icon { font-size: 22px; }
+    .quick-action-card .qa-label { font-size: 12px; font-weight: 700; }
+
+    .status-card .banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .status-card .banner.ok { background: rgba(16,185,129,.15); color: #34d399; }
+    .status-card .banner.warn { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .status-card .banner.err { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .status-card .banner.info { background: rgba(148,163,184,.12); color: var(--text-dim, #94a3b8); }
+    .status-card .printers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .status-card .printer-tile {
+      padding: 12px;
+      border: 1px solid var(--border, rgba(148,163,184,.25));
+      border-radius: 10px;
+      background: rgba(255,255,255,.02);
+    }
+    .status-card .printer-tile strong { display: block; font-size: 13px; margin-bottom: 8px; }
+    .status-card .btn-mini {
+      padding: 6px 12px; font-size: 11.5px; font-weight: 700;
+      background: var(--accent, #d2691e); color: #fff; border: none;
+      border-radius: 6px; cursor: pointer; font-family: inherit;
+    }
+  </style>
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -17,118 +121,61 @@
   {% include "components/navbar.html" %}
   <div class="content-body">
 
-    <!-- Welcome Banner -->
+    <!-- Welcome banner -->
     <div class="welcome-banner">
       <div class="welcome-text">
         <div class="welcome-greeting" id="greeting-text">Good day,</div>
-        <div class="welcome-name">{{ user.username | title if user else 'Manager' }} ðŸ‘‹</div>
+        <div class="welcome-name">{{ user.username if user else 'Manager' }}</div>
         <div class="welcome-date" id="today-date"></div>
       </div>
-      <a href="/orders/pos" class="btn btn-primary welcome-cta">
-        <span>âš¡</span> Start New Order
-      </a>
+      <a href="/orders/pos" class="btn btn-primary welcome-cta">⚡ Start New Order</a>
     </div>
 
-    <!-- Stats Grid -->
-    <div class="stats-grid">
-      <div class="stat-card stat-card--animated" style="--card-accent: #f97316;">
-        <div class="stat-icon">ðŸ“‹</div>
-        <div class="stat-label">Total Orders</div>
-        <div class="stat-value counter" data-target="{{ stats.total_orders }}">0</div>
-        <div class="stat-desc">All time orders</div>
-        <div class="stat-trend trend-up">â†‘ Active</div>
+    <!-- KPI grid — 6 cards -->
+    <div class="dash-kpi-grid">
+      <div class="dash-kpi" style="--accent-bar:#f97316;">
+        <div class="dash-kpi-icon">📋</div>
+        <div class="dash-kpi-label">Total Orders</div>
+        <div class="dash-kpi-value">{{ stats.total_orders or 0 }}</div>
+        <div class="dash-kpi-sub">All time</div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #10b981;">
-        <div class="stat-icon">ðŸ§¾</div>
-        <div class="stat-label">Total Bills</div>
-        <div class="stat-value counter" data-target="{{ stats.total_bills }}">0</div>
-        <div class="stat-desc">Bills generated</div>
-        <div class="stat-trend trend-up">â†‘ Growing</div>
+      <div class="dash-kpi" style="--accent-bar:#10b981;">
+        <div class="dash-kpi-icon">🧾</div>
+        <div class="dash-kpi-label">Total Bills</div>
+        <div class="dash-kpi-value">{{ stats.total_bills or 0 }}</div>
+        <div class="dash-kpi-sub">Generated</div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #06b6d4;">
-        <div class="stat-icon">ðŸ”</div>
-        <div class="stat-label">Menu Items</div>
-        <div class="stat-value counter" data-target="{{ stats.total_items }}">0</div>
-        <div class="stat-desc">Items in menu</div>
-        <div class="stat-trend trend-neutral">â— Active</div>
+      <div class="dash-kpi" style="--accent-bar:#06b6d4;">
+        <div class="dash-kpi-icon">🍔</div>
+        <div class="dash-kpi-label">Menu Items</div>
+        <div class="dash-kpi-value">{{ stats.total_items or 0 }}</div>
+        <div class="dash-kpi-sub">In menu</div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #8b5cf6;">
-        <div class="stat-icon">ðŸ‘¥</div>
-        <div class="stat-label">Customers</div>
-        <div class="stat-value counter" data-target="{{ stats.total_customers }}">0</div>
-        <div class="stat-desc">Registered customers</div>
-        <div class="stat-trend trend-up">â†‘ Growing</div>
+      <div class="dash-kpi" style="--accent-bar:#8b5cf6;">
+        <div class="dash-kpi-icon">👥</div>
+        <div class="dash-kpi-label">Customers</div>
+        <div class="dash-kpi-value">{{ stats.total_customers or 0 }}</div>
+        <div class="dash-kpi-sub">Registered</div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #f59e0b;">
-        <div class="stat-icon">ðŸ’°</div>
-        <div class="stat-label">Total Revenue</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="all" aria-label="Show all sales details">â‚¹{{ '%.0f'|format(stats.total_revenue) }}</button>
-        <div class="stat-desc">All time earnings</div>
-        <div class="stat-trend trend-up">â†‘ Earning</div>
+      <div class="dash-kpi" style="--accent-bar:#d2691e;">
+        <div class="dash-kpi-icon">💰</div>
+        <div class="dash-kpi-label">Total Revenue</div>
+        <div class="dash-kpi-value">₹{{ '%.0f'|format(stats.total_revenue or 0) }}</div>
+        <div class="dash-kpi-sub">All-time earnings</div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #06b6d4;">
-        <div class="stat-icon">â˜€ï¸</div>
-        <div class="stat-label">Today's Sales</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="today" aria-label="Show today's sales details">â‚¹{{ '%.2f'|format(stats.today_revenue) }}</button>
-        <div class="stat-desc">{{ stats.today_bills }} paid bills today</div>
-        <a class="stat-detail-link" href="/reports/">Daily sales report</a>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #10b981;">
-        <div class="stat-icon">â†¶</div>
-        <div class="stat-label">Yesterday's Sales</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="yesterday" aria-label="Show yesterday's sales details">â‚¹{{ '%.2f'|format(stats.yesterday_revenue) }}</button>
-        <div class="stat-desc">{{ stats.yesterday_bills }} paid bills yesterday</div>
-        <a class="stat-detail-link" href="/reports/">Sales history</a>
+      <div class="dash-kpi" style="--accent-bar:#f59e0b;">
+        <div class="dash-kpi-icon">☀️</div>
+        <div class="dash-kpi-label">Today's Sales</div>
+        <div class="dash-kpi-value">₹{{ '%.2f'|format(stats.today_revenue or 0) }}</div>
+        <div class="dash-kpi-sub">{{ stats.today_bills or 0 }} paid bills</div>
       </div>
     </div>
 
-    <!-- Bluetooth Device Card -->
-    <div class="dashboard-grid" style="margin-bottom: 24px;">
-      <div class="content-card" style="padding: 20px; margin-bottom: 16px;">
-        <div class="card-header-bar" style="margin-bottom: 16px;">
-          <span class="card-title">&#128225; Bluetooth Devices</span>
-          <div style="display:flex;gap:8px;">
-            <button type="button" id="bt-scan-btn" class="btn btn-primary btn-sm">Scan for devices</button>
-          </div>
-        </div>
-
-        <div id="bt-status" style="padding: 10px 12px; border-radius: 8px; background: rgba(148,163,184,.1); font-size: 12.5px; margin-bottom: 12px;">
-          Ready. Click <b>Scan for devices</b> to look for nearby Bluetooth hardware.
-        </div>
-
-        <div id="bt-found" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-bottom: 12px;"></div>
-
-        <div id="bt-paired-wrap" style="margin-top: 16px;">
-          <div style="font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--text-dim); margin-bottom: 8px;">PAIRED / SAVED DEVICES</div>
-          <div id="bt-paired" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;"></div>
-        </div>
-      </div>
-
-      <div class="content-card" style="padding: 20px;">
-        <div class="card-header-bar" style="margin-bottom: 16px;">
-          <span class="card-title">&#128424; Printer Status</span>
-          <button type="button" id="printer-refresh" class="btn btn-secondary btn-sm">Refresh</button>
-        </div>
-
-        <div id="printer-status-banner" style="padding: 12px 14px; border-radius: 10px; background: rgba(148,163,184,.1); margin-bottom: 14px; font-size: 13px;">
-          Checking print serverâ€¦
-        </div>
-
-        <div id="printer-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;"></div>
-
-        <div style="margin-top: 14px; font-size: 12px; color: var(--text-dim); line-height: 1.5;">
-          Print server runs on <code>http://127.0.0.1:9111</code>. Start it with
-          <code>python print_server.py</code> on this PC.
-        </div>
-      </div>
-    </div>
-
-    <!-- Charts Row -->
-    <div class="dashboard-grid">
-      <!-- Revenue Chart -->
-      <div class="content-card chart-card">
+    <!-- Charts row -->
+    <div class="dash-charts-row">
+      <div class="content-card">
         <div class="card-header-bar">
-          <span class="card-title">ðŸ“ˆ Revenue (Last 7 Days)</span>
+          <span class="card-title">📈 Revenue (Last 7 Days)</span>
           <div class="chart-period-tabs">
             <button class="chart-tab active" data-period="7">7D</button>
             <button class="chart-tab" data-period="30">30D</button>
@@ -139,437 +186,133 @@
         </div>
       </div>
 
-      <!-- Payment Split Donut -->
-      <div class="content-card chart-card chart-card--sm">
+      <div class="content-card">
         <div class="card-header-bar">
-          <span class="card-title">ðŸ’³ Payment Methods</span>
+          <span class="card-title">💳 Payment Methods</span>
         </div>
-        <div class="chart-container chart-container--donut">
+        <div class="chart-container" style="height:200px;">
           <canvas id="paymentChart"></canvas>
         </div>
-        <div class="donut-legend" id="donut-legend"></div>
+        <div id="donut-legend"></div>
       </div>
     </div>
 
-    <!-- Quick Actions + Recent Orders Row -->
-    <div class="dashboard-grid dashboard-grid--split">
-
-      <!-- Quick Actions -->
+    <!-- Bottom row: Recent orders + Quick actions -->
+    <div class="dash-bottom-row">
       <div class="content-card">
         <div class="card-header-bar">
-          <span class="card-title">âš¡ Quick Actions</span>
+          <span class="card-title">🕒 Recent Orders</span>
+          <a href="/orders/" class="btn btn-secondary btn-sm">View All →</a>
+        </div>
+        <div id="recent-orders-list"></div>
+      </div>
+
+      <div class="content-card">
+        <div class="card-header-bar">
+          <span class="card-title">⚡ Quick Actions</span>
         </div>
         <div class="quick-actions-grid">
-          <a href="/orders/pos" class="quick-action-card quick-action--primary" id="qa-pos">
-            <div class="qa-icon">âš¡</div>
-            <div class="qa-label">POS Terminal</div>
-          </a>
-          <a href="/orders/" class="quick-action-card" id="qa-orders">
-            <div class="qa-icon">ðŸ“‹</div>
-            <div class="qa-label">Orders</div>
-          </a>
-          <a href="/bills/" class="quick-action-card" id="qa-bills">
-            <div class="qa-icon">ðŸ§¾</div>
-            <div class="qa-label">Bills</div>
-          </a>
-          <a href="/menu/" class="quick-action-card" id="qa-menu">
-            <div class="qa-icon">ðŸ”</div>
-            <div class="qa-label">Menu</div>
-          </a>
-          <a href="/tables/" class="quick-action-card" id="qa-tables">
-            <div class="qa-icon">ðŸª‘</div>
-            <div class="qa-label">Tables</div>
-          </a>
-          <a href="/customers/" class="quick-action-card" id="qa-customers">
-            <div class="qa-icon">ðŸ‘¥</div>
-            <div class="qa-label">Customers</div>
-          </a>
-          <a href="/inventory/" class="quick-action-card" id="qa-inventory">
-            <div class="qa-icon">ðŸ“¦</div>
-            <div class="qa-label">Inventory</div>
-          </a>
-          <a href="/reports/" class="quick-action-card" id="qa-reports">
-            <div class="qa-icon">ðŸ“ˆ</div>
-            <div class="qa-label">Reports</div>
-          </a>
+          <a href="/orders/pos" class="quick-action-card"><span class="qa-icon">⚡</span><span class="qa-label">POS</span></a>
+          <a href="/menu/" class="quick-action-card"><span class="qa-icon">🍔</span><span class="qa-label">Menu</span></a>
+          <a href="/tables/" class="quick-action-card"><span class="qa-icon">🪑</span><span class="qa-label">Tables</span></a>
+          <a href="/customers/" class="quick-action-card"><span class="qa-icon">👥</span><span class="qa-label">Customers</span></a>
+          <a href="/inventory/" class="quick-action-card"><span class="qa-icon">📦</span><span class="qa-label">Inventory</span></a>
+          <a href="/reports/" class="quick-action-card"><span class="qa-icon">📈</span><span class="qa-label">Reports</span></a>
         </div>
       </div>
+    </div>
 
-      <!-- Recent Orders -->
-      <div class="content-card">
+    <!-- Printers + Bluetooth -->
+    <div class="dash-bottom-row">
+      <div class="content-card status-card">
         <div class="card-header-bar">
-          <span class="card-title">ðŸ•’ Recent Orders</span>
-          <a href="/orders/" class="btn btn-secondary btn-sm">View All â†’</a>
+          <span class="card-title">🖨️ Printer Status</span>
+          <button type="button" id="printer-refresh" class="btn btn-secondary btn-sm">Refresh</button>
         </div>
-        <div id="recent-orders-list" class="recent-orders-list">
-          <div class="loading-pulse">
-            <div class="pulse-line"></div>
-            <div class="pulse-line pulse-line--short"></div>
-            <div class="pulse-line"></div>
-          </div>
-        </div>
+        <div id="printer-status-banner" class="banner info">Checking print server…</div>
+        <div id="printer-grid" class="printers-grid"></div>
+        <p style="font-size:11.5px;color:var(--text-muted,#64748b);margin-top:12px;line-height:1.5;">
+          Print server runs on the local PC at <code>http://127.0.0.1:9111</code>.
+          On the deployed site it will show offline — that's expected. Only the local app can print.
+        </p>
       </div>
 
+      <div class="content-card status-card">
+        <div class="card-header-bar">
+          <span class="card-title">📡 Bluetooth Devices</span>
+        </div>
+        <div id="bt-status" class="banner info">Checking…</div>
+        <button type="button" id="bt-scan-btn" class="btn btn-primary" style="width:100%;margin-bottom:10px;">Scan for devices</button>
+        <div id="bt-found" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
+      </div>
     </div>
 
   </div>
 </div>
 
-<div class="modal-overlay" id="sales-details-modal">
-  <div class="modal-box sales-details-modal-box" role="dialog" aria-modal="true" aria-labelledby="sales-details-title">
-    <div class="modal-header">
-      <h2 class="modal-title" id="sales-details-title">Sales details</h2>
-      <button class="btn-close-modal" type="button" onclick="closeModal('sales-details-modal')" aria-label="Close">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div id="sales-details-summary" class="sales-details-summary"></div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead><tr><th>Bill / Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead>
-          <tbody id="sales-details-body"><tr><td colspan="6">Loading sales...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Toast container -->
-<div id="toast-container"></div>
-
+<script src="/static/js/app.js?v=42"></script>
+<script src="/static/js/dashboard.js?v=2"></script>
 <script>
 /* ============================================================
-   Bluetooth printer support (Web Bluetooth API)
-   Works with BLE printers in Chrome / Edge over HTTPS or localhost
+   Bluetooth panel — quick inline controller
    ============================================================ */
 (function () {
-  var STORAGE_KEY = 'snack-city-bluetooth-devices';
-  var MAX_DEVICES = 3;
+  var status = document.getElementById('bt-status');
+  var scanBtn = document.getElementById('bt-scan-btn');
+  var found = document.getElementById('bt-found');
+  if (!scanBtn) return;
 
-  function getDevices() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-    catch (e) { return []; }
-  }
-  function saveDevices(list) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX_DEVICES))); }
-    catch (e) {}
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = 'banner ' + (kind || 'info');
   }
 
-  function updateStatus(text, ok) {
-    var el = document.getElementById('bluetooth-status');
-    if (!el) return;
-    el.textContent = text;
-    el.style.color = ok ? '#34d399' : 'var(--text-dim)';
-  }
-
-  function renderList() {
-    var list = getDevices();
-    var wrap = document.getElementById('bluetooth-device-list');
-    var btn  = document.getElementById('connect-bluetooth-btn');
-    if (!wrap) return;
-
-    var slots = [];
-    for (var i = 0; i < MAX_DEVICES; i++) {
-      var d = list[i];
-      if (!d) {
-        slots.push('<div style="padding:12px;border:1px dashed rgba(148,163,184,0.5);border-radius:10px;background:rgba(15,23,42,0.35);color:var(--text-dim);min-height:90px;display:flex;align-items:center;justify-content:center;text-align:center;">'
-          + '<div><div style="font-size:22px;">ðŸ“¶</div>'
-          + '<div style="font-size:12px;margin-top:4px;">Slot ' + (i + 1) + ' empty</div></div></div>');
-      } else {
-        slots.push('<div style="padding:12px;border:1px solid rgba(52,211,153,0.4);border-radius:10px;background:rgba(16,185,129,0.08);min-height:90px;position:relative;">'
-          + '<div style="font-size:22px;margin-bottom:6px;">âœ…</div>'
-          + '<div style="font-size:11px;color:#cbd5e1;">Device ' + (i + 1) + '</div>'
-          + '<div style="font-weight:700;font-size:13px;margin-top:4px;word-break:break-word;">' + (d.name || 'Bluetooth printer') + '</div>'
-          + '<button type="button" onclick="window.__btForget(' + i + ')" style="margin-top:8px;padding:3px 8px;font-size:10px;background:transparent;border:1px solid rgba(239,68,68,0.5);color:#fca5a5;border-radius:6px;cursor:pointer;font-family:inherit;">Forget</button>'
-          + '</div>');
-      }
-    }
-    wrap.innerHTML = slots.join('');
-
-    if (btn) btn.disabled = list.length >= MAX_DEVICES;
-    if (!list.length) updateStatus('No device connected');
-    else updateStatus(list.length + ' of ' + MAX_DEVICES + ' paired');
-  }
-
-  window.__btForget = function (idx) {
-    var list = getDevices();
-    list.splice(idx, 1);
-    saveDevices(list);
-    renderList();
-  };
-
-  async function connect() {
-    var btn = document.getElementById('connect-bluetooth-btn');
-
-    // 1. availability
-    if (!navigator.bluetooth) {
-      var proto = location.protocol;
-      var msg = 'Web Bluetooth not supported. ';
-      if (proto !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        msg += 'You are on HTTP â€” Bluetooth requires HTTPS or localhost.';
-      } else {
-        msg += 'Use Chrome or Edge on Windows / Android / macOS.';
-      }
-      alert(msg);
-      updateStatus('Bluetooth unavailable');
-      return;
-    }
-
-    var list = getDevices();
-    if (list.length >= MAX_DEVICES) {
-      alert('Maximum ' + MAX_DEVICES + ' devices already paired. Remove one first.');
-      return;
-    }
-
-    try {
-      if (btn) btn.disabled = true;
-      updateStatus('Opening device pickerâ€¦');
-
-      var device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [
-          'device_information', 'battery_service',
-          '000018f0-0000-1000-8000-00805f9b34fb',   // common thermal printer service
-          '0000ff00-0000-1000-8000-00805f9b34fb',   // another common printer service
-          '49535343-fe7d-4ae5-8fa9-9fafd205e455',   // Microchip transparent UART (many printers)
-          'e7810a71-73ae-499d-8c15-faa9aef0c3f2'    // HM-10 / BLE serial
-        ]
-      });
-
-      if (!device) {
-        updateStatus('No device selected');
-        return;
-      }
-
-      updateStatus('Connecting to ' + (device.name || 'device') + 'â€¦');
-
-      // Try to connect to GATT â€” some printers need this before they accept commands
-      try {
-        var server = await device.gatt.connect();
-        updateStatus('Connected to ' + (device.name || 'device'));
-        console.log('[BT] services:', await server.getPrimaryServices());
-      } catch (gattErr) {
-        console.warn('[BT] GATT connect failed:', gattErr);
-        updateStatus('Paired (not connected) â€” ' + (device.name || 'device'));
-      }
-
-      // Save
-      var updated = list.concat([{
-        name: device.name || 'Bluetooth printer',
-        id: device.id,
-        ts: Date.now()
-      }]);
-      saveDevices(updated);
-      renderList();
-
-      // Auto-remove when disconnected
-      device.addEventListener('gattserverdisconnected', function () {
-        console.log('[BT] disconnected:', device.name);
-        updateStatus('Disconnected â€” ' + (device.name || 'device'));
-      });
-
-    } catch (err) {
-      console.warn('[BT]', err);
-      if (err.name === 'NotFoundError') {
-        updateStatus('No device selected');
-      } else if (err.name === 'SecurityError') {
-        updateStatus('Bluetooth blocked â€” needs HTTPS and user gesture');
-        alert('Bluetooth access was blocked. Make sure the page is served over HTTPS and try again.');
-      } else if (err.name === 'NotSupportedError') {
-        updateStatus('Bluetooth not available on this device');
-      } else {
-        updateStatus('Error: ' + err.message);
-      }
-    } finally {
-      if (btn) btn.disabled = (getDevices().length >= MAX_DEVICES);
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    renderList();
-    var btn = document.getElementById('connect-bluetooth-btn');
-    if (btn) btn.addEventListener('click', connect);
-  });
-})();
-</script>
-<script>
-(function () {
-  async function loadPrinterStatus() {
-    var banner = document.getElementById('printer-status-banner');
-    var grid   = document.getElementById('printer-grid');
-    if (!banner || !grid) return;
-
-    try {
-      var r = await fetch('/printers/status');
-      var d = await r.json();
-
-      if (!d.online) {
-        banner.style.background = 'rgba(239,68,68,.15)';
-        banner.style.color = '#fca5a5';
-        banner.textContent = 'Print server OFFLINE â€” start python print_server.py on this PC';
-        grid.innerHTML = '';
-        return;
-      }
-
-      banner.style.background = 'rgba(34,197,94,.15)';
-      banner.style.color = '#86efac';
-      banner.textContent = 'Print server online Â· ' + d.printers.length + ' printer(s) configured';
-
-      grid.innerHTML = d.printers.map(function (name) {
-        return '<div style="padding:14px;border:1px solid rgba(148,163,184,.25);border-radius:10px;background:rgba(255,255,255,.03);">'
-          + '<div style="font-weight:700;font-size:14px;margin-bottom:4px;">' + name + '</div>'
-          + '<button type="button" class="btn btn-secondary btn-sm" data-test="' + name + '" style="font-size:12px;">Test print</button>'
-          + '<div class="printer-result" data-for="' + name + '" style="font-size:11.5px;margin-top:6px;color:var(--text-dim);"></div>'
-          + '</div>';
-      }).join('');
-
-      grid.querySelectorAll('[data-test]').forEach(function (b) {
-        b.addEventListener('click', async function () {
-          var name = b.dataset.test;
-          var out = grid.querySelector('.printer-result[data-for="' + name + '"]');
-          if (out) out.textContent = 'Sendingâ€¦';
-          try {
-            var rr = await fetch('/printers/test/' + name, { method: 'POST' });
-            var dd = await rr.json();
-            if (out) out.textContent = dd.success ? 'âœ“ printed' : 'âœ— ' + (dd.error || 'failed');
-          } catch (e) {
-            if (out) out.textContent = 'âœ— ' + e.message;
-          }
-        });
-      });
-    } catch (e) {
-      if (banner) {
-        banner.style.background = 'rgba(239,68,68,.15)';
-        banner.style.color = '#fca5a5';
-        banner.textContent = 'Could not reach /printers/status: ' + e.message;
-      }
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    loadPrinterStatus();
-    var btn = document.getElementById('printer-refresh');
-    if (btn) btn.addEventListener('click', loadPrinterStatus);
-    setInterval(loadPrinterStatus, 15000);
-  });
-})();
-</script>
-
-<script>
-(function () {
-  function el(id) { return document.getElementById(id); }
-
-  async function refreshStatus() {
+  // Check support first
+  (async function init() {
     try {
       var r = await fetch('/bluetooth/status');
       var d = await r.json();
-      var status = el('bt-status');
       if (!d.available) {
-        status.style.background = 'rgba(239,68,68,.15)';
-        status.style.color = '#fca5a5';
-        status.innerHTML = '&#10007; <b>bleak</b> not installed. Run in terminal:<br><code>pip install bleak</code>';
+        setStatus('Bluetooth scanning needs the local app (bleak not installed on this server).', 'info');
+      } else {
+        setStatus('Ready. Click Scan to look for Bluetooth devices.', 'info');
       }
     } catch (e) {
-      el('bt-status').innerHTML = 'Error: ' + e.message;
+      setStatus('Server unreachable', 'err');
     }
-    renderPaired();
-  }
+  })();
 
-  async function renderPaired() {
-    try {
-      var r = await fetch('/bluetooth/status');
-      var d = await r.json();
-      var list = d.saved || [];
-      var wrap = el('bt-paired');
-      if (!list.length) {
-        wrap.innerHTML = '<div style="grid-column: 1/-1; padding: 14px; text-align: center; font-size: 12.5px; color: var(--text-dim); border: 1px dashed rgba(148,163,184,.3); border-radius: 8px;">No devices saved yet.</div>';
-        return;
-      }
-      wrap.innerHTML = list.map(function (dev) {
-        return '<div style="padding:12px;border:1px solid rgba(34,197,94,.35);border-radius:9px;background:rgba(34,197,94,.08);">'
-          + '<div style="font-weight:700;font-size:13px;">' + (dev.name || 'Device') + '</div>'
-          + '<div style="font-size:11px;color:var(--text-dim);margin-top:3px;">' + (dev.address || '') + '</div>'
-          + '<button type="button" data-remove="' + dev.address + '" style="margin-top:8px;padding:3px 9px;font-size:11px;background:transparent;border:1px solid rgba(239,68,68,.5);color:#fca5a5;border-radius:6px;cursor:pointer;">Remove</button>'
-          + '</div>';
-      }).join('');
-      wrap.querySelectorAll('[data-remove]').forEach(function (b) {
-        b.addEventListener('click', async function () {
-          await fetch('/bluetooth/remove', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address: b.dataset.remove })
-          });
-          renderPaired();
-        });
-      });
-    } catch (e) {}
-  }
-
-  async function scan() {
-    var btn = el('bt-scan-btn');
-    var status = el('bt-status');
-    var found = el('bt-found');
-    btn.disabled = true;
-    btn.textContent = 'Scanningâ€¦';
-    status.style.background = 'rgba(210,105,30,.15)';
-    status.style.color = '#fed7aa';
-    status.textContent = 'Scanning for 8 seconds â€” turn on your Bluetooth devicesâ€¦';
+  scanBtn.addEventListener('click', async function () {
+    scanBtn.disabled = true;
+    scanBtn.textContent = 'Scanning…';
     found.innerHTML = '';
-
+    setStatus('Scanning for 8 seconds — turn on your Bluetooth devices…', 'warn');
     try {
       var r = await fetch('/bluetooth/scan?seconds=8');
       var d = await r.json();
       if (d.error) {
-        status.style.background = 'rgba(239,68,68,.15)';
-        status.style.color = '#fca5a5';
-        status.textContent = 'Error: ' + d.error;
+        setStatus(d.error, 'err');
         return;
       }
-      status.style.background = 'rgba(34,197,94,.15)';
-      status.style.color = '#86efac';
-      status.textContent = 'Found ' + d.count + ' device(s). Click a device to save it.';
-
       if (!d.count) {
-        found.innerHTML = '<div style="grid-column: 1/-1; padding: 14px; text-align: center; font-size: 12.5px; color: var(--text-dim);">No devices found. Try again with devices turned on and nearby.</div>';
+        setStatus('No BLE devices found. Most audio devices use Classic Bluetooth and won't appear.', 'warn');
         return;
       }
+      setStatus('Found ' + d.count + ' device(s).', 'ok');
       found.innerHTML = d.devices.map(function (dev) {
-        return '<div style="padding:12px;border:1px solid rgba(148,163,184,.25);border-radius:9px;background:rgba(255,255,255,.03);">'
-          + '<div style="font-weight:700;font-size:13px;">' + dev.name + '</div>'
-          + '<div style="font-size:11px;color:var(--text-dim);margin-top:3px;word-break:break-all;">' + dev.address + '</div>'
-          + (dev.rssi != null ? '<div style="font-size:11px;color:var(--text-dim);">signal: ' + dev.rssi + ' dBm</div>' : '')
-          + '<button type="button" data-save="' + dev.address + '" data-name="' + dev.name + '" style="margin-top:8px;padding:4px 10px;font-size:11.5px;background:#d2691e;color:#fff;border:none;border-radius:6px;cursor:pointer;">Save device</button>'
-          + '</div>';
+        return '<div style="padding:10px 12px;border:1px solid rgba(148,163,184,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:12.5px;">'
+          + '<div style="font-weight:700;margin-bottom:2px;">' + dev.name + '</div>'
+          + '<div style="color:var(--text-dim,#94a3b8);font-size:11px;">' + dev.address + '</div>'
+        + '</div>';
       }).join('');
-      found.querySelectorAll('[data-save]').forEach(function (b) {
-        b.addEventListener('click', async function () {
-          await fetch('/bluetooth/save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address: b.dataset.save, name: b.dataset.name })
-          });
-          renderPaired();
-          b.textContent = 'Saved âœ“';
-          b.disabled = true;
-        });
-      });
     } catch (e) {
-      status.style.background = 'rgba(239,68,68,.15)';
-      status.style.color = '#fca5a5';
-      status.textContent = 'Error: ' + e.message;
+      setStatus('Scan failed: ' + e.message, 'err');
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Scan for devices';
+      scanBtn.disabled = false;
+      scanBtn.textContent = 'Scan for devices';
     }
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    refreshStatus();
-    var b = el('bt-scan-btn');
-    if (b) b.addEventListener('click', scan);
   });
 })();
 </script>
-<script src="/static/js/dashboard.js?v=1"></script>
 </body>
 </html>
-
