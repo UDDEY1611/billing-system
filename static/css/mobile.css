@@ -1,604 +1,119 @@
 ﻿/* ============================================================
-   UH Billing System — Mobile shell (mob-*) — final
+   UH Billing System — Simple mobile layout
    ============================================================ */
 
-/* Hide mobile chrome on desktop */
-@media (min-width: 901px) {
-  .mob-topbar, .mob-bottom-nav, .mob-overlay, .mob-drawer, .mob-quick-actions { display: none !important; }
-}
+/* ---------- hide mobile chrome on desktop ---------- */
+#mob-menu-btn,
+#mob-overlay { display: none; }
 
 @media (max-width: 900px) {
 
-  /* ---------- Hide desktop chrome ---------- */
-  .sidebar { display: none !important; }
-  .top-navbar, header.top-navbar { display: none !important; }
+  /* ---------- Base ---------- */
+  html, body { width: 100%; overflow-x: hidden; }
 
-  /* ---------- Base reset ---------- */
-  html, body { width: 100% !important; overflow-x: hidden !important; }
-  body {
-    padding-top: 58px !important;
-    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
-    color: #e8f0ec !important;
-    background: #0a1f1a !important;
-  }
-  .main-wrapper, .content-wrapper, body > main {
-    margin-left: 0 !important; padding-left: 0 !important;
-    width: 100% !important; max-width: 100% !important;
-  }
-  .content-body { padding: 12px !important; width: 100% !important; box-sizing: border-box; }
-
-  /* ============================================================
-     TOP BAR
-     ============================================================ */
-  .mob-topbar {
-    display: flex !important;
-    position: fixed; top: 0; left: 0; right: 0;
-    height: 58px;
-    background: #0f2e26;
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    align-items: center; justify-content: space-between;
-    padding: 0 12px;
-    padding-top: env(safe-area-inset-top);
+  /* ---------- Sidebar: slide-in drawer ---------- */
+  .sidebar {
+    position: fixed !important;
+    top: 0; left: 0;
+    height: 100vh;
+    width: 260px !important;
+    max-width: 80vw;
     z-index: 1000;
-    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    overflow-y: auto;
   }
-  .mob-topbar-menu {
-    width: 44px; height: 44px;
-    border: none; background: transparent; color: #fff;
-    font-size: 26px; border-radius: 10px; cursor: pointer;
-    display: grid; place-items: center;
-  }
-  .mob-topbar-menu:active { background: rgba(255,255,255,.1); }
-  .mob-topbar-brand { display: flex; flex-direction: column; line-height: 1.15; }
-  .mob-topbar-title { font-size: 15px; font-weight: 800; color: #fff; }
-  .mob-topbar-sub   { font-size: 10.5px; color: rgba(255,255,255,.55); letter-spacing: .3px; }
-  .mob-topbar-user {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: linear-gradient(135deg,#d2691e,#b85614);
-    color: #fff; display: grid; place-items: center;
-    font-weight: 800; font-size: 16px; text-decoration: none;
-  }
+  body.mobile-sidebar-open .sidebar { transform: translateX(0); }
+  body.mobile-sidebar-open #mob-overlay { display: block; }
 
-  /* ============================================================
-     OVERLAY
-     ============================================================ */
-  .mob-overlay {
-    display: none;
+  #mob-overlay {
     position: fixed; inset: 0;
     background: rgba(0,0,0,.6);
-    z-index: 1090;
-    backdrop-filter: blur(2px);
+    z-index: 999;
   }
-  body.mob-drawer-open .mob-overlay { display: block; }
 
-  /* ============================================================
-     DRAWER
-     ============================================================ */
-  .mob-drawer {
-    display: block;
+  /* ---------- Hamburger button ---------- */
+  #mob-menu-btn {
+    display: flex !important;
     position: fixed;
-    top: 0; left: 0; bottom: 0;
-    width: 290px;
-    max-width: 86vw;
-    height: 100vh;
-    background: #0f2e26;
-    z-index: 1100;
-    transform: translateX(-100%);
-    transition: transform .24s ease;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 0 0 24px 0;
-    box-shadow: 4px 0 40px rgba(0,0,0,.5);
-    color: #e8f0ec;
+    top: 12px; left: 12px;
+    width: 44px; height: 44px;
+    align-items: center; justify-content: center;
+    background: #d2691e;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 22px;
+    z-index: 1001;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3);
   }
-  body.mob-drawer-open .mob-drawer { transform: translateX(0); }
 
-  /* ----- drawer header ----- */
-  .mob-drawer-head {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 20px 18px 16px !important;
-    padding-top: calc(20px + env(safe-area-inset-top)) !important;
-    background: linear-gradient(135deg, rgba(210,105,30,.15), transparent);
-    border-bottom: 1px solid rgba(255,255,255,.08) !important;
+  /* ---------- Content fills width, offset for hamburger ---------- */
+  .main-wrapper {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 60px;
   }
-  .mob-drawer-logo {
-    width: 44px; height: 44px; border-radius: 12px;
-    background: linear-gradient(135deg,#d2691e,#b85614);
-    display: grid; place-items: center;
-    color: #fff; font-weight: 900; font-size: 16px;
-    flex-shrink: 0;
-    box-shadow: 0 6px 18px rgba(210,105,30,.4);
-  }
-  .mob-drawer-brand { flex: 1; display: flex; flex-direction: column; }
-  .mob-drawer-name { font-size: 15px; font-weight: 800; color: #fff; line-height: 1.15; }
-  .mob-drawer-tag  { font-size: 11px; color: rgba(255,255,255,.55); }
-  .mob-drawer-close {
-    width: 32px; height: 32px; border: none;
-    background: rgba(255,255,255,.08); color: #fff;
-    border-radius: 8px; cursor: pointer; font-size: 16px;
-    display: grid; place-items: center;
-  }
-  .mob-drawer-close:active { background: rgba(255,255,255,.18); }
+  .content-body { padding: 12px !important; width: 100% !important; }
 
-  /* ----- big POS button ----- */
-  .mob-drawer-pos {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    margin: 16px 16px 12px !important;
-    padding: 14px 16px !important;
-    background: linear-gradient(135deg,#d2691e,#b85614) !important;
-    color: #ffffff !important;
-    text-decoration: none !important;
+  /* ---------- Top navbar: compact ---------- */
+  .top-navbar { padding: 8px 12px 8px 62px !important; }
+
+  /* ---------- Cards ---------- */
+  .content-card, .card {
+    padding: 14px !important;
     border-radius: 12px !important;
-    font-size: 15px !important;
-    font-weight: 800 !important;
-    box-shadow: 0 6px 18px rgba(210,105,30,.4) !important;
-  }
-  .mob-drawer-pos-icon { font-size: 18px; }
-
-  /* ----- section title ----- */
-  .mob-drawer-section {
-    display: block !important;
-    padding: 14px 22px 6px !important;
-    font-size: 10.5px !important;
-    letter-spacing: 1.5px !important;
-    text-transform: uppercase !important;
-    font-weight: 800 !important;
-    color: rgba(255,255,255,.45) !important;
-  }
-
-  /* ----- menu items ----- */
-  .mob-drawer-menu {
-    list-style: none !important;
-    margin: 0 10px 6px !important;
-    padding: 0 !important;
-    display: block !important;
-  }
-  .mob-drawer-menu li {
-    display: block !important;
-    margin: 2px 0 !important;
-    padding: 0 !important;
-  }
-  .mob-drawer-menu li a {
-    display: flex !important;
-    align-items: center !important;
-    gap: 14px !important;
-    padding: 12px 14px !important;
-    border-radius: 10px !important;
-    color: #e8f0ec !important;
-    text-decoration: none !important;
-    font-size: 14.5px !important;
-    font-weight: 600 !important;
-    min-height: 46px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    background: transparent !important;
-    transition: background .15s;
-  }
-  .mob-drawer-menu li a:active,
-  .mob-drawer-menu li.active a {
-    background: rgba(210,105,30,.18) !important;
-    color: #f3b06e !important;
-  }
-  .mob-drawer-icon {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 24px !important;
-    height: 24px !important;
-    font-size: 18px !important;
-    flex-shrink: 0 !important;
-  }
-  .mob-drawer-label {
-    display: inline !important;
-    flex: 1 !important;
-    font-size: 14.5px !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    color: inherit !important;
-  }
-  .mob-drawer-chev {
-    font-size: 20px; color: rgba(255,255,255,.35); margin-left: auto;
-  }
-
-  /* ----- drawer footer ----- */
-  .mob-drawer-foot {
-    display: block !important;
-    margin-top: 18px !important;
-    padding: 16px 18px 8px !important;
-    border-top: 1px solid rgba(255,255,255,.08) !important;
-  }
-  .mob-drawer-user {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
     margin-bottom: 12px !important;
   }
-  .mob-drawer-avatar {
-    width: 42px; height: 42px; border-radius: 50%;
-    background: linear-gradient(135deg,#d2691e,#b85614);
-    display: grid; place-items: center;
-    color: #fff; font-weight: 800; font-size: 16px;
-    flex-shrink: 0;
-  }
-  .mob-drawer-user-name { color: #fff !important; font-size: 14px !important; font-weight: 700 !important; }
-  .mob-drawer-user-role { color: rgba(255,255,255,.55) !important; font-size: 11.5px !important; text-transform: capitalize !important; }
-  .mob-drawer-logout {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    justify-content: center !important;
-    padding: 12px 14px !important;
-    background: rgba(239,68,68,.15) !important;
-    border: 1px solid rgba(239,68,68,.4) !important;
-    color: #fca5a5 !important;
-    border-radius: 10px !important;
-    text-decoration: none !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-  }
+  .card-header-bar { flex-wrap: wrap; gap: 8px; }
 
-  /* ============================================================
-     BOTTOM NAV
-     ============================================================ */
-  .mob-bottom-nav {
-    display: flex !important;
-    position: fixed; left: 0; right: 0; bottom: 0;
-    height: 64px;
-    background: #0f2e26;
-    border-top: 1px solid rgba(255,255,255,.08);
-    z-index: 1000;
-    padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -6px 20px rgba(0,0,0,.3);
-  }
-  .mob-tab {
-    flex: 1;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 3px;
-    text-decoration: none;
-    color: rgba(255,255,255,.6) !important;
-    font-size: 10.5px;
-    font-weight: 700;
-    position: relative;
-  }
-  .mob-tab-icon  { font-size: 20px; line-height: 1; }
-  .mob-tab-label { font-size: 10.5px; }
-  .mob-tab.active { color: #f3b06e !important; }
-  .mob-tab.active::before {
-    content: "";
-    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-    width: 30px; height: 3px; border-radius: 0 0 4px 4px; background: #d2691e;
-  }
-
-  /* ============================================================
-     QUICK ACTIONS GRID (dashboard)
-     ============================================================ */
-  .mob-quick-actions {
-    display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 10px !important;
-    margin: 0 0 14px 0 !important;
-  }
-  .mob-quick-actions a {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    padding: 16px 6px !important;
-    background: rgba(15,46,38,.7) !important;
-    border: 1px solid rgba(210,105,30,.4) !important;
-    border-radius: 14px !important;
-    text-decoration: none !important;
-    color: #e8f0ec !important;
-    text-align: center !important;
-    min-height: 96px;
-    transition: transform .12s, border-color .12s;
-  }
-  .mob-quick-actions a:active {
-    transform: scale(.95);
-    border-color: #d2691e !important;
-    background: rgba(210,105,30,.15) !important;
-  }
-  .mob-qa-icon { font-size: 26px !important; line-height: 1 !important; }
-  .mob-qa-label {
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
-    color: #e8f0ec !important;
-    letter-spacing: .2px;
-  }
-
-  /* ============================================================
-     CARDS — better contrast
-     ============================================================ */
-  .content-card, .card {
-    background: rgba(15,46,38,.7) !important;
-    border: 1px solid rgba(148,163,184,.18) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    margin: 0 0 12px 0 !important;
-    color: #e8f0ec !important;
-  }
-  .card-title { color: #f3b06e !important; font-weight: 800 !important; font-size: 15.5px !important; }
-  .stat-label { color: rgba(232,240,236,.65) !important; font-size: 11px !important; }
-  .stat-value { color: #ffffff !important; font-size: 22px !important; font-weight: 800 !important; }
-  .stat-desc  { color: rgba(232,240,236,.55) !important; font-size: 11px !important; }
-
-  /* ============================================================
-     TABLES → CARDS
-     ============================================================ */
-  .data-table thead { display: none !important; }
-  .data-table, .data-table tbody, .data-table tr, .data-table td {
-    display: block !important; width: 100% !important;
-  }
-  .data-table tr {
-    background: rgba(255,255,255,.04) !important;
-    border: 1px solid rgba(148,163,184,.18) !important;
-    border-radius: 12px !important;
-    padding: 12px 14px !important; margin-bottom: 10px !important;
-    box-sizing: border-box;
-  }
-  .data-table td {
-    padding: 6px 0 !important; border: none !important;
-    font-size: 13.5px !important; color: #e8f0ec !important;
-    display: flex !important; justify-content: space-between !important;
-    gap: 12px !important; text-align: right !important;
-  }
-  .data-table td[data-label]::before {
-    content: attr(data-label);
-    font-weight: 700; color: rgba(232,240,236,.55) !important;
-    font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
-    text-align: left;
-  }
-  .data-table td strong { color: #f3b06e !important; }
-
-  /* ============================================================
-     MODALS — bottom sheet with always-visible footer
-     ============================================================ */
-  .modal-overlay {
-    align-items: flex-end !important;
-    padding: 0 !important;
-    z-index: 2000 !important;
-  }
-  .modal-box {
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    /* leave room for bottom nav so the Save button is reachable */
-    max-height: calc(92vh - 64px) !important;
-    overflow: hidden !important;      /* inner body scrolls */
-    background: #0f2e26 !important;
-    color: #e8f0ec !important;
-    border-radius: 22px 22px 0 0 !important;
-    animation: mobSheet .28s cubic-bezier(.22,1,.36,1);
-    margin-bottom: 64px !important;   /* sits ABOVE bottom nav */
-    padding-bottom: 0 !important;
-  }
-  @keyframes mobSheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
-
-  /* header — fixed at top of sheet */
-  .modal-header {
-    flex: 0 0 auto !important;
-    border-bottom: 1px solid rgba(255,255,255,.1) !important;
-    padding: 16px 18px !important;
-    background: #0f2e26 !important;
-  }
-  .modal-title { color: #fff !important; font-size: 16px !important; font-weight: 700 !important; }
-  .btn-close-modal { color: #fff !important; font-size: 22px !important; }
-
-  /* body — scrolls if long */
-  .modal-body {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-    padding: 16px 18px !important;
-    min-height: 0 !important;
-  }
-
-  /* footer — always pinned at bottom of sheet */
-  .modal-footer {
-    flex: 0 0 auto !important;
-    display: flex !important;
-    gap: 8px !important;
-    padding: 12px 18px !important;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-    border-top: 1px solid rgba(255,255,255,.15) !important;
-    background: #0f2e26 !important;
-    box-shadow: 0 -6px 16px rgba(0,0,0,.35) !important;
-    position: relative !important;
-    z-index: 10;
-  }
-  .modal-footer .btn {
-    flex: 1 !important;
-    min-height: 48px !important;
-    font-size: 15px !important;
-    font-weight: 800 !important;
-    border-radius: 12px !important;
-  }
-  .modal-footer .btn-primary {
-    background: linear-gradient(135deg,#d2691e,#b85614) !important;
-    color: #fff !important;
-    box-shadow: 0 6px 18px rgba(210,105,30,.4) !important;
-  }
-  .modal-footer .btn-secondary {
-    background: rgba(255,255,255,.08) !important;
-    color: #e8f0ec !important;
-    border: 1px solid rgba(255,255,255,.15) !important;
-  }
-
-  /* When the page has bottom nav, shift the sheet up so the footer sits above it */
-  body { --mob-bottom-nav-h: 64px; }
-
-
-  /* ============================================================
-        POS — cart as bottom sheet
-     ============================================================ */
-  .pos-items-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
-  }
-  .pos-item-card { padding: 8px !important; min-height: 150px; border-radius: 12px; }
-  .pos-item-image-wrap { height: 80px; }
-  .pos-item-title { font-size: 12.5px !important; color: #e8f0ec !important; }
-  .pos-item-desc { display: none !important; }
-  .pos-item-price { font-size: 14px !important; font-weight: 800; color: #f3b06e !important; }
-  .pos-search-input { width: 100% !important; height: 44px !important; }
-
-  /* stats grid on dashboard */
-  .stats-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  /* ---------- Stats ---------- */
+  .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
   .dashboard-grid, .dashboard-grid--split { display: block !important; }
 
-  /* charts */
+  /* ---------- Tables: horizontal scroll (simple + reliable) ---------- */
+  .table-responsive { overflow-x: auto !important; }
+  .data-table { min-width: 600px; }
+
+  /* ---------- Forms ---------- */
+  input, select, textarea {
+    font-size: 16px !important;   /* stops iOS zoom */
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .form-row { display: block !important; }
+  .form-row > * { margin-bottom: 12px !important; }
+  .btn { min-height: 44px; font-size: 14px !important; }
+
+  /* ---------- Modals: full width ---------- */
+  .modal-overlay { padding: 8px !important; }
+  .modal-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+    border-radius: 14px !important;
+  }
+  .modal-body { padding: 14px !important; }
+  .modal-footer { padding: 12px 14px !important; }
+  .modal-footer .btn { flex: 1; }
+
+  /* ---------- POS ---------- */
+  .pos-container { display: block !important; }
+  .pos-items-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .pos-item-card { min-height: 130px; padding: 6px !important; }
+  .pos-item-image-wrap { height: 70px; }
+  .pos-item-title { font-size: 12px !important; }
+  .pos-item-desc { display: none !important; }
+  .pos-cart-panel { margin-top: 12px; }
+
+  /* ---------- Charts ---------- */
   .chart-container { height: 220px !important; }
 }
 
-@media (max-width: 400px) {
-  .mob-quick-actions { grid-template-columns: repeat(3, 1fr) !important; }
-  .content-body { padding: 10px !important; }
-}
-
-/* ============================================================
-   Modal footer safety net — highest specificity
-   ============================================================ */
-@media (max-width: 900px) {
-  html body .modal-overlay .modal-box {
-    display: flex !important;
-    flex-direction: column !important;
-    max-height: calc(90vh - 64px) !important;
-    overflow: hidden !important;
-    margin-bottom: 64px !important;
-  }
-  html body .modal-overlay .modal-box .modal-body {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    max-height: none !important;
-  }
-  html body .modal-overlay .modal-box .modal-footer {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    position: relative !important;
-    bottom: auto !important;
-    flex: 0 0 auto !important;
-    padding: 12px 18px calc(12px + env(safe-area-inset-bottom)) !important;
-    background: #0f2e26 !important;
-    border-top: 1px solid rgba(255,255,255,.15) !important;
-  }
-  html body .modal-overlay .modal-box .modal-footer .btn {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    min-height: 48px !important;
-    flex: 1 !important;
-  }
-}
-
-/* ============================================================
-   File inputs — match theme, easy to tap on mobile
-   ============================================================ */
-@media (max-width: 900px) {
-  input[type="file"] {
-    padding: 10px 12px !important;
-    background: rgba(255,255,255,.06) !important;
-    border: 1px solid rgba(148,163,184,.25) !important;
-    color: #e8f0ec !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    min-height: 48px !important;
-    width: 100% !important;
-  }
-  input[type="file"]::file-selector-button,
-  input[type="file"]::-webkit-file-upload-button {
-    background: linear-gradient(135deg,#d2691e,#b85614) !important;
-    color: #fff !important;
-    border: none !important;
-    padding: 8px 14px !important;
-    border-radius: 8px !important;
-    font-weight: 700 !important;
-    font-size: 13px !important;
-    margin-right: 10px !important;
-    cursor: pointer;
-    font-family: inherit;
-  }
-
-  /* Category / Menu image preview thumb */
-  #category-image-preview img,
-  #item-image-preview img {
-    width: 90px !important;
-    height: 90px !important;
-    object-fit: cover;
-    border-radius: 10px;
-    border: 1px solid rgba(148,163,184,.3);
-  }
-}
-
-/* ============================================================
-   Modal + form flow — the <form> sits between .modal-box and
-   .modal-footer so it must also be a flex column
-   ============================================================ */
-@media (max-width: 900px) {
-  /* The <form> inside every modal-box */
-  html body .modal-overlay .modal-box > form {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-  html body .modal-overlay .modal-box > form > .modal-body {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    min-height: 0 !important;
-    padding: 16px 18px !important;
-  }
-  html body .modal-overlay .modal-box > form > .modal-footer {
-    flex: 0 0 auto !important;
-    display: flex !important;
-    gap: 8px !important;
-    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) !important;
-    background: #0f2e26 !important;
-    border-top: 1px solid rgba(255,255,255,.15) !important;
-    box-shadow: 0 -6px 16px rgba(0,0,0,.4) !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
-  html body .modal-overlay .modal-box > form > .modal-footer .btn {
-    flex: 1 1 0 !important;
-    min-height: 48px !important;
-    font-size: 15px !important;
-    font-weight: 800 !important;
-    border-radius: 12px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
-  /* Also handle modals WITHOUT a <form> (e.g. payment_modal) */
-  html body .modal-overlay .modal-box > .modal-footer {
-    flex: 0 0 auto !important;
-    display: flex !important;
-    gap: 8px !important;
-    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) !important;
-    background: #0f2e26 !important;
-    border-top: 1px solid rgba(255,255,255,.15) !important;
-  }
-  html body .modal-overlay .modal-box > .modal-footer .btn {
-    flex: 1 1 0 !important;
-    min-height: 48px !important;
-  }
+@media (min-width: 901px) {
+  .sidebar { position: static !important; transform: none !important; }
+  #mob-menu-btn, #mob-overlay { display: none !important; }
+  .main-wrapper { padding-top: 0 !important; }
 }
