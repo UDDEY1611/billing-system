@@ -619,3 +619,111 @@
     min-width: 0;
   }
 }
+
+/* ============================================================
+   POS grid — compact item cards so many are visible
+   ============================================================ */
+
+/* Tighten the overall layout */
+.pos-container { gap: 12px !important; }
+
+/* The catalog: more columns, less padding */
+.pos-items-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 10px !important;
+  padding: 4px !important;
+}
+
+/* Compact card */
+.pos-item-card {
+  padding: 6px !important;
+  min-height: 0 !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+/* Small image area */
+.pos-item-image-wrap {
+  height: 78px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+.pos-item-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+/* Smaller text */
+.pos-item-title {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  margin: 2px 0 0 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+.pos-item-desc { display: none !important; }
+
+.item-top-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.item-badge {
+  font-size: 9px !important;
+  padding: 1px 5px !important;
+  letter-spacing: .4px !important;
+}
+
+.item-veg-mark { font-size: 9px !important; padding: 1px 4px !important; }
+
+.item-bottom-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-top: auto !important;
+}
+
+.pos-item-price {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.btn-add-quick {
+  width: 22px !important;
+  height: 22px !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+/* Make the search bar and category pills more compact */
+.pos-filter-bar { padding: 6px 0 !important; gap: 8px !important; }
+.pos-search-input { height: 38px !important; font-size: 13px !important; padding: 6px 12px !important; }
+.pos-categories-nav { padding: 6px 0 !important; }
+.cat-pill { padding: 6px 14px !important; font-size: 12.5px !important; }
+
+/* The screen heading — smaller so more items fit */
+.pos-screen-heading h2 { font-size: 18px !important; margin: 0 !important; }
+.pos-screen-heading p  { font-size: 12px !important; margin: 2px 0 8px !important; }
+.pos-screen-heading { margin-bottom: 8px !important; }
+
+/* Card grid on smaller screens still shows 3-4 items */
+@media (max-width: 1400px) {
+  .pos-items-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; }
+}
+@media (max-width: 900px) {
+  .pos-items-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .pos-item-image-wrap { height: 70px !important; }
+}
+@media (min-width: 1600px) {
+  .pos-items-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important; }
+}
