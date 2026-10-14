@@ -1,0 +1,31 @@
+
+/* ============================================================
+   Desktop layout — ensure sidebar + content are visible
+   ============================================================ */
+@media (min-width: 901px) {
+  body > .sidebar,
+  .sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    top: 0; left: 0; bottom: 0;
+    width: 240px !important;
+    height: 100vh !important;
+    overflow-y: auto !important;
+    z-index: 10;
+    transform: none !important;
+  }
+  .main-wrapper {
+    margin-left: 240px !important;
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+  #mob-menu-btn,
+  #mob-overlay,
+  #uh-drawer,
+  #uh-overlay,
+  .mob-topbar,
+  .mob-bottom-nav { display: none !important; }
+}

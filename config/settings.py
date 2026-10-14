@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production-use-a-long-random-string"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
+    # ---------------------------------------------------------------------------
+# Database location
+#   - On Render with a persistent disk mounted at /data, we store the DB there
+#     so it survives restarts. Render sets DATA_DIR=/data via env var.
+#   - Everywhere else (local dev), it uses snack_city.db in the project folder.
+# ---------------------------------------------------------------------------
+import os as _os
+_data_dir = _os.environ.get("DATA_DIR", "").strip()
+if _data_dir and _os.path.isdir(_data_dir):
+    DATABASE_URL: str = f"sqlite:///{_data_dir}/snack_city.db"
+else:
     DATABASE_URL: str = "sqlite:///./snack_city.db"
 
 

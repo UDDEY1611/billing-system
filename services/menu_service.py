@@ -3,36 +3,37 @@ from models.menu_item import MenuItem
 
 
 def image_for_item(item: MenuItem) -> str:
-    """Return a valid image path for a menu item.
-    Priority: uploaded image -> keyword match -> default placeholder."""
+    """Return an image path for a menu item.
+    Priority: uploaded -> keyword match -> generic SVG placeholder."""
     if getattr(item, "image_url", None):
         return item.image_url
 
-    category = (item.category.name.lower() if item.category else "")
+    cat = (item.category.name.lower() if item.category else "")
     name = (item.name or "").lower()
+    tag = f"{cat} {name}"
 
-    # keyword-based defaults
-    if "pizza" in category or "pizza" in name:
+    def has(*words):
+        return any(w in tag for w in words)
+
+    if has("pizza"):
         return "/static/images/food/pizza.jpg"
-    if "burger" in category or "burger" in name:
+    if has("burger"):
         return "/static/images/food/burger.jpg"
-    if "sandwich" in category or "sandwich" in name:
+    if has("sandwich"):
         return "/static/images/food/sandwich.jpg"
-    if "wrap" in category or "wrap" in name:
+    if has("wrap", "shawarma", "roll"):
         return "/static/images/food/sandwich.jpg"
-    if "shawarma" in category or "shawarma" in name:
-        return "/static/images/food/sandwich.jpg"
-    if "chicken" in category or "chicken" in name or "wings" in name or "lollipop" in name or "crispy" in name or "boneless" in name:
+    if has("fried chicken", "crispy", "wings", "lollipop", "boneless", "chicken popcorn", "fried"):
         return "/static/images/food/chicken.jpg"
-    if "fries" in name or "snack" in category or "fries" in category:
+    if has("fries", "snack", "popcorn", "nugget"):
         return "/static/images/food/fries.jpg"
-    if "mocktail" in category or "mojito" in name or "drink" in category or "water" in category or "cool" in name:
+    if has("mocktail", "mojito", "lemonito", "drink", "water", "shake", "juice", "cola"):
         return "/static/images/food/shake.jpg"
-    if "bowl" in name or "add-on" in category or "topping" in name or "cheese" in name:
+    if has("bowl", "add-on", "cheese", "topping", "packing"):
         return "/static/images/food/dessert.jpg"
 
-    # ultimate fallback
-    return "/static/images/food/burger.jpg"
+    # generic — no wrong image
+    return "/static/images/placeholder.svg"
 
 
 def list_items(db: Session, category_id=None, available_only=False):
