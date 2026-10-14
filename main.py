@@ -26,8 +26,19 @@ from routes import (
 )
 
 # Create tables AFTER models are imported, and upgrade older SQLite schemas.
-from config.database import init_db
+from config.database import init_db, SessionLocal
 init_db()
+
+# If the DB is fresh (e.g. after a Render restart), load the menu
+try:
+    from scripts.seed_menu import seed_if_empty
+    _db = SessionLocal()
+    try:
+        seed_if_empty(_db)
+    finally:
+        _db.close()
+except Exception as _e:
+    print(f"[warn] auto-seed failed: {_e}")
 
 app = FastAPI(title=settings.APP_NAME)
 app.add_middleware(RequestLoggingMiddleware)
