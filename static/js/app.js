@@ -6,89 +6,248 @@
 /* ============================================================
 
 /* ============================================================
-   Simple mobile menu button + theme toggle
+
+/* ============================================================
+   Mobile drawer — every style set INLINE so no CSS can override
    ============================================================ */
 (function () {
   function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
 
-  // ---------- hamburger ----------
-  function ensureHamburger() {
-    if (document.getElementById('mob-menu-btn')) return;
-    var btn = document.createElement('button');
-    btn.id = 'mob-menu-btn';
-    btn.type = 'button';
-    btn.innerHTML = '&#9776;';
-    btn.setAttribute('aria-label', 'Menu');
-    btn.addEventListener('click', function () {
-      document.body.classList.toggle('mobile-sidebar-open');
-    });
-    document.body.appendChild(btn);
+  var ITEMS = [
+    { section: 'MAIN OPERATIONS', links: [
+      { href: '/dashboard',  icon: '\uD83D\uDCCA', label: 'Dashboard' },
+      { href: '/orders/',    icon: '\uD83D\uDCCB', label: 'Orders' },
+      { href: '/bills/',     icon: '\uD83E\uDDFE', label: 'Bills & Receipts' },
+      { href: '/payments/',  icon: '\uD83D\uDCB3', label: 'Payments' },
+      { href: '/tables/',    icon: '\uD83E\uDE91', label: 'Dining Tables' }
+    ]},
+    { section: 'MANAGEMENT', links: [
+      { href: '/menu/',       icon: '\uD83C\uDF54', label: 'Menu Items' },
+      { href: '/categories/', icon: '\uD83C\uDFF7\uFE0F', label: 'Categories' },
+      { href: '/customers/',  icon: '\uD83D\uDC65', label: 'Customers' },
+      { href: '/inventory/',  icon: '\uD83D\uDCE6', label: 'Inventory & Stock' },
+      { href: '/reports/',    icon: '\uD83D\uDCC8', label: 'Sales Reports' },
+      { href: '/settings/',   icon: '\u2699\uFE0F', label: 'Settings' }
+    ]}
+  ];
 
-    var ov = document.createElement('div');
-    ov.id = 'mob-overlay';
-    ov.addEventListener('click', function () {
-      document.body.classList.remove('mobile-sidebar-open');
+  /* ---- helpers ---- */
+  function el(tag, styles, html) {
+    var e = document.createElement(tag);
+    if (styles) e.setAttribute('style', styles);
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function isActive(href) {
+    var p = window.location.pathname;
+    var base = href.replace(/\/$/, '');
+    return p === href || p === base || p.indexOf(base + '/') === 0;
+  }
+
+  /* ---- theme ---- */
+  function getTheme() { return localStorage.getItem('uh-theme') || 'dark'; }
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('uh-theme', t);
+    var b = document.getElementById('uh-theme-btn');
+    if (b) b.innerHTML = t === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
+  }
+  setTheme(getTheme());
+
+  /* ---- build drawer ---- */
+  function buildDrawer() {
+    if (document.getElementById('uh-drawer')) return;
+
+    var drawer = el('aside', [
+      'position:fixed', 'top:0', 'left:0', 'bottom:0',
+      'width:280px', 'max-width:84vw',
+      'background:#0f172a',
+      'color:#e6ecf4',
+      'z-index:2000',
+      'transform:translateX(-100%)',
+      'transition:transform .25s ease',
+      'overflow-y:auto',
+      'padding:0 0 24px 0',
+      'box-shadow:4px 0 40px rgba(0,0,0,.5)',
+      'font-family:inherit'
+    ].join(';'));
+    drawer.id = 'uh-drawer';
+
+    // -------- header --------
+    var head = el('div', 'display:flex;align-items:center;gap:12px;padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08);');
+    head.innerHTML =
+      '<div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#d2691e,#b85614);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;">SC</div>'
+      + '<div style="display:flex;flex-direction:column;flex:1;min-width:0;">'
+        + '<div style="font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;">UH Billing System</div>'
+        + '<div style="font-size:11px;color:rgba(255,255,255,.55);">POS &amp; Billing</div>'
+      + '</div>'
+      + '<button id="uh-drawer-close" type="button" style="width:34px;height:34px;border:none;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;cursor:pointer;font-size:16px;display:grid;place-items:center;">&#10005;</button>';
+    drawer.appendChild(head);
+
+    // -------- POS button --------
+    var posBtn = el('a',
+      'display:flex;align-items:center;justify-content:center;gap:8px;' +
+      'margin:16px 16px 12px;padding:14px 16px;' +
+      'background:linear-gradient(135deg,#d2691e,#b85614);' +
+      'color:#ffffff;text-decoration:none;border-radius:12px;' +
+      'font-size:15px;font-weight:800;' +
+      'box-shadow:0 6px 18px rgba(210,105,30,.4);'
+    );
+    posBtn.href = '/orders/pos';
+    posBtn.innerHTML = '<span style="font-size:18px;">\u26A1</span><span>Open POS Terminal</span>';
+    drawer.appendChild(posBtn);
+
+    // -------- nav sections --------
+    ITEMS.forEach(function (group) {
+      var title = el('div',
+        'padding:14px 22px 6px;font-size:10.5px;letter-spacing:1.5px;' +
+        'text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.45);'
+      );
+      title.textContent = group.section;
+      drawer.appendChild(title);
+
+      var ul = el('ul', 'list-style:none;margin:0 10px;padding:0;');
+      group.links.forEach(function (link) {
+        var li = el('li', 'margin:2px 0;');
+        var active = isActive(link.href);
+        var a = el('a',
+          'display:flex;align-items:center;gap:14px;' +
+          'padding:12px 14px;border-radius:10px;' +
+          'color:' + (active ? '#f3b06e' : '#e6ecf4') + ';' +
+          'text-decoration:none;font-size:14.5px;font-weight:600;' +
+          'min-height:46px;box-sizing:border-box;' +
+          (active ? 'background:rgba(210,105,30,.18);' : '')
+        );
+        a.href = link.href;
+        a.innerHTML =
+          '<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:18px;flex-shrink:0;">' + link.icon + '</span>'
+          + '<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + link.label + '</span>'
+          + '<span style="font-size:20px;color:rgba(255,255,255,.35);">\u203A</span>';
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      drawer.appendChild(ul);
     });
+
+    // -------- footer --------
+    var username = 'Cashier';
+    var role = 'Staff';
+    try {
+      var nameEl = document.querySelector('.sidebar .user-name');
+      if (nameEl && nameEl.textContent) username = nameEl.textContent.trim();
+      var roleEl = document.querySelector('.sidebar .user-role');
+      if (roleEl && roleEl.textContent) role = roleEl.textContent.trim();
+    } catch (e) {}
+
+    var foot = el('div', 'margin-top:18px;padding:16px 18px 0;border-top:1px solid rgba(255,255,255,.08);');
+    foot.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">'
+        + '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#d2691e,#b85614);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;flex-shrink:0;">' + username.charAt(0).toUpperCase() + '</div>'
+        + '<div style="display:flex;flex-direction:column;">'
+          + '<div style="font-size:14px;font-weight:700;color:#ffffff;">' + username + '</div>'
+          + '<div style="font-size:11.5px;color:rgba(255,255,255,.55);text-transform:capitalize;">' + role + '</div>'
+        + '</div>'
+      + '</div>'
+      + '<a href="/logout" style="display:flex;align-items:center;gap:8px;justify-content:center;padding:12px 14px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:#fca5a5;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;">\uD83D\uDEAA Log out</a>';
+    drawer.appendChild(foot);
+
+    document.body.appendChild(drawer);
+  }
+
+  /* ---- overlay ---- */
+  function buildOverlay() {
+    if (document.getElementById('uh-overlay')) return;
+    var ov = el('div',
+      'position:fixed;inset:0;background:rgba(0,0,0,.6);' +
+      'z-index:1999;display:none;');
+    ov.id = 'uh-overlay';
+    ov.addEventListener('click', closeDrawer);
     document.body.appendChild(ov);
-
-    // close when a sidebar link is clicked
-    document.addEventListener('click', function (ev) {
-      if (ev.target.closest && ev.target.closest('.sidebar a')) {
-        document.body.classList.remove('mobile-sidebar-open');
-      }
-    });
-  }
-  function removeHamburger() {
-    var b = document.getElementById('mob-menu-btn');
-    var o = document.getElementById('mob-overlay');
-    if (b) b.remove();
-    if (o) o.remove();
-    document.body.classList.remove('mobile-sidebar-open');
   }
 
-  // ---------- theme toggle ----------
-  var KEY = 'uh-theme';
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(KEY, theme);
-    var b = document.getElementById('mob-theme-btn');
-    if (b) b.textContent = theme === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
+  /* ---- open / close ---- */
+  function openDrawer() {
+    var d = document.getElementById('uh-drawer');
+    var o = document.getElementById('uh-overlay');
+    if (d) d.style.transform = 'translateX(0)';
+    if (o) o.style.display = 'block';
   }
-  function ensureThemeButton() {
-    if (document.getElementById('mob-theme-btn')) return;
-    var b = document.createElement('button');
-    b.id = 'mob-theme-btn';
+  function closeDrawer() {
+    var d = document.getElementById('uh-drawer');
+    var o = document.getElementById('uh-overlay');
+    if (d) d.style.transform = 'translateX(-100%)';
+    if (o) o.style.display = 'none';
+  }
+  window.uhOpenDrawer = openDrawer;
+  window.uhCloseDrawer = closeDrawer;
+
+  /* ---- hamburger button (bottom-left, floating) ---- */
+  function buildHamburger() {
+    if (document.getElementById('uh-menu-btn')) return;
+    var b = el('button',
+      'position:fixed;top:12px;left:12px;width:48px;height:48px;' +
+      'background:linear-gradient(135deg,#d2691e,#b85614);' +
+      'color:#fff;border:none;border-radius:12px;' +
+      'font-size:24px;cursor:pointer;z-index:1500;' +
+      'display:grid;place-items:center;' +
+      'box-shadow:0 6px 18px rgba(0,0,0,.4);'
+    );
+    b.id = 'uh-menu-btn';
     b.type = 'button';
-    b.style.cssText = 'position:fixed;top:12px;right:12px;width:44px;height:44px;' +
-      'background:rgba(210,105,30,.9);color:#fff;border:none;border-radius:10px;' +
-      'font-size:18px;z-index:1001;cursor:pointer;display:grid;place-items:center;' +
-      'box-shadow:0 4px 12px rgba(0,0,0,.3);';
-    b.addEventListener('click', function () {
-      var cur = localStorage.getItem(KEY) || 'dark';
-      applyTheme(cur === 'light' ? 'dark' : 'light');
+    b.innerHTML = '&#9776;';
+    b.setAttribute('aria-label', 'Open menu');
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openDrawer();
     });
     document.body.appendChild(b);
   }
-  function removeThemeButton() {
-    var b = document.getElementById('mob-theme-btn');
-    if (b) b.remove();
+
+  /* ---- theme button (top-right, floating) ---- */
+  function buildThemeButton() {
+    if (document.getElementById('uh-theme-btn')) return;
+    var b = el('button',
+      'position:fixed;top:12px;right:12px;width:48px;height:48px;' +
+      'background:linear-gradient(135deg,#d2691e,#b85614);' +
+      'color:#fff;border:none;border-radius:12px;' +
+      'font-size:22px;cursor:pointer;z-index:1500;' +
+      'display:grid;place-items:center;' +
+      'box-shadow:0 6px 18px rgba(0,0,0,.4);'
+    );
+    b.id = 'uh-theme-btn';
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      setTheme(getTheme() === 'light' ? 'dark' : 'light');
+    });
+    document.body.appendChild(b);
+    b.innerHTML = getTheme() === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
   }
 
-  // ---------- sync ----------
+  function removeAll() {
+    ['uh-drawer','uh-overlay','uh-menu-btn','uh-theme-btn'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.remove();
+    });
+  }
+
   function sync() {
     if (isMobile()) {
-      ensureHamburger();
-      ensureThemeButton();
+      buildDrawer();
+      buildOverlay();
+      buildHamburger();
+      buildThemeButton();
+      // hide the desktop sidebar entirely
+      var sb = document.querySelector('.sidebar');
+      if (sb) sb.style.display = 'none';
     } else {
-      removeHamburger();
-      removeThemeButton();
+      removeAll();
+      var sb = document.querySelector('.sidebar');
+      if (sb) sb.style.removeProperty('display');
     }
   }
 
-  // apply theme immediately
-  applyTheme(localStorage.getItem(KEY) || 'dark');
-
   document.addEventListener('DOMContentLoaded', sync);
   window.addEventListener('resize', sync);
+  window.addEventListener('load', sync);
 })();
 
