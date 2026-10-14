@@ -3,25 +3,35 @@ from models.menu_item import MenuItem
 
 
 def image_for_item(item: MenuItem) -> str:
-    if item.image_url:
+    """Return a valid image path for a menu item.
+    Priority: uploaded image -> keyword match -> default placeholder."""
+    if getattr(item, "image_url", None):
         return item.image_url
 
-    category = item.category.name.lower() if item.category else ""
-    name = item.name.lower()
+    category = (item.category.name.lower() if item.category else "")
+    name = (item.name or "").lower()
+
+    # keyword-based defaults
     if "pizza" in category or "pizza" in name:
         return "/static/images/food/pizza.jpg"
     if "burger" in category or "burger" in name:
         return "/static/images/food/burger.jpg"
-    if "wrap" in category or "sandwich" in category:
+    if "sandwich" in category or "sandwich" in name:
         return "/static/images/food/sandwich.jpg"
-    if "beverage" in category or "shake" in name:
-        return "/static/images/food/shake.jpg"
-    if "dessert" in category or any(word in name for word in ("brownie", "waffle", "dessert")):
-        return "/static/images/food/dessert.jpg"
-    if any(word in name for word in ("chicken", "tender", "momo")):
+    if "wrap" in category or "wrap" in name:
+        return "/static/images/food/sandwich.jpg"
+    if "shawarma" in category or "shawarma" in name:
+        return "/static/images/food/sandwich.jpg"
+    if "chicken" in category or "chicken" in name or "wings" in name or "lollipop" in name or "crispy" in name or "boneless" in name:
         return "/static/images/food/chicken.jpg"
-    if "starter" in category or "fries" in name or "nachos" in name:
+    if "fries" in name or "snack" in category or "fries" in category:
         return "/static/images/food/fries.jpg"
+    if "mocktail" in category or "mojito" in name or "drink" in category or "water" in category or "cool" in name:
+        return "/static/images/food/shake.jpg"
+    if "bowl" in name or "add-on" in category or "topping" in name or "cheese" in name:
+        return "/static/images/food/dessert.jpg"
+
+    # ultimate fallback
     return "/static/images/food/burger.jpg"
 
 
