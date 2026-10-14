@@ -8,7 +8,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent   # project root (up from scripts/)
 DB_FILE = BASE / "snack_city.db"
 BACKUP_DIR = BASE / "backups"
 KEEP = 30
