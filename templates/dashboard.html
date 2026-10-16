@@ -208,18 +208,23 @@
         <div id="recent-orders-list"></div>
       </div>
 
-      <div class="content-card">
+      <div class="content-card status-card">
         <div class="card-header-bar">
-          <span class="card-title">⚡ Quick Actions</span>
+          <span class="card-title">&#128225; Bluetooth Devices</span>
+          <button type="button" id="bt-connect-btn" class="btn btn-primary btn-sm">+ Connect a device</button>
         </div>
-        <div class="quick-actions-grid">
-          <a href="/orders/pos" class="quick-action-card"><span class="qa-icon">⚡</span><span class="qa-label">POS</span></a>
-          <a href="/menu/" class="quick-action-card"><span class="qa-icon">🍔</span><span class="qa-label">Menu</span></a>
-          <a href="/tables/" class="quick-action-card"><span class="qa-icon">🪑</span><span class="qa-label">Tables</span></a>
-          <a href="/customers/" class="quick-action-card"><span class="qa-icon">👥</span><span class="qa-label">Customers</span></a>
-          <a href="/inventory/" class="quick-action-card"><span class="qa-icon">📦</span><span class="qa-label">Inventory</span></a>
-          <a href="/reports/" class="quick-action-card"><span class="qa-icon">📈</span><span class="qa-label">Reports</span></a>
-        </div>
+
+        <div id="bt-support" class="banner info" style="padding:12px 14px;border-radius:10px;font-size:12.5px;margin-bottom:12px;">Checking Bluetooth support…</div>
+
+        <div id="bt-status" class="banner info" style="padding:12px 14px;border-radius:10px;font-size:12.5px;margin-bottom:12px;">Ready.</div>
+
+        <div style="font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--text-muted,#64748b);margin:14px 0 8px;text-transform:uppercase;">Saved devices</div>
+        <div id="bt-saved"></div>
+
+        <p style="font-size:11.5px;color:var(--text-muted,#64748b);margin-top:14px;line-height:1.55;">
+          <b>Works with:</b> BLE printers, watches, bands, sensors, most modern wireless devices.<br>
+          <b>Does NOT see:</b> headphones, speakers, keyboards, older printers — these use Classic Bluetooth and are blocked by every browser. For those, use a USB or WiFi printer on the PC.
+        </p>
       </div>
     </div>
 
@@ -315,5 +320,6 @@
   });
 })();
 </script>
+<script src="/static/js/bluetooth.js?v=2"></script>
 </body>
 </html>
