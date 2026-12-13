@@ -1,13 +1,14 @@
 """
-create_admin.py — CLI utility to create or reset an admin/staff user.
+create_admin.py — CLI utility to provision or reset a tenant/platform admin user.
 
 Usage:
-    python scripts/create_admin.py [username] [password] [role]
-    Default: python scripts/create_admin.py admin admin123 admin
+    python scripts/create_admin.py <username> <password> [role] [tenant_id]
+    Or set ADMIN_SEED_PASSWORD in the environment. No default password is hardcoded.
 """
 
-import sys
+import getpass
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,9 +20,20 @@ from utils.security import hash_password
 
 
 def main():
-    username = sys.argv[1] if len(sys.argv) > 1 else "admin"
-    password = sys.argv[2] if len(sys.argv) > 2 else "admin123"
-    role = sys.argv[3] if len(sys.argv) > 3 else "admin"
+    if len(sys.argv) < 2:
+        print("Usage: python scripts/create_admin.py <username> [password] [role] [tenant_id]")
+        sys.exit(1)
+
+    username = sys.argv[1].strip()
+    password = sys.argv[2] if len(sys.argv) > 2 else os.getenv("ADMIN_SEED_PASSWORD")
+    if not password:
+        password = getpass.getpass(f"Enter strong password for '{username}': ")
+    if len(password) < 8:
+        print("Error: Password must be at least 8 characters.")
+        sys.exit(1)
+
+    role = sys.argv[3].strip() if len(sys.argv) > 3 else "owner"
+    tenant_id = sys.argv[4].strip() if len(sys.argv) > 4 else "default"
 
     init_db()
     db = SessionLocal()
@@ -30,18 +42,21 @@ def main():
     if u:
         u.hashed_password = hash_password(password)
         u.role = role
+        u.tenant_id = tenant_id
         u.is_active = True
-        print(f"Updated existing user '{username}' with new password and role '{role}'.")
+        print(f"Updated existing user '{username}' (tenant='{tenant_id}', role='{role}').")
     else:
         u = User(
             username=username,
             hashed_password=hash_password(password),
             role=role,
+            tenant_id=tenant_id,
             full_name=f"{username.capitalize()} User",
             is_active=True,
+            is_verified=True,
         )
         db.add(u)
-        print(f"Created new user '{username}' with role '{role}'.")
+        print(f"Created user '{username}' (tenant='{tenant_id}', role='{role}').")
 
     db.commit()
     db.close()

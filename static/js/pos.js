@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UH Billing System — POS Terminal Controller (clean v2)
  */
 console.log('[pos.js v2] loaded');
@@ -8,6 +8,19 @@ var cart = [];
 var currentCategory = 'all';
 var vegOnlyFilter = false;
 var selectedPaymentMethod = 'cash';
+var currentCheckoutKey = null;
+
+function escHtml(v) {
+  var d = document.createElement('div');
+  d.textContent = v == null ? '' : String(v);
+  return d.innerHTML;
+}
+function newIdempotencyKey() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  return 'pos-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+}
 
 /* ==================== helpers ==================== */
 function getTaxPercent() {
@@ -18,11 +31,21 @@ function getParcelCharge() {
   var el = document.getElementById('parcel-charge-select');
   return el ? (parseFloat(el.value) || 0) : 0;
 }
-function calculateCartTax(subtotal) {
-  return Math.round((subtotal * getTaxPercent() / 100 + Number.EPSILON) * 100) / 100;
+function toMinorUnits(value) {
+  var amount = Number(value);
+  return isFinite(amount) ? Math.round(amount * 100) : 0;
+}
+function fromMinorUnits(value) {
+  return value / 100;
+}
+function calculateCartTaxMinor(subtotalMinor) {
+  return Math.round(subtotalMinor * getTaxPercent() / 100);
+}
+function rupeeMinor(value) {
+  return '\u20b9' + fromMinorUnits(value).toFixed(2);
 }
 function rupee(n) {
-  return '\u20b9' + (Number(n) || 0).toFixed(2);
+  return rupeeMinor(toMinorUnits(n));
 }
 function setText(id, v) {
   var el = document.getElementById(id);
@@ -51,6 +74,7 @@ function safeCloseModal(id) {
 
 /* ==================== cart ==================== */
 function addToCart(id, name, price, isVeg) {
+  currentCheckoutKey = null;
   var existing = cart.find(function (i) { return i.id === id; });
   if (existing) existing.qty += 1;
   else cart.push({ id: id, name: name, price: parseFloat(price) || 0, qty: 1, isVeg: !!isVeg });
@@ -59,6 +83,7 @@ function addToCart(id, name, price, isVeg) {
 }
 
 function updateQty(id, delta) {
+  currentCheckoutKey = null;
   var item = cart.find(function (i) { return i.id === id; });
   if (!item) return;
   item.qty += delta;
@@ -67,11 +92,13 @@ function updateQty(id, delta) {
 }
 
 function removeFromCart(id) {
+  currentCheckoutKey = null;
   cart = cart.filter(function (i) { return i.id !== id; });
   renderCart();
 }
 
 function clearCart() {
+  currentCheckoutKey = null;
   if (!cart.length) return;
   cart = [];
   renderCart();
@@ -98,37 +125,38 @@ function renderCart() {
     return;
   }
 
-  var subtotal = 0, qty = 0, html = '';
+  var subtotalMinor = 0, qty = 0, html = '';
   cart.forEach(function (it) {
-    var sub = it.price * it.qty;
-    subtotal += sub;
+    var unitMinor = toMinorUnits(it.price);
+    var subMinor = unitMinor * it.qty;
+    subtotalMinor += subMinor;
     qty += it.qty;
     html +=
       '<div class="cart-item-row">' +
         '<div class="cart-item-info">' +
-          '<div class="cart-item-name">' + it.name + '</div>' +
-          '<div class="cart-item-unit-price">' + rupee(it.price) + ' each</div>' +
+          '<div class="cart-item-name">' + escHtml(it.name) + '</div>' +
+          '<div class="cart-item-unit-price">' + rupeeMinor(unitMinor) + ' each</div>' +
         '</div>' +
         '<div class="cart-item-stepper">' +
-          '<button type="button" class="btn-stepper" onclick="updateQty(' + it.id + ', -1)">-</button>' +
-          '<span class="stepper-val">' + it.qty + '</span>' +
-          '<button type="button" class="btn-stepper" onclick="updateQty(' + it.id + ', 1)">+</button>' +
+          '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', -1)">-</button>' +
+          '<span class="stepper-val">' + parseInt(it.qty, 10) + '</span>' +
+          '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', 1)">+</button>' +
         '</div>' +
-        '<div class="cart-item-subtotal">' + rupee(sub) + '</div>' +
-        '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + it.id + ')">&times;</button>' +
+        '<div class="cart-item-subtotal">' + rupeeMinor(subMinor) + '</div>' +
+        '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + parseInt(it.id, 10) + ')">&times;</button>' +
       '</div>';
   });
   listEl.innerHTML = html;
 
-  var tax    = calculateCartTax(subtotal);
-  var parcel = getParcelCharge();
-  var total  = Math.round(subtotal + tax + parcel);
+  var taxMinor = calculateCartTaxMinor(subtotalMinor);
+  var parcelMinor = toMinorUnits(getParcelCharge());
+  var totalMinor = subtotalMinor + taxMinor + parcelMinor;
 
   if (badgeEl) badgeEl.textContent = String(qty);
-  setText('cart-subtotal', rupee(subtotal));
-  setText('cart-tax',      rupee(tax));
-  setText('cart-parcel',   rupee(parcel));
-  setText('cart-total',    rupee(total));
+  setText('cart-subtotal', rupeeMinor(subtotalMinor));
+  setText('cart-tax',      rupeeMinor(taxMinor));
+  setText('cart-parcel',   rupeeMinor(parcelMinor));
+  setText('cart-total',    rupeeMinor(totalMinor));
 }
 
 /* ==================== filters ==================== */
@@ -195,22 +223,23 @@ function openCheckoutModal() {
   var kotCb = document.getElementById('kitchen-kot-print');
   if (kotCb) kotCb.checked = true;
 
-  var subtotal = 0;
-  cart.forEach(function (i) { subtotal += i.price * i.qty; });
-  var tax    = calculateCartTax(subtotal);
-  var parcel = getParcelCharge();
-  var total  = Math.round(subtotal + tax + parcel);
+  var subtotalMinor = cart.reduce(function (sum, item) {
+    return sum + toMinorUnits(item.price) * item.qty;
+  }, 0);
+  var taxMinor = calculateCartTaxMinor(subtotalMinor);
+  var parcelMinor = toMinorUnits(getParcelCharge());
+  var totalMinor = subtotalMinor + taxMinor + parcelMinor;
 
-  setText('modal-subtotal', rupee(subtotal));
-  setText('modal-tax',      rupee(tax));
+  setText('modal-subtotal', rupeeMinor(subtotalMinor));
+  setText('modal-tax',      rupeeMinor(taxMinor));
   setText('modal-tax-label','Tax / GST (' + getTaxPercent() + '%):');
-  setText('modal-parcel',   rupee(parcel));
+  setText('modal-parcel',   rupeeMinor(parcelMinor));
   setVal ('modal-discount', 0);
-  setText('modal-grand-total', rupee(total));
+  setText('modal-grand-total', rupeeMinor(totalMinor));
 
-  setVal('cash-tendered', total);
+  setVal('cash-tendered', fromMinorUnits(totalMinor));
   updateCashChange();
-  updateUpiQr(total);
+  updateUpiQr(fromMinorUnits(totalMinor));
 
   selectPaymentMethod('cash');
   safeOpenModal('payment-modal');
@@ -233,29 +262,30 @@ function selectPaymentMethod(method, btn) {
 }
 
 function updatePaymentCalculations() {
-  var subtotal = 0;
-  cart.forEach(function (i) { subtotal += i.price * i.qty; });
-  var tax      = calculateCartTax(subtotal);
-  var parcel   = getParcelCharge();
-  var discount = Math.max(0, parseFloat(getText('modal-discount')) || 0);
-  var total    = Math.max(0, Math.round(subtotal + tax + parcel - discount));
-  setText('modal-grand-total', rupee(total));
+  var subtotalMinor = cart.reduce(function (sum, item) {
+    return sum + toMinorUnits(item.price) * item.qty;
+  }, 0);
+  var taxMinor = calculateCartTaxMinor(subtotalMinor);
+  var parcelMinor = toMinorUnits(getParcelCharge());
+  var discountMinor = Math.max(0, toMinorUnits(parseFloat(getText('modal-discount')) || 0));
+  var totalMinor = Math.max(0, subtotalMinor + taxMinor + parcelMinor - discountMinor);
+  setText('modal-grand-total', rupeeMinor(totalMinor));
   updateCashChange();
-  updateUpiQr(total);
+  updateUpiQr(fromMinorUnits(totalMinor));
 }
 
 function setCashTender(val) {
   var totalTxt = (document.getElementById('modal-grand-total') || {}).textContent || '\u20b90';
-  var total = parseFloat(totalTxt.replace('\u20b9', '')) || 0;
+  var total = fromMinorUnits(toMinorUnits(parseFloat(totalTxt.replace('\u20b9', '')) || 0));
   setVal('cash-tendered', val === 'exact' ? total : val);
   updateCashChange();
 }
 
 function updateCashChange() {
   var totalTxt = (document.getElementById('modal-grand-total') || {}).textContent || '\u20b90';
-  var total = parseFloat(totalTxt.replace('\u20b9', '')) || 0;
-  var tendered = parseFloat(getText('cash-tendered')) || 0;
-  setText('cash-change-due', rupee(Math.max(0, tendered - total)));
+  var totalMinor = toMinorUnits(parseFloat(totalTxt.replace('\u20b9', '')) || 0);
+  var tenderedMinor = toMinorUnits(parseFloat(getText('cash-tendered')) || 0);
+  setText('cash-change-due', rupeeMinor(Math.max(0, tenderedMinor - totalMinor)));
 }
 
 function updateUpiQr(amount) {
@@ -312,7 +342,10 @@ async function sendKOTToPrintServer(orderData) {
 
 async function processPaymentAndBill() {
   var btn = document.getElementById('btn-confirm-payment');
-  if (btn) btn.disabled = true;
+  if (btn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+  }
   var receiptWindow = null;
 
   try {
@@ -340,19 +373,25 @@ async function processPaymentAndBill() {
       items: cart.map(function (i) { return { menu_item_id: i.id, quantity: i.qty }; }),
     };
 
+    if (!currentCheckoutKey) currentCheckoutKey = newIdempotencyKey();
+
     var checkoutPayload = {
       order: orderPayload,
       discount: discount,
       parcel_charge: getParcelCharge(),
       payment_method: selectedPaymentMethod,
       reference: cardRef,
+      idempotency_key: currentCheckoutKey,
     };
 
     receiptWindow = window.open('about:blank', '_blank', 'width=380,height=600');
 
     var res = await fetch('/bills/api/checkout', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Idempotency-Key': currentCheckoutKey,
+      },
       body: JSON.stringify(checkoutPayload),
     });
 
@@ -374,7 +413,7 @@ async function processPaymentAndBill() {
       items: cart.map(function (i) { return { item_name: i.name, quantity: i.qty }; }),
     });
 
-    if (receiptWindow) receiptWindow.location.href = '/bills/receipt-html/' + bill.id;
+    if (receiptWindow) receiptWindow.location.href = '/bills/receipt-html/' + bill.id + '?autoprint=1';
     if (shouldPrintKitchenKOT()) window.open('/orders/kot-html/' + bill.order_id, '_blank', 'width=380,height=500');
 
     clearCart();

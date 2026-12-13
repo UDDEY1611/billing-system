@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, Request, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from config.database import get_db
-from dependencies.auth import require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role
+from models.user import User
 from services import customer_service
 from schemas.customer import CustomerCreate
 
@@ -11,10 +13,14 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 templates = Jinja2Templates(directory="templates")
 
 
+@router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
-def customers_page(request: Request, db: Session = Depends(get_db),
-                   user: dict = Depends(require_login)):
-    customers = customer_service.list_customers(db)
+def customers_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_login),
+):
+    customers = customer_service.list_customers(db, tenant_id=get_tenant_id(user))
     return templates.TemplateResponse(
         request=request,
         name="customers.html",
@@ -23,55 +29,57 @@ def customers_page(request: Request, db: Session = Depends(get_db),
 
 
 @router.get("/api")
-def api_list(search: str | None = None, db: Session = Depends(get_db)):
-    customers = customer_service.list_customers(db)
-    if search:
-        s = search.lower()
-        customers = [
-            c for c in customers
-            if (c.name and s in c.name.lower()) or (c.phone and s in c.phone.lower())
-        ]
-    return [
-        {
-            "id": c.id,
-            "name": c.name,
-            "phone": c.phone,
-            "email": c.email,
-            "address": c.address,
-            "orders_count": len(c.orders) if hasattr(c, "orders") and c.orders else 0,
-        }
-        for c in customers
-    ]
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+    return customer_service.list_customers(db, tenant_id=get_tenant_id(user))
 
 
 @router.get("/api/{customer_id}")
-def api_get(customer_id: int, db: Session = Depends(get_db)):
-    c = customer_service.get_customer(db, customer_id)
+def api_get(customer_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+    c = customer_service.get_customer(db, customer_id, tenant_id=get_tenant_id(user))
     if not c:
-        raise HTTPException(404, "Customer not found")
-    return {
-        "id": c.id,
-        "name": c.name,
-        "phone": c.phone,
-        "email": c.email,
-        "address": c.address,
-    }
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return c
 
 
 @router.post("/api")
-def api_create(payload: CustomerCreate, db: Session = Depends(get_db)):
-    return customer_service.create_customer(db, payload.model_dump())
+def api_create(
+    payload: CustomerCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "manager", "cashier", "staff", "owner")),
+):
+    try:
+        return customer_service.create_customer(db, payload.model_dump(), tenant_id=get_tenant_id(user))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Customer phone already exists in this restaurant")
 
 
 @router.put("/api/{customer_id}")
-def api_update(customer_id: int, payload: CustomerCreate, db: Session = Depends(get_db)):
-    c = customer_service.update_customer(db, customer_id, payload.model_dump())
+def api_update(
+    customer_id: int,
+    payload: CustomerCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "manager", "cashier", "staff", "owner")),
+):
+    try:
+        c = customer_service.update_customer(
+            db, customer_id, payload.model_dump(exclude_unset=True), tenant_id=get_tenant_id(user)
+        )
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Customer phone conflict")
     if not c:
-        raise HTTPException(404, "Customer not found")
+        raise HTTPException(status_code=404, detail="Customer not found")
     return c
 
 
 @router.delete("/api/{customer_id}")
-def api_delete(customer_id: int, db: Session = Depends(get_db)):
-    customer_service.delete_customer(db, customer_id)
+def api_delete(
+    customer_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "owner")),
+):
+    c = customer_service.delete_customer(db, customer_id, tenant_id=get_tenant_id(user))
+    if not c:
+        raise HTTPException(status_code=404, detail="Customer not found")
     return {"ok": True}

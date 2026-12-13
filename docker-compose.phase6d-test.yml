@@ -1,0 +1,43 @@
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_DB: phase6d_verification
+      POSTGRES_USER: ${PHASE6D_ADMIN_USER:-phase6d_admin}
+      POSTGRES_PASSWORD: ${PHASE6D_ADMIN_PASSWORD:?Set PHASE6D_ADMIN_PASSWORD}
+      POSTGRES_APP_USER: ${PHASE6D_APP_USER:-phase6d_app}
+      POSTGRES_APP_PASSWORD: ${PHASE6D_APP_PASSWORD:?Set PHASE6D_APP_PASSWORD}
+      POSTGRES_MIGRATION_USER: ${PHASE6D_MIGRATION_USER:-phase6d_migration}
+      POSTGRES_MIGRATION_PASSWORD: ${PHASE6D_MIGRATION_PASSWORD:?Set PHASE6D_MIGRATION_PASSWORD}
+      POSTGRES_SECURITY_OWNER: ${PHASE6D_SECURITY_OWNER:-phase6d_security_owner}
+      POSTGRES_REGISTRATION_OWNER: ${PHASE6D_REGISTRATION_OWNER:-phase6d_registration_owner}
+      POSTGRES_STAFF_MEMBERSHIP_OWNER: ${PHASE6D_STAFF_MEMBERSHIP_OWNER:-phase6d_staff_membership_owner}
+    ports:
+      - "127.0.0.1:${PHASE6D_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - ./docker/postgres/10-create-roles.sh:/docker-entrypoint-initdb.d/10-create-roles.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migration-test:
+    profiles: ["migration"]
+    build: .
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    environment:
+      ENV: test
+      DATABASE_URL: postgresql://${PHASE6D_MIGRATION_USER:-phase6d_migration}:${PHASE6D_MIGRATION_PASSWORD}@postgres-test:5432/phase6d_verification
+      RLS_CONTEXT_SIGNING_KEY: ${PHASE6D_RLS_CONTEXT_SIGNING_KEY:?Set PHASE6D_RLS_CONTEXT_SIGNING_KEY}
+      POSTGRES_APP_USER: ${PHASE6D_APP_USER:-phase6d_app}
+      POSTGRES_MIGRATION_USER: ${PHASE6D_MIGRATION_USER:-phase6d_migration}
+      POSTGRES_SECURITY_OWNER: ${PHASE6D_SECURITY_OWNER:-phase6d_security_owner}
+      POSTGRES_REGISTRATION_OWNER: ${PHASE6D_REGISTRATION_OWNER:-phase6d_registration_owner}
+      POSTGRES_STAFF_MEMBERSHIP_OWNER: ${PHASE6D_STAFF_MEMBERSHIP_OWNER:-phase6d_staff_membership_owner}
+    command: ["alembic", "upgrade", "head"]

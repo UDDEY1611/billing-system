@@ -13,6 +13,14 @@
 
   <div class="nav-section-title">Main Operations</div>
   <ul class="nav-menu">
+    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager', 'staff', 'kitchen']) %}
+    <li class="nav-item">
+      <a href="/orders/kitchen" id="nav-kitchen">
+        <span class="icon">🍳</span>
+        <span>Kitchen Display</span>
+      </a>
+    </li>
+    {% endif %}
     <li class="nav-item">
       <a href="/dashboard" id="nav-dashboard">
         <span class="icon">📊</span>
@@ -71,10 +79,30 @@
         <span>Inventory & Stock</span>
       </a>
     </li>
+    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager']) %}
+    <li class="nav-item">
+      <a href="/inventory/operations" id="nav-inventory-operations">
+        <span class="icon">🚚</span>
+        <span>Suppliers & Purchases</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/inventory/expenses" id="nav-expenses">
+        <span class="icon">🧾</span>
+        <span>Expenses</span>
+      </a>
+    </li>
+    {% endif %}
     <li class="nav-item">
       <a href="/reports/" id="nav-reports">
         <span class="icon">📈</span>
         <span>Sales Reports</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a href="/devices/" id="nav-devices">
+        <span class="icon">🖨️</span>
+        <span>Devices & Printers</span>
       </a>
     </li>
     <li class="nav-item">
@@ -83,6 +111,14 @@
         <span>Settings</span>
       </a>
     </li>
+    {% if user and user.is_super_admin %}
+    <li class="nav-item">
+      <a href="/admin" id="nav-platform-admin">
+        <span class="icon">🛡️</span>
+        <span>Platform Admin</span>
+      </a>
+    </li>
+    {% endif %}
   </ul>
 
   <div class="sidebar-footer">

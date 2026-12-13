@@ -66,12 +66,17 @@ console.log('[bluetooth.js] loaded');
       wrap.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-dim,#94a3b8);font-size:12.5px;border:1px dashed rgba(148,163,184,.3);border-radius:10px;">No devices saved yet.</div>';
       return;
     }
+    function esc(v) {
+      var d = document.createElement('div');
+      d.textContent = v == null ? '' : String(v);
+      return d.innerHTML;
+    }
     wrap.innerHTML = list.map(function (d, i) {
       return '<div style="padding:12px;border:1px solid rgba(148,163,184,.25);border-radius:10px;background:rgba(255,255,255,.03);margin-bottom:8px;">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
           + '<div style="min-width:0;flex:1;">'
-            + '<div style="font-weight:700;font-size:13.5px;color:var(--text-strong,#fff);word-break:break-word;">' + (d.name || 'Bluetooth device') + '</div>'
-            + '<div style="font-size:11px;color:var(--text-dim,#94a3b8);margin-top:2px;word-break:break-all;">id: ' + (d.id || '').substring(0, 20) + '</div>'
+            + '<div style="font-weight:700;font-size:13.5px;color:var(--text-strong,#fff);word-break:break-word;">' + esc(d.name || 'Bluetooth device') + '</div>'
+            + '<div style="font-size:11px;color:var(--text-dim,#94a3b8);margin-top:2px;word-break:break-all;">id: ' + esc((d.id || '').substring(0, 20)) + '</div>'
             + (d.services && d.services.length
                 ? '<div style="font-size:10.5px;color:var(--text-dim,#94a3b8);margin-top:4px;">services: ' + d.services.length + '</div>'
                 : '')

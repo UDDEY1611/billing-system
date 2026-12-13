@@ -7,9 +7,8 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 """
-Seed script — loads the full UH Billing System menu.
-Run locally:      python scripts/seed_menu.py
-Auto-run on app:  main.py calls this if menu is empty
+Manual optional menu seed helper (NOT auto-run by main.py).
+Production initialization starts with zero demo data.
 """
 from sqlalchemy.orm import Session
 

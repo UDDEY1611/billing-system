@@ -1,0 +1,54 @@
+﻿/* POS Terminal Dense Grid Overrides */
+
+/* Force a tighter grid so more items fit */
+.pos-grid, .products-grid, .menu-grid, .items-container, .item-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+    gap: 10px !important;
+}
+
+/* Shrink the item cards */
+.pos-item, .product-card, .menu-item, .item-card {
+    padding: 8px !important;
+    border-radius: 10px !important;
+    height: auto !important;
+    max-height: 180px !important;
+}
+
+/* Shrink the food images */
+.pos-item img, .product-card img, .menu-item img, .item-card img {
+    height: 80px !important;
+    object-fit: cover !important;
+    border-radius: 6px !important;
+    margin-bottom: 6px !important;
+}
+
+/* Reduce text sizes */
+.pos-item h3, .pos-item h4, .product-card h3, .product-card h4, 
+.menu-item h3, .menu-item h4, .item-title {
+    font-size: 12px !important;
+    margin-bottom: 2px !important;
+    line-height: 1.1 !important;
+}
+
+/* Shrink prices and "Add" buttons */
+.pos-item .price, .product-card .price, .item-price {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+}
+
+.pos-item button, .product-card button, .add-btn {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    border-radius: 4px !important;
+}
+
+/* Adjust category filter buttons */
+.category-filter, .filter-buttons, .categories {
+    gap: 6px !important;
+    margin-bottom: 10px !important;
+}
+.category-filter button, .filter-buttons button {
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+}

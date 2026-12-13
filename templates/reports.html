@@ -53,6 +53,8 @@
   </style>
   <link rel="stylesheet" href="/static/css/theme.css?v=1">
   <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/pos-theme.css">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -155,6 +157,71 @@
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div class="stats-grid" style="margin-top:20px">
+      <div class="stat-card" style="--card-accent:#f97316">
+        <div class="stat-label">Recorded expenses</div>
+        <div class="stat-value">₹{{ '%.2f'|format(expenses.total_expenses or 0) }}</div>
+        <div class="stat-desc">Posted expenses in range</div>
+      </div>
+      <div class="stat-card" style="--card-accent:#10b981">
+        <div class="stat-label">Estimated profit</div>
+        <div class="stat-value">
+          {% if profit.profit_available %}₹{{ '%.2f'|format(profit.estimated_profit or 0) }}{% else %}Unavailable{% endif %}
+        </div>
+        <div class="stat-desc">
+          {% if profit.profit_available %}Uses current menu cost and recorded expenses{% else %}{{ profit.missing_cost_items }} sold item lines lack cost data{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card" style="margin-top:20px">
+      <div class="card-header-bar"><span class="card-title">Product performance</span></div>
+      <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Product</th><th>Quantity</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for item in top %}
+          <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>₹{{ '%.2f'|format(item.revenue) }}</td></tr>
+          {% else %}<tr><td colspan="3">No product sales in this date range.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="content-card" style="margin-top:20px">
+      <div class="card-header-bar"><span class="card-title">Category performance</span></div>
+      <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Category</th><th>Quantity</th><th>Sales</th></tr></thead>
+        <tbody>
+          {% for item in categories %}
+          <tr><td>{{ item.category }}</td><td>{{ item.quantity_sold }}</td><td>₹{{ '%.2f'|format(item.total_sales) }}</td></tr>
+          {% else %}<tr><td colspan="3">No category sales in this date range.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="content-card" style="margin-top:20px">
+      <div class="card-header-bar"><span class="card-title">Payment breakdown</span></div>
+      <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Method</th><th>Transactions</th><th>Net amount</th></tr></thead>
+        <tbody>
+          {% for item in payments %}
+          <tr><td>{{ item.method|upper }}</td><td>{{ item.count }}</td><td>₹{{ '%.2f'|format(item.total) }}</td></tr>
+          {% else %}<tr><td colspan="3">No payments in this date range.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="content-card" style="margin-top:20px">
+      <div class="card-header-bar"><span class="card-title">Expenses by category</span></div>
+      <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Category</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for item in expenses.categories %}
+          <tr><td>{{ item.category }}</td><td>₹{{ '%.2f'|format(item.total) }}</td></tr>
+          {% else %}<tr><td colspan="2">No posted expenses in this date range.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
     </div>
 
   </div>

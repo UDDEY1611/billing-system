@@ -13,7 +13,8 @@ class DailySalesRow(BaseModel):
     date: str
     orders: int
     items_sold: int
-    subtotal: float
-    tax: float
-    discount: float
-    total: float
+    subtotal: Decimal
+    tax: Decimal
+    discount: Decimal
+    total: Decimal
+from decimal import Decimal

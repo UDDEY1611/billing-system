@@ -1,396 +1,68 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create account — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <meta name="theme-color" content="#0f2e26">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FoodiePOS | Create account</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
-    :root{
-      --brand:#0f2e26;--accent:#d2691e;--accent-hover:#b85614;
-      --cream:#f6f1e7;--text:#0f2e26;--text-dim:#5c6b64;
-      --border:#e3ddd1;--error:#c94b4b;--success:#2b8a57;--warning:#d99b2b;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%}
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-    .shell{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
-
-    .brand-side{position:relative;background:linear-gradient(135deg,#0f2e26 0%,#123b31 50%,#1a5444 100%);
-                color:#fff;padding:48px 56px;display:flex;flex-direction:column;overflow:hidden}
-    .brand-side::before,.brand-side::after{content:"";position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;pointer-events:none}
-    .brand-side::before{width:400px;height:400px;background:#d2691e;top:-120px;right:-100px;animation:fl1 14s ease-in-out infinite}
-    .brand-side::after{width:320px;height:320px;background:#4ade80;bottom:-100px;left:-80px;opacity:.15;animation:fl2 18s ease-in-out infinite}
-    @keyframes fl1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,40px) scale(1.1)}}
-    @keyframes fl2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.15)}}
-
-    .logo{position:relative;z-index:2;display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:#fff;margin-bottom:48px}
-    .logo-mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#d2691e,#b85614);
-               display:grid;place-items:center;font-weight:900;font-size:20px;
-               box-shadow:0 8px 24px rgba(210,105,30,.4),inset 0 0 0 1px rgba(255,255,255,.15)}
-    .logo-text{display:flex;flex-direction:column}
-    .logo-name{font-size:18px;font-weight:800}
-    .logo-tag{font-size:12px;color:rgba(255,255,255,.6);font-weight:500;letter-spacing:.5px}
-
-    .hero{position:relative;z-index:2;margin-bottom:36px}
-    .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:#d2691e;margin-bottom:16px;
-             padding:6px 12px;background:rgba(210,105,30,.15);border:1px solid rgba(210,105,30,.3);border-radius:100px}
-    .hero h1{font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.08;letter-spacing:-1.5px;margin-bottom:18px}
-    .hero h1 em{font-style:normal;color:#d2691e}
-    .hero p{font-size:15px;color:rgba(255,255,255,.7);line-height:1.6;max-width:420px}
-
-    .steps{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;margin-bottom:auto}
-    .step{display:flex;align-items:center;gap:14px;padding:13px 18px;background:rgba(255,255,255,.05);
-          border:1px solid rgba(255,255,255,.08);border-radius:14px;backdrop-filter:blur(8px)}
-    .step-num{width:30px;height:30px;border-radius:50%;background:rgba(210,105,30,.2);border:1px solid rgba(210,105,30,.4);
-              display:grid;place-items:center;font-size:13px;font-weight:800;color:#d2691e;flex-shrink:0}
-    .step-text strong{display:block;font-size:13px;font-weight:700}
-    .step-text span{font-size:12px;color:rgba(255,255,255,.55)}
-
-    .brand-footer{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
-                  padding-top:28px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.5)}
-    .trust-dots{display:flex;gap:6px}
-    .trust-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}
-    .trust-dot.on{background:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.6)}
-
-    .form-side{display:grid;place-items:center;padding:40px 48px;background:var(--cream)}
-    .form-card{width:100%;max-width:460px;animation:up .6s cubic-bezier(.22,1,.36,1) backwards}
-    @keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
-
-    .form-head{margin-bottom:22px}
-    .eyebrow-light{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent);margin-bottom:12px}
-    .form-head h2{font-size:30px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
-    .form-head p{font-size:14px;color:var(--text-dim);line-height:1.5}
-
-    .progress{height:4px;background:#e6ebe8;border-radius:2px;margin-bottom:20px;overflow:hidden}
-    .progress > div{height:100%;width:0;background:linear-gradient(90deg,#d2691e,#b85614);
-                    transition:width .3s ease;border-radius:2px}
-
-    .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;font-size:13.5px;line-height:1.5;margin-bottom:16px}
-    .alert-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
-    .alert-icon{width:20px;height:20px;border-radius:50%;background:#fecaca;color:#b91c1c;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0;margin-top:1px}
-
-    .field{margin-bottom:14px}
-    .field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
-    .field-label label{font-size:13px;font-weight:700}
-    .field-label .badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:100px;background:#f0fdf4;color:#166534}
-    .field-wrap{position:relative}
-    .input{width:100%;padding:13px 44px 13px 44px;font-size:14.5px;font-family:inherit;background:#fff;
-           border:1.5px solid var(--border);border-radius:12px;color:var(--text);transition:all .15s;outline:none}
-    .input::placeholder{color:#a4a49e}
-    .input:hover{border-color:#d0c9b8}
-    .input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(210,105,30,.12)}
-    .input.is-error{border-color:var(--error);box-shadow:0 0 0 4px rgba(201,75,75,.1)}
-    .input.is-valid{border-color:var(--success)}
-    .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8b8b85;pointer-events:none;display:grid}
-    .input-icon svg{width:18px;height:18px}
-    .field-icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;
-                border-radius:8px;border:none;background:transparent;display:grid;place-items:center;cursor:pointer;
-                color:#8b8b85;transition:all .15s;padding:0}
-    .field-icon:hover{background:#f3efe5;color:var(--text)}
-    .field-icon svg{width:18px;height:18px}
-    .field-help{font-size:12px;color:var(--text-dim);margin-top:5px;min-height:15px}
-    .field-help.ok{color:var(--success)}
-    .field-help.bad{color:var(--error)}
-
-    .pw-meter{height:5px;background:#e6ebe8;border-radius:3px;margin-top:6px;overflow:hidden}
-    .pw-meter > span{display:block;height:100%;width:0;background:#c94b4b;transition:width .2s,background .2s}
-    .pw-meter[data-score="1"] > span{width:33%;background:#c94b4b}
-    .pw-meter[data-score="2"] > span{width:66%;background:#d99b2b}
-    .pw-meter[data-score="3"] > span{width:100%;background:#2b8a57}
-
-    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-
-    .terms{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--text-dim);line-height:1.5;margin:6px 0 16px}
-    .terms input{position:absolute;opacity:0;pointer-events:none}
-    .terms .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);background:#fff;
-                display:grid;place-items:center;transition:all .15s;flex-shrink:0;cursor:pointer;margin-top:1px}
-    .terms input:checked + .box{background:var(--accent);border-color:var(--accent)}
-    .terms input:checked + .box::after{content:"";width:5px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translate(-1px,-1px)}
-    .terms a{color:var(--accent);text-decoration:none;font-weight:600}
-
-    .btn-primary{width:100%;padding:14px 20px;font-size:15px;font-weight:700;font-family:inherit;color:#fff;
-                 background:linear-gradient(135deg,#d2691e,#b85614);border:none;border-radius:12px;cursor:pointer;
-                 display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;
-                 box-shadow:0 4px 14px rgba(210,105,30,.3),inset 0 1px 0 rgba(255,255,255,.15)}
-    .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px rgba(210,105,30,.4),inset 0 1px 0 rgba(255,255,255,.15)}
-    .btn-primary:disabled{opacity:.85;cursor:wait}
-    .btn-primary .arrow{transition:transform .15s}
-    .btn-primary:hover .arrow{transform:translateX(3px)}
-    .spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite}
-    @keyframes spn{to{transform:rotate(360deg)}}
-    .btn-primary[data-loading="1"] .spinner{display:inline-block}
-
-    .switch-line{text-align:center;margin-top:20px;font-size:13.5px;color:var(--text-dim)}
-    .switch-line a{color:var(--accent);text-decoration:none;font-weight:700}
-    .switch-line a:hover{text-decoration:underline;text-underline-offset:3px}
-
-    .form-footer{text-align:center;margin-top:20px;font-size:11px;color:#a4a49e}
-
-    @media (max-width:900px){
-      .shell{grid-template-columns:1fr}
-      .brand-side{padding:32px 24px}
-      .hero h1{font-size:28px}
-      .hero{margin-bottom:20px}
-      .steps{display:none}
-      .logo{margin-bottom:20px}
-      .form-side{padding:28px 20px}
-      .row-2{grid-template-columns:1fr}
-    }
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+    :root{--orange:#ff9d00;--gold:#ffd166;--red:#ff5a1f;--ink:#080a0e;--muted:#a8adb8;--line:rgba(255,255,255,.12)}
+    *{box-sizing:border-box}html{min-height:100%;background:#08090d}body{margin:0;min-height:100vh;font-family:"DM Sans",Arial,sans-serif;color:#f8f8fa;background:radial-gradient(ellipse at 15% 20%,#38200d 0,transparent 36%),radial-gradient(ellipse at 85% 80%,#351509 0,transparent 35%),#08090d;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}.ambient{position:fixed;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none;animation:ambientFloat 9s ease-in-out infinite alternate}.ambient-one{width:260px;height:260px;background:#ff7a00;top:8%;left:8%}.ambient-two{width:340px;height:340px;background:#f43f18;right:2%;bottom:0;animation-delay:-4s}
+    .auth-shell{position:relative;z-index:1;max-width:1440px;min-height:100vh;margin:auto;padding:30px;display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:stretch}.food-panel,.form-panel{position:relative;overflow:hidden;border:1px solid rgba(255,180,50,.2);border-radius:28px}.food-panel{padding:34px 42px 22px;background:linear-gradient(150deg,rgba(19,20,24,.97),rgba(10,10,12,.78));display:flex;flex-direction:column;min-height:calc(100vh - 60px)}.food-panel:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,rgba(255,154,0,.05),transparent 70%);pointer-events:none}.brand{display:inline-flex;align-items:center;gap:12px;position:relative;z-index:2;font-size:28px;font-weight:800;letter-spacing:-1.2px}.brand-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffb31a;border-radius:15px;color:var(--orange);font-size:20px;box-shadow:0 0 22px #ff9d0024}.brand-accent{color:var(--orange)}.brand small{display:block;font-size:9px;font-weight:600;letter-spacing:1.7px;color:#a9abb1;margin-top:2px}.hero-copy{position:relative;z-index:2;margin-top:54px;max-width:480px}.eyebrow,.form-kicker{font-size:10px;letter-spacing:2.1px;font-weight:800;color:var(--gold)}.eyebrow i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#62e6a1;margin-right:8px;box-shadow:0 0 12px #62e6a1}.hero-copy h1{font-size:clamp(42px,4.4vw,68px);line-height:1.02;letter-spacing:-3px;margin:19px 0 16px;font-weight:800}.hero-copy h1 em{font-style:normal;background:linear-gradient(90deg,#ffd56c,#ff8b00,#ff572e);background-clip:text;-webkit-background-clip:text;color:transparent}.hero-copy p{max-width:390px;color:#b9bbc2;font-size:14px;line-height:1.8}
+    .food-stage{position:relative;flex:1;min-height:300px;margin-top:6px;isolation:isolate}.food-orbit{position:absolute;border:1px solid rgba(255,173,33,.16);border-radius:50%;left:50%;top:51%;transform:translate(-50%,-50%);aspect-ratio:1}.orbit-a{width:min(82%,440px);animation:orbit 24s linear infinite}.orbit-b{width:min(60%,320px);border-style:dashed;animation:orbit 35s linear infinite reverse}.food-img{position:absolute;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.13);box-shadow:0 22px 55px #000b,0 0 30px #ff8b0026;animation:foodFloat 5s ease-in-out infinite}.pizza{width:clamp(130px,18vw,225px);height:clamp(130px,18vw,225px);left:7%;top:12%;z-index:2}.burger{width:clamp(105px,13vw,165px);height:clamp(105px,13vw,165px);right:5%;top:5%;animation-delay:-1.7s;z-index:3}.biryani{width:clamp(150px,20vw,245px);height:clamp(150px,20vw,245px);left:34%;bottom:2%;animation-delay:-3s;z-index:4}.food-tag{position:absolute;z-index:5;padding:10px 13px;border-radius:12px;background:rgba(15,16,19,.88);border:1px solid rgba(255,176,35,.4);font-size:11px;font-weight:700;box-shadow:0 10px 25px #0006;backdrop-filter:blur(10px)}.tag-pizza{left:1%;bottom:17%}.tag-biryani{right:0;bottom:9%}
+    .form-panel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:36px 24px;background:linear-gradient(145deg,rgba(19,20,25,.96),rgba(10,11,15,.94));min-height:calc(100vh - 60px)}.form-card{width:min(100%,440px);padding:37px 35px;border:1px solid rgba(255,178,40,.3);border-radius:24px;background:linear-gradient(145deg,rgba(27,28,33,.92),rgba(11,12,16,.96));box-shadow:0 25px 80px #0007,0 0 45px #ff9d000b;animation:cardIn .7s ease both}.form-kicker{color:var(--orange)}.form-card h2{font-size:32px;letter-spacing:-1.3px;margin:12px 0 7px}.form-card h2 span{color:var(--orange)}.form-subtitle{margin:0 0 27px;color:#a6a8b1;font-size:13px}.auth-form{display:flex;flex-direction:column;gap:9px}.auth-form label{font-size:11px;font-weight:700;color:#d7d8dd;margin-top:5px}.input-wrap{display:flex;align-items:center;gap:11px;height:48px;padding:0 14px;border:1px solid #343943;border-radius:12px;background:rgba(5,8,13,.62);transition:border-color .25s,box-shadow .25s,transform .25s}.input-wrap:focus-within{border-color:#ffad22;box-shadow:0 0 0 3px #ffad0017;transform:translateY(-1px)}.input-wrap>span{color:#ffb52e;font-size:16px}.input-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:12px}.input-wrap input::placeholder{color:#777e8b}.toggle-password{border:0;background:transparent;color:#aeb3bd;cursor:pointer;font-size:17px}.remember{display:flex;align-items:center;gap:9px;margin:7px 0 10px!important;color:#b6bac3!important;font-weight:500!important}.remember input{accent-color:#ff9d00;width:14px;height:14px}.submit-btn{height:49px;display:flex;align-items:center;justify-content:center;gap:14px;border:0;border-radius:12px;background:linear-gradient(100deg,#ffc12e,#ff8b00 55%,#ff572e);color:#17100a;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 10px 25px #ff780025;transition:transform .2s,filter .2s,box-shadow .2s}.submit-btn span{font-size:19px;transition:transform .2s}.submit-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 30px #ff780044}.divider{display:flex;align-items:center;gap:12px;color:#6f747f;font-size:8px;letter-spacing:1.5px;margin:23px 0}.divider span{height:1px;flex:1;background:var(--line)}.switch-copy{text-align:center;color:#a9adb6;font-size:12px}.switch-copy a{color:var(--gold);font-weight:700;margin-left:4px}.form-footer{color:#777b84;font-size:10px;margin-top:25px;text-align:center}
+    @keyframes foodFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-13px) rotate(3deg)}}@keyframes orbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ambientFloat{to{transform:translate(35px,-25px) scale(1.15)}}@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:1000px){.auth-shell{padding:16px;gap:14px}.food-panel{padding:28px 25px}.form-panel{padding:25px 18px}.form-card{padding:30px 24px}.hero-copy{margin-top:40px}.food-stage{min-height:270px}}
+    @media(max-width:740px){.auth-shell{display:block;padding:12px;min-height:100vh}.food-panel{display:none}.form-panel{min-height:calc(100vh - 24px);padding:22px 14px;border-radius:22px}.form-card{padding:30px 23px;width:min(100%,460px)}.form-card h2{font-size:29px}.form-footer{margin-top:18px}}
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
 </head>
 <body>
-<main class="shell">
-  <section class="brand-side">
-    <a class="logo" href="/login">
-      <span class="logo-mark">SC</span>
-      <span class="logo-text">
-        <span class="logo-name">UH Billing System</span>
-        <span class="logo-tag">POS &amp; Billing</span>
-      </span>
-    </a>
-    <div class="hero">
-      <span class="eyebrow">GET STARTED</span>
-      <h1>A fresh<br>start for your <em>team.</em></h1>
-      <p>Set up your account in under a minute. The first user becomes the admin automatically.</p>
-    </div>
-    <div class="steps">
-      <div class="step"><span class="step-num">1</span>
-        <span class="step-text"><strong>Enter your details</strong><span>Username, email, and password</span></span></div>
-      <div class="step"><span class="step-num">2</span>
-        <span class="step-text"><strong>Sign in</strong><span>Use the credentials you just created</span></span></div>
-      <div class="step"><span class="step-num">3</span>
-        <span class="step-text"><strong>Set up your restaurant</strong><span>Menu, tables, tax settings</span></span></div>
-    </div>
-    <div class="brand-footer">
-      <span>&copy; UH Billing System</span>
-      <div class="trust-dots"><span class="trust-dot on"></span><span class="trust-dot on"></span><span class="trust-dot on"></span></div>
-      <span>v1.0 &middot; Secure</span>
-    </div>
-  </section>
-
-  <section class="form-side">
-    <div class="form-card">
-      <div class="form-head">
-        <span class="eyebrow-light">CREATE ACCOUNT</span>
-        <h2>Join UH Billing System</h2>
-        <p>Fill in the fields below to create your workspace.</p>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="auth-shell register-shell">
+    <section class="food-panel">
+      <a class="brand" href="/login"><span class="brand-icon"><i class="fa-solid fa-utensils"></i></span><span>Foodie<span class="brand-accent">POS</span><small>SMART BILLING · FASTER SERVICE</small></span></a>
+      <div class="hero-copy"><span class="eyebrow"><i></i> YOUR NEXT CHAPTER STARTS HERE</span>
+        <h1>Serve better.<br><em>Grow faster.</em></h1>
+        <p>Spend less time managing bills and more time creating memorable meals.</p>
       </div>
-
-      <div class="progress"><div id="progress-bar"></div></div>
-
-      {% if error %}
-      <div class="alert alert-error" role="alert">
-        <span class="alert-icon">!</span>
-        <span>{{ error }}</span>
+      <div class="food-stage">
+        <div class="food-orbit orbit-a"></div><div class="food-orbit orbit-b"></div>
+        <img class="food-img pizza" src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=85" alt="Pizza">
+        <img class="food-img burger" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=85" alt="Burger">
+        <img class="food-img biryani" src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=700&q=85" alt="Biryani">
+        <span class="food-tag tag-pizza">🍕 Made with passion</span><span class="food-tag tag-biryani">🍔 Served with a smile</span>
       </div>
-      {% endif %}
-
-      <form id="register-form" method="post" action="/register" autocomplete="off" novalidate>
-        <div class="field">
-          <div class="field-label">
-            <label for="username">Username <span style="color:#c94b4b">*</span></label>
-            <span class="badge" id="username-badge" style="display:none">Looks good</span>
-          </div>
-          <div class="field-wrap">
-            <span class="input-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </span>
-            <input id="username" name="username" type="text" required minlength="3" maxlength="50"
-                   class="input" placeholder="e.g. john_doe" autocomplete="off">
-          </div>
-          <div class="field-help" id="username-help"></div>
-        </div>
-
-        <div class="field">
-          <div class="field-label"><label for="full_name">Full name</label></div>
-          <div class="field-wrap">
-            <span class="input-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22h20"/><path d="M4 22V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M9 6h1M14 6h1M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1"/></svg>
-            </span>
-            <input id="full_name" name="full_name" type="text" maxlength="120"
-                   class="input" placeholder="Your full name" autocomplete="off">
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-label"><label for="email">Email address <span style="color:#c94b4b">*</span></label></div>
-          <div class="field-wrap">
-            <span class="input-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            </span>
-            <input id="email" name="email" type="email" required
-                   class="input" placeholder="you@example.com" autocomplete="off" spellcheck="false">
-          </div>
-          <div class="field-help" id="email-help"></div>
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <div class="field-label"><label for="password">Password <span style="color:#c94b4b">*</span></label></div>
-            <div class="field-wrap">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </span>
-              <input id="password" name="password" type="password" required minlength="6" maxlength="128"
-                     class="input" placeholder="Min 6 characters" autocomplete="off">
-              <button type="button" class="field-icon" data-target="password" aria-label="Show password" tabindex="-1">
-                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-              </button>
-            </div>
-            <div class="pw-meter" id="pw-meter" aria-hidden="true"><span></span></div>
-            <div class="field-help" id="pw-hint">8+ chars, mix letters/numbers/symbols</div>
-          </div>
-          <div class="field">
-            <div class="field-label"><label for="confirm_password">Confirm <span style="color:#c94b4b">*</span></label></div>
-            <div class="field-wrap">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <input id="confirm_password" name="confirm_password" type="password" required minlength="6" maxlength="128"
-                     class="input" placeholder="Repeat password" autocomplete="off">
-              <button type="button" class="field-icon" data-target="confirm_password" aria-label="Show password" tabindex="-1">
-                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-              </button>
-            </div>
-            <div class="field-help" id="match-help"></div>
-          </div>
-        </div>
-
-        <label class="terms" for="terms">
-          <input id="terms" name="terms" type="checkbox" required>
-          <span class="box"></span>
-          <span>I agree to the <a href="#" onclick="return false">Terms of Service</a> and <a href="#" onclick="return false">Privacy Policy</a>.</span>
-        </label>
-
-        <button class="btn-primary" type="submit" id="submit-btn">
-          <span class="spinner" aria-hidden="true"></span>
-          <span class="btn-text">Create account</span>
-          <span class="arrow">&rarr;</span>
-        </button>
-      </form>
-
-      <p class="switch-line">Already have an account? <a href="/login">Sign in</a></p>
-      <p class="form-footer">Your data is encrypted and never shared</p>
-    </div>
-  </section>
-</main>
-
-<script>
-(function(){
-  var form=document.getElementById('register-form'),
-      username=document.getElementById('username'),
-      email=document.getElementById('email'),
-      pw=document.getElementById('password'),
-      cpw=document.getElementById('confirm_password'),
-      terms=document.getElementById('terms'),
-      submit=document.getElementById('submit-btn'),
-      meter=document.getElementById('pw-meter'),
-      pwHint=document.getElementById('pw-hint'),
-      matchHelp=document.getElementById('match-help'),
-      emailHelp=document.getElementById('email-help'),
-      usernameHelp=document.getElementById('username-help'),
-      usernameBadge=document.getElementById('username-badge'),
-      progress=document.getElementById('progress-bar');
-
-  function togglePw(btn){
-    var el=document.getElementById(btn.dataset.target);
-    var showing=el.type==='text';
-    el.type=showing?'password':'text';
-    btn.querySelector('.eye-open').style.display=showing?'':'none';
-    btn.querySelector('.eye-closed').style.display=showing?'none':'';
-    btn.setAttribute('aria-label',showing?'Show password':'Hide password');
-    el.focus();
-  }
-  document.querySelectorAll('.field-icon').forEach(function(b){
-    b.addEventListener('click',function(){togglePw(b);});
-  });
-
-  function score(p){
-    var s=0;
-    if(p.length>=6)s++;
-    if(p.length>=10)s++;
-    if(/[A-Z]/.test(p)&&/[a-z]/.test(p))s++;
-    if(/[0-9]/.test(p))s++;
-    if(/[^A-Za-z0-9]/.test(p))s++;
-    return Math.min(3,Math.floor(s*3/5));
-  }
-
-  function updateStrength(){
-    if(!pw.value){meter.dataset.score='';pwHint.textContent='8+ chars, mix letters/numbers/symbols';pwHint.className='field-help';return;}
-    var s=score(pw.value);
-    meter.dataset.score=String(s);
-    pwHint.textContent=s<=1?'Weak password':(s===2?'Medium password':'Strong password');
-    pwHint.className='field-help '+(s===3?'ok':'');
-  }
-
-  function updateMatch(){
-    if(!cpw.value){matchHelp.textContent='';matchHelp.className='field-help';return;}
-    var ok=cpw.value===pw.value;
-    matchHelp.textContent=ok?'Passwords match':'Passwords do not match';
-    matchHelp.className='field-help '+(ok?'ok':'bad');
-    cpw.classList.toggle('is-valid',ok);
-    cpw.classList.toggle('is-error',!ok);
-  }
-
-  var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  function updateEmail(){
-    if(!email.value){emailHelp.textContent='';emailHelp.className='field-help';email.classList.remove('is-valid','is-error');return;}
-    var ok=EMAIL_RE.test(email.value);
-    emailHelp.textContent=ok?'':('That doesn\'t look like a valid email');
-    emailHelp.className='field-help '+(ok?'':'bad');
-    email.classList.toggle('is-valid',ok);
-    email.classList.toggle('is-error',!ok);
-  }
-
-  function updateUsername(){
-    if(!username.value){usernameHelp.textContent='';usernameHelp.className='field-help';usernameBadge.style.display='none';username.classList.remove('is-valid','is-error');return;}
-    var ok=username.value.trim().length>=3;
-    usernameHelp.textContent=ok?'':('At least 3 characters');
-    usernameHelp.className='field-help '+(ok?'':'bad');
-    usernameBadge.style.display=ok?'inline':'none';
-    username.classList.toggle('is-valid',ok);
-    username.classList.toggle('is-error',!ok);
-  }
-
-  function updateProgress(){
-    var filled=0;
-    if(username.value.trim().length>=3)filled++;
-    if(email.value&&EMAIL_RE.test(email.value))filled++;
-    if(pw.value.length>=6)filled++;
-    if(cpw.value&&cpw.value===pw.value)filled++;
-    if(terms.checked)filled++;
-    progress.style.width=(filled/5*100)+'%';
-  }
-
-  pw.addEventListener('input',function(){updateStrength();updateMatch();updateProgress();});
-  cpw.addEventListener('input',function(){updateMatch();updateProgress();});
-  email.addEventListener('input',function(){updateEmail();updateProgress();});
-  username.addEventListener('input',function(){updateUsername();updateProgress();});
-  terms.addEventListener('change',updateProgress);
-
-  form.addEventListener('submit',function(e){
-    var errs=[];
-    if(username.value.trim().length<3){e.preventDefault();username.classList.add('is-error');usernameHelp.textContent='Username must be at least 3 characters';usernameHelp.className='field-help bad';errs.push('username');}
-    if(!EMAIL_RE.test(email.value)){e.preventDefault();email.classList.add('is-error');emailHelp.textContent='Please enter a valid email';emailHelp.className='field-help bad';errs.push('email');}
-    if(pw.value.length<6){e.preventDefault();pw.classList.add('is-error');pwHint.textContent='Password must be at least 6 characters';pwHint.className='field-help bad';errs.push('password');}
-    if(pw.value!==cpw.value){e.preventDefault();cpw.classList.add('is-error');matchHelp.textContent='Passwords do not match';matchHelp.className='field-help bad';errs.push('confirm');}
-    if(!terms.checked){e.preventDefault();alert('Please accept the Terms of Service to continue.');errs.push('terms');}
-    if(errs.length){
-      var first=document.getElementById(errs[0]==='confirm'?'confirm_password':errs[0]);
-      if(first)first.focus();
-      return;
-    }
-    submit.dataset.loading='1';
-    submit.disabled=true;
-  });
-})();
-</script>
-</body>
-</html>
+    </section>
+    <section class="form-panel">
+      <div class="form-card register-card">
+        <div class="form-kicker">JOIN FOODIEPOS</div><h2>Build your account<span>.</span></h2>
+        <p class="form-subtitle">Start managing your restaurant smarter.</p>
+        {% if error %}<div style="color:red; margin-bottom:15px; font-size:14px;">{{ error }}</div>{% endif %}
+        
+        <form method="POST" action="/register" class="auth-form">
+          <label>Your name</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-user"></i></span><input name="full_name" type="text" placeholder="Enter your full name" value="{{ form.full_name if form else '' }}" required></div>
+          <label>Restaurant name</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-store"></i></span><input name="restaurant_name" type="text" placeholder="Your restaurant or outlet name" value="{{ form.restaurant_name if form else '' }}" required></div>
+          <label>Business address</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-location-dot"></i></span><input name="restaurant_address" type="text" placeholder="Street, City (optional)" value="{{ form.restaurant_address if form else '' }}"></div>
+          <label>Username</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-at"></i></span><input name="username" type="text" placeholder="Choose a username" value="{{ form.username if form else '' }}" required></div>
+          <label>Email address</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="email" placeholder="you@restaurant.com" value="{{ form.email if form else '' }}" required></div>
+          <label>Phone number</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-phone"></i></span><input name="phone" type="tel" placeholder="Your contact number" required></div>
+          <label>Create password</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="password" type="password" placeholder="At least 6 characters" required></div>
+          <label>Confirm password</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="confirm_password" type="password" placeholder="Repeat your password" required></div>
+          <button class="submit-btn" type="submit">Create restaurant account <i class="fa-solid fa-arrow-right"></i></button>
+        </form>
+        <p class="switch-copy">Already have an account? <a href="/login">Sign in <i class="fa-solid fa-arrow-right"></i></a></p>
+      </div>
+      <footer class="form-footer">© 2026 FoodiePOS <span>•</span> Built for better service</footer>
+    </section>
+  </main>
+</body></html>

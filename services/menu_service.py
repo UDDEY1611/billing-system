@@ -1,43 +1,12 @@
 from sqlalchemy.orm import Session
+from models.category import Category
 from models.menu_item import MenuItem
+from models.order_item import OrderItem
+from models.inventory import InventoryItem
 
 
-def image_for_item(item: MenuItem) -> str:
-    """Return an image path for a menu item.
-    Priority: uploaded -> keyword match -> generic SVG placeholder."""
-    if getattr(item, "image_url", None):
-        return item.image_url
-
-    cat = (item.category.name.lower() if item.category else "")
-    name = (item.name or "").lower()
-    tag = f"{cat} {name}"
-
-    def has(*words):
-        return any(w in tag for w in words)
-
-    if has("pizza"):
-        return "/static/images/food/pizza.jpg"
-    if has("burger"):
-        return "/static/images/food/burger.jpg"
-    if has("sandwich"):
-        return "/static/images/food/sandwich.jpg"
-    if has("wrap", "shawarma", "roll"):
-        return "/static/images/food/sandwich.jpg"
-    if has("fried chicken", "crispy", "wings", "lollipop", "boneless", "chicken popcorn", "fried"):
-        return "/static/images/food/chicken.jpg"
-    if has("fries", "snack", "popcorn", "nugget"):
-        return "/static/images/food/fries.jpg"
-    if has("mocktail", "mojito", "lemonito", "drink", "water", "shake", "juice", "cola"):
-        return "/static/images/food/shake.jpg"
-    if has("bowl", "add-on", "cheese", "topping", "packing"):
-        return "/static/images/food/dessert.jpg"
-
-    # generic — no wrong image
-    return "/static/images/placeholder.svg"
-
-
-def list_items(db: Session, category_id=None, available_only=False):
-    q = db.query(MenuItem)
+def list_items(db: Session, category_id=None, available_only=False, tenant_id: str = "default"):
+    q = db.query(MenuItem).filter(MenuItem.tenant_id == tenant_id)
     if category_id:
         q = q.filter(MenuItem.category_id == category_id)
     if available_only:
@@ -45,31 +14,44 @@ def list_items(db: Session, category_id=None, available_only=False):
     return q.order_by(MenuItem.name).all()
 
 
-def get_item(db: Session, item_id: int):
-    return db.query(MenuItem).filter(MenuItem.id == item_id).first()
+def get_item(db: Session, item_id: int, tenant_id: str = "default"):
+    return db.query(MenuItem).filter(MenuItem.id == item_id, MenuItem.tenant_id == tenant_id).first()
 
 
-def create_item(db: Session, data: dict):
-    item = MenuItem(**data)
+def _verify_category_ownership(db: Session, category_id, tenant_id: str) -> None:
+    if category_id is None:
+        return
+    cat = db.query(Category.id).filter(Category.id == category_id, Category.tenant_id == tenant_id).first()
+    if not cat:
+        raise ValueError("Category not found for this restaurant")
+
+
+def create_item(db: Session, data: dict, tenant_id: str = "default"):
+    clean_data = {k: v for k, v in data.items() if k != "tenant_id"}
+    _verify_category_ownership(db, clean_data.get("category_id"), tenant_id)
+    item = MenuItem(tenant_id=tenant_id, **clean_data)
     db.add(item)
     db.commit()
     db.refresh(item)
     return item
 
 
-def update_item(db: Session, item_id: int, data: dict):
-    item = get_item(db, item_id)
+def update_item(db: Session, item_id: int, data: dict, tenant_id: str = "default"):
+    item = get_item(db, item_id, tenant_id=tenant_id)
     if not item:
         return None
+    if "category_id" in data:
+        _verify_category_ownership(db, data.get("category_id"), tenant_id)
     for k, v in data.items():
-        setattr(item, k, v)
+        if k != "tenant_id":
+            setattr(item, k, v)
     db.commit()
     db.refresh(item)
     return item
 
 
-def toggle_availability(db: Session, item_id: int):
-    item = get_item(db, item_id)
+def toggle_availability(db: Session, item_id: int, tenant_id: str = "default"):
+    item = get_item(db, item_id, tenant_id=tenant_id)
     if not item:
         return None
     item.is_available = not item.is_available
@@ -78,16 +60,37 @@ def toggle_availability(db: Session, item_id: int):
     return item
 
 
-def delete_item(db: Session, item_id: int):
-    item = get_item(db, item_id)
+def delete_item(db: Session, item_id: int, tenant_id: str = "default"):
+    """
+    Safely delete or archive a menu item within the tenant.
+    - If ordered previously, archives item (is_available=False) to preserve historical sales.
+    - If never ordered, unlinks inventory and removes from database.
+    Returns (item, archived: bool).
+    """
+    item = get_item(db, item_id, tenant_id=tenant_id)
     if not item:
         return None, False
-    if item.order_items:
+
+    has_orders = (
+        db.query(OrderItem)
+        .filter(OrderItem.menu_item_id == item_id, OrderItem.tenant_id == tenant_id)
+        .first()
+        is not None
+    )
+    if has_orders:
         item.is_available = False
         db.commit()
+        db.refresh(item)
         return item, True
-    for inventory_item in item.inventory_links:
-        inventory_item.menu_item_id = None
+
+    linked_inv = (
+        db.query(InventoryItem)
+        .filter(InventoryItem.menu_item_id == item_id, InventoryItem.tenant_id == tenant_id)
+        .all()
+    )
+    for inv in linked_inv:
+        inv.menu_item_id = None
+
     db.delete(item)
     db.commit()
     return item, False

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dining Tables — UH Billing System</title>
+  <title>Dining Tables — Snack City POS</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <style>
     .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -27,9 +27,6 @@
     .status-select{width:100%;padding:6px 8px;border:1px solid var(--border-subtle);border-radius:6px;
                    background:var(--bg-surface);color:var(--text);font-family:inherit;font-size:12px;cursor:pointer}
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -77,8 +74,8 @@
           </div>
 
           <div class="table-actions">
-            <button type="button" onclick="window.editTable({{ t.id }})">&#9998; Edit</button>
-            <button type="button" class="btn-danger-text" onclick="window.deleteTable({{ t.id }})">&#128465; Delete</button>
+            <button type="button" onclick='editTable({{ t.id }}, {{ t.table_number | tojson }}, {{ t.capacity }}, {{ (t.location or "") | tojson }})'>✎ Edit</button>
+            <button type="button" class="btn-danger-text" onclick="deleteTable({{ t.id }}, {{ t.table_number | tojson }})">🗑 Delete</button>
           </div>
         </div>
         {% endfor %}
@@ -130,8 +127,8 @@
 
 <div id="toast-container"></div>
 
-<script src="/static/js/app.js?v=42"></script>
-<script src="/static/js/tables.js?v=4"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/tables.js?v=3"></script>
 <script>
   (function(){
     var clock=document.getElementById('clock-display');

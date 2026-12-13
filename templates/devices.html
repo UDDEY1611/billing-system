@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Devices & Printers — UH Billing System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
+  <link rel="stylesheet" href="/static/css/theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  <style>
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .device-card {
+      background: var(--bg-surface, #1e293b);
+      border: 1px solid var(--border-subtle, #334155);
+      border-radius: var(--radius-lg, 12px);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+    .device-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-online { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-offline { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-info { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .terminal-preview {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #38bdf8;
+      white-space: pre-wrap;
+      max-height: 280px;
+      overflow-y: auto;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .troubleshoot-step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: var(--text-color, #e2e8f0);
+    }
+    .troubleshoot-step .step-num {
+      width: 24px;
+      height: 24px;
+      background: #f59e0b;
+      color: #0f172a;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h1 style="font-size: 24px; font-weight: 800; color: #fff; margin: 0;">🖨️ Devices & Peripheral Printers</h1>
+        <p style="font-size: 13.5px; color: var(--text-muted, #94a3b8); margin-top: 4px;">
+          Configure ESC/POS thermal printers (80mm/58mm), Bluetooth peripherals, cash drawers, and barcode scanners.
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn btn-secondary" onclick="scanBluetoothPeripherals()">
+          🔍 Scan Bluetooth
+        </button>
+        <button type="button" class="btn btn-primary" onclick="openTestPrintModal()">
+          🧪 Test Print
+        </button>
+      </div>
+    </div>
+
+    <!-- Hardware Capability Status Banner -->
+    <div class="content-card" style="margin-bottom: 24px; padding: 16px 20px;">
+      <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 12px;">
+        ⚡ Browser & POS Hardware Capability Detection
+      </h3>
+      <div style="display: flex; gap: 16px; flex-wrap: wrap;" id="capabilities-container">
+        <div class="device-badge badge-info" id="cap-print">🖨️ Window Print: Checking...</div>
+        <div class="device-badge badge-info" id="cap-ble">📶 Web Bluetooth: Checking...</div>
+        <div class="device-badge badge-info" id="cap-usb">🔌 Web USB: Checking...</div>
+        <div class="device-badge badge-info" id="cap-serial">📟 Web Serial: Checking...</div>
+      </div>
+    </div>
+
+    <div class="device-grid">
+      <!-- Printer & Paper Configuration -->
+      <div class="device-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">⚙️ Printing Preferences</h3>
+          <span class="device-badge badge-online">Saved</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted, #94a3b8); margin: 0;">
+          Select receipt dimensions and automated actions for billing terminal.
+        </p>
+
+        <form id="device-config-form" onsubmit="saveDeviceConfig(event)">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label">Receipt Paper Width *</label>
+            <select name="paper_width" id="cfg-paper-width" class="form-control" style="background: #0f172a; color: #fff;">
+              <option value="80mm" {% if config.paper_width == '80mm' %}selected{% endif %}>80mm (Standard POS / 42 cols)</option>
+              <option value="58mm" {% if config.paper_width == '58mm' %}selected{% endif %}>58mm (Compact Mobile / 32 cols)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label">Primary Output Adapter</label>
+            <select name="default_printer" id="cfg-default-printer" class="form-control" style="background: #0f172a; color: #fff;">
+              <option value="browser" {% if config.default_printer == 'browser' %}selected{% endif %}>Browser Print Dialog (Reliable HTML Slip)</option>
+              <option value="bluetooth" {% if config.default_printer == 'bluetooth' %}selected{% endif %}>Bluetooth Thermal Printer (Direct ESC/POS)</option>
+              <option value="local_server" {% if config.default_printer == 'local_server' %}selected{% endif %}>Local USB/COM Print Server (Port 9111)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #e2e8f0; font-size: 13.5px;">
+              <input type="checkbox" name="drawer_kick" id="cfg-drawer-kick" {% if config.drawer_kick %}checked{% endif %} style="width: 16px; height: 16px; accent-color: #f59e0b;">
+              <span>Auto-kick Cash Drawer on Bill Settle (ESC p)</span>
+            </label>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #e2e8f0; font-size: 13.5px;">
+              <input type="checkbox" name="auto_print" id="cfg-auto-print" {% if config.auto_print %}checked{% endif %} style="width: 16px; height: 16px; accent-color: #f59e0b;">
+              <span>Auto-open print receipt upon checkout</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            💾 Save Preferences
+          </button>
+        </form>
+      </div>
+
+      <!-- Live ESC/POS Receipt Preview & Test -->
+      <div class="device-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">🧾 Slip Preview & Diagnostics</h3>
+          <span class="device-badge badge-info" id="preview-width-badge">80mm</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted, #94a3b8); margin: 0;">
+          Real-time ESC/POS formatting generated directly by server.
+        </p>
+
+        <div class="terminal-preview" id="receipt-preview-box">Loading thermal slip preview...</div>
+
+        <div style="display: flex; gap: 10px; margin-top: auto;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fetchTestSlip('80mm')" style="flex: 1;">
+            Preview 80mm
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fetchTestSlip('58mm')" style="flex: 1;">
+            Preview 58mm
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" style="flex: 1;">
+            Print Slip
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bluetooth & Connected Peripheral List -->
+    <div class="content-card" style="margin-bottom: 24px;">
+      <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="card-title">📡 Paired & Discovered Devices</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="scanBluetoothPeripherals()">
+          🔄 Refresh Devices
+        </button>
+      </div>
+
+      <div id="device-list-container" style="padding: 16px 0;">
+        <p style="color: var(--text-muted, #94a3b8); font-size: 14px;">
+          Click "Scan Bluetooth" to discover nearby BLE thermal printers or detect paired Windows COM port devices.
+        </p>
+      </div>
+    </div>
+
+    <!-- Peripheral Setup & Pairing Guide -->
+    <div class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">📖 Printer Pairing & Troubleshooting Guide</span>
+      </div>
+      <div style="padding: 16px 0;">
+        <div class="troubleshoot-step">
+          <div class="step-num">1</div>
+          <div>
+            <strong>Pair with Windows or Mobile Bluetooth:</strong><br>
+            Turn on your thermal printer. Open Bluetooth Settings on your PC or tablet, search for the printer (e.g., <em>MPT-II, POS-58, Everycom</em>), and pair using PIN <code>0000</code> or <code>1234</code>.
+          </div>
+        </div>
+
+        <div class="troubleshoot-step">
+          <div class="step-num">2</div>
+          <div>
+            <strong>Select 80mm vs 58mm Paper:</strong><br>
+            Set your paper roll size in the Printing Preferences box above. 80mm offers 42 columns for wide item names, while 58mm compacts text into 32 columns.
+          </div>
+        </div>
+
+        <div class="troubleshoot-step">
+          <div class="step-num">3</div>
+          <div>
+            <strong>Barcode Scanners (USB/Bluetooth):</strong><br>
+            All standard keyboard-wedge barcode scanners are supported out of the box. Scan a barcode in the POS search bar to automatically focus and add the item to cart.
+          </div>
+        </div>
+
+        <div class="troubleshoot-step">
+          <div class="step-num">4</div>
+          <div>
+            <strong>Cash Drawer Connectivity:</strong><br>
+            Connect the RJ11/RJ12 drawer kick cable into the printer's drawer port. The billing system automatically sends the <code>ESC p</code> pulse to pop open the drawer when settling cash transactions.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // 1. Capability Detection
+  function detectCapabilities() {
+    var capPrint = document.getElementById('cap-print');
+    var capBle = document.getElementById('cap-ble');
+    var capUsb = document.getElementById('cap-usb');
+    var capSerial = document.getElementById('cap-serial');
+
+    if (window.print) {
+      capPrint.className = 'device-badge badge-online';
+      capPrint.textContent = '🖨️ Window Print: Supported';
+    } else {
+      capPrint.className = 'device-badge badge-offline';
+      capPrint.textContent = '🖨️ Window Print: Unsupported';
+    }
+
+    if (navigator.bluetooth) {
+      capBle.className = 'device-badge badge-online';
+      capBle.textContent = '📶 Web Bluetooth: Supported';
+    } else {
+      capBle.className = 'device-badge badge-info';
+      capBle.textContent = '📶 Web Bluetooth: Native / Desktop Pair';
+    }
+
+    if (navigator.usb) {
+      capUsb.className = 'device-badge badge-online';
+      capUsb.textContent = '🔌 Web USB: Supported';
+    } else {
+      capUsb.className = 'device-badge badge-info';
+      capUsb.textContent = '🔌 Web USB: Native driver';
+    }
+
+    if (navigator.serial) {
+      capSerial.className = 'device-badge badge-online';
+      capSerial.textContent = '📟 Web Serial: Supported';
+    } else {
+      capSerial.className = 'device-badge badge-info';
+      capSerial.textContent = '📟 Web Serial: OS Virtual COM';
+    }
+  }
+
+  // 2. Fetch Slip Preview
+  async function fetchTestSlip(width) {
+    try {
+      var res = await fetch('/devices/api/test-print', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paper_width: width || '80mm' }),
+      });
+      if (res.ok) {
+        var data = await res.json();
+        document.getElementById('receipt-preview-box').textContent = data.preview;
+        document.getElementById('preview-width-badge').textContent = data.paper_width;
+      }
+    } catch (e) {
+      console.error('Failed to load slip:', e);
+    }
+  }
+
+  // 3. Save Config
+  async function saveDeviceConfig(e) {
+    e.preventDefault();
+    var width = document.getElementById('cfg-paper-width').value;
+    var defPrinter = document.getElementById('cfg-default-printer').value;
+    var drawerKick = document.getElementById('cfg-drawer-kick').checked;
+    var autoPrint = document.getElementById('cfg-auto-print').checked;
+
+    try {
+      var res = await fetch('/devices/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paper_width: width,
+          default_printer: defPrinter,
+          drawer_kick: drawerKick,
+          auto_print: autoPrint,
+        }),
+      });
+      if (res.ok) {
+        alert('Device preferences saved successfully!');
+        fetchTestSlip(width);
+      }
+    } catch (err) {
+      alert('Failed to save settings: ' + err.message);
+    }
+  }
+
+  // 4. Scan Bluetooth Peripherals
+  async function scanBluetoothPeripherals() {
+    var container = document.getElementById('device-list-container');
+    container.innerHTML = '<p style="color: #60a5fa;">🔍 Scanning for Bluetooth and paired COM printers...</p>';
+
+    try {
+      var res = await fetch('/bluetooth/classic-scan');
+      if (res.ok) {
+        var data = await res.json();
+        var devices = data.devices || [];
+        if (!devices.length) {
+          container.innerHTML = '<p style="color: var(--text-muted);">No paired Bluetooth printers found. Please pair in Windows Bluetooth Settings first.</p>';
+          return;
+        }
+
+        var html = '<div style="display: flex; flex-direction: column; gap: 10px;">';
+        devices.forEach(function (d) {
+          var ports = (d.com_ports || []).join(', ') || 'Standard BT';
+          html += '<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0f172a; border-radius: 8px; border: 1px solid #334155;">' +
+                  '<div><strong>' + d.name + '</strong> <span style="font-size: 12px; color: var(--text-muted); margin-left: 8px;">Ports: ' + ports + '</span></div>' +
+                  '<span class="device-badge badge-online">Paired</span>' +
+                  '</div>';
+        });
+        html += '</div>';
+        container.innerHTML = html;
+      } else {
+        container.innerHTML = '<p style="color: #f87171;">Scan request failed.</p>';
+      }
+    } catch (err) {
+      container.innerHTML = '<p style="color: #f87171;">Error scanning peripherals: ' + err.message + '</p>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    detectCapabilities();
+    var currentWidth = document.getElementById('cfg-paper-width').value || '80mm';
+    fetchTestSlip(currentWidth);
+  });
+</script>
+</body>
+</html>

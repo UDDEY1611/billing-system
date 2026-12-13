@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 
 WIDTH_58MM = 32
 WIDTH_80MM = 42
@@ -31,21 +32,38 @@ def _left_right(left: str, right: str, width: int) -> str:
 def format_receipt(order, bill=None, restaurant=None, width: int = WIDTH_80MM) -> str:
     lines = []
     name = getattr(restaurant, "name", None) or "UH Billing System"
-    lines.append(_center(name.upper(), width))
+    lines.append(_center(str(name).upper(), width))
+    phone = getattr(restaurant, "phone", None)
+    if phone:
+        lines.append(_center(f"Tel: {phone}", width))
     lines.append(_line(width, "="))
+
     bill_number = getattr(bill, "bill_number", None) or f"ORDER-{getattr(order, 'id', '?')}"
     lines.append(_left_right(f"Bill: {bill_number}", "", width))
-    lines.append(_line(width))
-    for it in getattr(order, "items", None) or []:
-        item_name = getattr(it, "item_name", "Item")
-        qty = getattr(it, "quantity", 0)
-        sub = getattr(it, "subtotal", 0)
+    if getattr(bill, "payment_method", None):
+        lines.append(_left_right("Payment:", str(bill.payment_method).upper(), width))
+    lines.append(_line(width, "-"))
+
+    items = []
+    if order and hasattr(order, "items") and order.items is not None:
+        try:
+            items = list(order.items)
+        except Exception:
+            items = []
+    if not items and bill and hasattr(bill, "order") and bill.order and hasattr(bill.order, "items"):
+        try:
+            items = list(bill.order.items)
+        except Exception:
+            items = []
+
+    for it in items:
+        item_name = getattr(it, "item_name", None) or (it.get("item_name") if isinstance(it, dict) else "Item")
+        qty = getattr(it, "quantity", None) or (it.get("quantity") if isinstance(it, dict) else 1)
+        sub = getattr(it, "subtotal", None) or (it.get("subtotal") if isinstance(it, dict) else 0)
         lines.append(_left_right(f"{item_name} x{qty}", _rupee(sub), width))
+
     lines.append(_line(width, "="))
     total = getattr(bill, "total", None) or getattr(order, "total_amount", 0)
-    parcel = getattr(bill, "parcel_charge", 0) if bill else 0
-    if parcel and parcel > 0:
-        lines.append(_left_right("Parcel", _rupee(parcel), width))
     lines.append(_left_right("TOTAL", _rupee(total), width))
     lines.append(_line(width, "="))
     lines.append(_center("Thank you! Visit again.", width))

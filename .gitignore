@@ -88,3 +88,13 @@ desktop.ini
 startup.log
 
 _*.py
+
+# Additional local and sensitive files
+.venv312/
+backups/
+.backup_*/
+logs/
+*.db-shm
+*.db-wal
+device_config.json
+device_configs/

@@ -139,13 +139,19 @@
       if (roleEl && roleEl.textContent) role = roleEl.textContent.trim();
     } catch (e) {}
 
+    function esc(v) {
+      var d = document.createElement('div');
+      d.textContent = v == null ? '' : String(v);
+      return d.innerHTML;
+    }
+
     var foot = el('div', 'margin-top:18px;padding:16px 18px 0;border-top:1px solid rgba(255,255,255,.08);');
     foot.innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">'
-        + '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#d2691e,#b85614);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;flex-shrink:0;">' + username.charAt(0).toUpperCase() + '</div>'
+        + '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#d2691e,#b85614);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;flex-shrink:0;">' + esc(username.charAt(0).toUpperCase()) + '</div>'
         + '<div style="display:flex;flex-direction:column;">'
-          + '<div style="font-size:14px;font-weight:700;color:#ffffff;">' + username + '</div>'
-          + '<div style="font-size:11.5px;color:rgba(255,255,255,.55);text-transform:capitalize;">' + role + '</div>'
+          + '<div style="font-size:14px;font-weight:700;color:#ffffff;">' + esc(username) + '</div>'
+          + '<div style="font-size:11.5px;color:rgba(255,255,255,.55);text-transform:capitalize;">' + esc(role) + '</div>'
         + '</div>'
       + '</div>'
       + '<a href="/logout" style="display:flex;align-items:center;gap:8px;justify-content:center;padding:12px 14px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:#fca5a5;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;">\uD83D\uDEAA Log out</a>';

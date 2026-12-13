@@ -1,9 +1,15 @@
-﻿/**
+/**
  * UH Billing System — Dashboard controller
  * Loads: Revenue chart, Payment donut, Recent orders, Printer status.
  * Every loader is independent — one failure doesn't break the others.
  */
 console.log('[dashboard.js] loaded');
+
+function escHtml(v) {
+  var d = document.createElement('div');
+  d.textContent = v == null ? '' : String(v);
+  return d.innerHTML;
+}
 
 function rupees(n) {
   var v = Number(n) || 0;
@@ -97,7 +103,7 @@ async function loadPaymentChart() {
         legend.innerHTML = labels.map(function (l, i) {
           return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;">'
             + '<span style="width:10px;height:10px;border-radius:50%;background:' + bg[i] + ';"></span>'
-            + '<span>' + l + '</span>'
+            + '<span>' + escHtml(l) + '</span>'
             + '<span style="margin-left:auto;font-weight:700;color:#f3b06e;">' + rupees(values[i]) + '</span>'
             + '</div>';
         }).join('');
@@ -137,18 +143,18 @@ async function loadRecentOrders() {
       var c = sc(o.status);
       return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.12);">'
         + '<div style="min-width:0;flex:1;">'
-          + '<div style="font-weight:800;font-size:13.5px;color:#e6ecf4;">#' + o.id + ' &middot; ' + (o.customer_name || 'Walk-in') + '</div>'
-          + '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + (o.created_at || '') + '</div>'
+          + '<div style="font-weight:800;font-size:13.5px;color:#e6ecf4;">#' + parseInt(o.id, 10) + ' &middot; ' + escHtml(o.customer_name || 'Walk-in') + '</div>'
+          + '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + escHtml(o.created_at || '') + '</div>'
         + '</div>'
         + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">'
-          + '<span style="background:' + c.bg + ';color:' + c.fg + ';font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:100px;text-transform:uppercase;">' + (o.status || '') + '</span>'
+          + '<span style="background:' + c.bg + ';color:' + c.fg + ';font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:100px;text-transform:uppercase;">' + escHtml(o.status || '') + '</span>'
           + '<span style="font-weight:800;font-size:13.5px;color:#f3b06e;">' + rupees(o.total_amount) + '</span>'
         + '</div>'
       + '</div>';
     }).join('');
     console.log('[dashboard] recent orders rendered (' + orders.length + ')');
   } catch (e) {
-    box.innerHTML = '<div style="color:#fca5a5;padding:16px;font-size:12.5px;">Could not load: ' + e.message + '</div>';
+    box.innerHTML = '<div style="color:#fca5a5;padding:16px;font-size:12.5px;">Could not load: ' + escHtml(e.message) + '</div>';
   }
 }
 
@@ -172,9 +178,10 @@ async function loadPrinterStatus() {
     banner.textContent = 'Print server online · ' + (data.printers || []).length + ' printer(s) configured';
     if (grid && data.printers) {
       grid.innerHTML = data.printers.map(function (name) {
+        var safe = escHtml(name);
         return '<div style="padding:12px;border:1px solid rgba(148,163,184,.25);border-radius:10px;background:rgba(255,255,255,.03);">'
-          + '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">' + name + '</div>'
-          + '<button type="button" data-test="' + name + '" style="padding:6px 12px;background:#d2691e;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">Test print</button>'
+          + '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">' + safe + '</div>'
+          + '<button type="button" data-test="' + safe + '" style="padding:6px 12px;background:#d2691e;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">Test print</button>'
         + '</div>';
       }).join('');
       grid.querySelectorAll('[data-test]').forEach(function (b) {

@@ -1,40 +1,67 @@
+import logging
+import uuid
 from pathlib import Path
-from fastapi import APIRouter, Depends, Request, HTTPException, UploadFile, File
-from fastapi.responses import HTMLResponse, JSONResponse
+from typing import Optional
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from config.database import get_db
-from dependencies.auth import require_login, require_role
-from services import menu_service, category_service
-from schemas.menu import MenuItemCreate
+from sqlalchemy.orm import Session
 
+from config.database import get_db
+from dependencies.auth import get_tenant_id, require_login, require_role
+from models.user import User
+from schemas.menu import MenuItemCreate
+from services import category_service, menu_service
+from utils.audit import log_audit
+from utils.uploads import validate_image_upload
+
+logger = logging.getLogger("snack_city.menu")
 router = APIRouter(prefix="/menu", tags=["menu"])
 templates = Jinja2Templates(directory="templates")
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+@router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
-def menu_page(request: Request, db: Session = Depends(get_db),
-              user: dict = Depends(require_login)):
-    items = menu_service.list_items(db)
-    cats = category_service.list_categories(db)
+def menu_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_login),
+):
+    tid = get_tenant_id(user)
+    items = menu_service.list_items(db, tenant_id=tid)
+    cats = category_service.list_categories(db, tenant_id=tid)
+    user_role = (getattr(user, "role", "") or "staff").lower()
+    can_manage = getattr(user, "is_admin", False) or user_role in ("admin", "owner", "manager")
+    item_images_dict = {item.id: item.image_url for item in items if getattr(item, "image_url", None)}
+
     return templates.TemplateResponse(
         request=request,
         name="menu.html",
         context={
+            "menu_items": items,
             "items": items,
             "categories": cats,
+            "cats": cats,
+            "menu_categories": cats,
             "user": user,
-            "can_manage_menu": True,
-            "item_images": {item.id: menu_service.image_for_item(item) for item in items},
+            "can_manage_menu": can_manage,
+            "item_images": item_images_dict,
         },
     )
 
 
 @router.get("/api")
-def api_list(category_id: int | None = None, available_only: bool = False,
-             db: Session = Depends(get_db)):
-    items = menu_service.list_items(db, category_id=category_id, available_only=available_only)
+def api_list(
+    category_id: Optional[int] = None,
+    available_only: bool = False,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_login),
+):
+    tid = get_tenant_id(user)
+    items = menu_service.list_items(db, category_id=category_id, available_only=available_only, tenant_id=tid)
+    is_mgr = getattr(user, "is_admin", False) or (getattr(user, "role", "") or "").lower() in ("admin", "owner", "manager")
     return [
         {
             "id": i.id,
@@ -42,102 +69,169 @@ def api_list(category_id: int | None = None, available_only: bool = False,
             "description": i.description,
             "sku": i.sku,
             "price": i.price,
-            "cost_price": i.cost_price,
+            "cost_price": getattr(i, "cost_price", 0.0) if is_mgr else None,
             "category_id": i.category_id,
             "category_name": i.category.name if i.category else None,
             "is_available": i.is_available,
-            "is_veg": i.is_veg,
-            "preparation_time": i.preparation_time,
+            "is_veg": getattr(i, "is_veg", False),
+            "image_url": getattr(i, "image_url", None),
+            "preparation_time": getattr(i, "preparation_time", 15),
         }
         for i in items
     ]
 
 
+@router.post("/api/upload-image")
+async def upload_menu_image(
+    request: Request,
+    file: UploadFile = File(...),
+    user: User = Depends(require_role("admin", "manager", "owner")),
+    db: Session = Depends(get_db),
+):
+    tid = get_tenant_id(user)
+    content, ext = await validate_image_upload(file)
+    upload_dir = BASE_DIR / "static" / "uploads" / "menu" / tid
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"item_{uuid.uuid4().hex[:12]}{ext}"
+    dest = upload_dir / filename
+    dest.write_bytes(content)
+    log_audit(db, "MENU_IMAGE_UPLOADED", user=user, resource="menu", details=filename, request=request)
+    return {"image_url": f"/static/uploads/menu/{tid}/{filename}"}
+
+
 @router.get("/api/{item_id}")
-def api_get_item(item_id: int, db: Session = Depends(get_db)):
-    item = menu_service.get_item(db, item_id)
+def api_get_item(item_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+    tid = get_tenant_id(user)
+    item = menu_service.get_item(db, item_id, tenant_id=tid)
     if not item:
-        raise HTTPException(404, "Menu item not found")
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    is_mgr = getattr(user, "is_admin", False) or (getattr(user, "role", "") or "").lower() in ("admin", "owner", "manager")
     return {
         "id": item.id,
         "name": item.name,
         "description": item.description,
         "sku": item.sku,
         "price": item.price,
-        "cost_price": item.cost_price,
+        "cost_price": getattr(item, "cost_price", 0.0) if is_mgr else None,
         "category_id": item.category_id,
+        "category_name": item.category.name if item.category else None,
         "is_available": item.is_available,
-        "is_veg": item.is_veg,
-        "preparation_time": item.preparation_time,
+        "is_veg": getattr(item, "is_veg", False),
+        "image_url": getattr(item, "image_url", None),
+        "preparation_time": getattr(item, "preparation_time", 15),
     }
 
 
 @router.post("/api")
-def api_create(payload: MenuItemCreate, db: Session = Depends(get_db)):
+def api_create(
+    payload: MenuItemCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "manager", "owner")),
+):
+    tid = get_tenant_id(user)
     try:
-        return menu_service.create_item(db, payload.model_dump())
+        data = payload.model_dump()
+        created = menu_service.create_item(db, data, tenant_id=tid)
+        log_audit(
+            db,
+            "MENU_ITEM_CREATED",
+            user=user,
+            resource="menu_item",
+            resource_id=created.id,
+            details=f"name={created.name} price={created.price}",
+            request=request,
+        )
+        return created
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "SKU already exists")
+        raise HTTPException(status_code=409, detail="Menu item SKU or name already exists")
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Could not create menu item")
 
 
 @router.put("/api/{item_id}")
-def api_update(item_id: int, payload: MenuItemCreate, db: Session = Depends(get_db)):
+def api_update(
+    item_id: int,
+    payload: MenuItemCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "manager", "owner")),
+    request: Request = None,
+):
+    tid = get_tenant_id(user)
     try:
-        item = menu_service.update_item(db, item_id, payload.model_dump())
+        data = payload.model_dump(exclude_unset=True)
+        item = menu_service.update_item(db, item_id, data, tenant_id=tid)
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "SKU already exists")
+        raise HTTPException(status_code=409, detail="Menu item SKU or name conflict")
     if not item:
-        raise HTTPException(404, "Menu item not found")
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    log_audit(
+        db,
+        "MENU_ITEM_UPDATED",
+        user=user,
+        resource="menu_item",
+        resource_id=item.id,
+        details=f"name={item.name} price={item.price}",
+        request=request,
+    )
     return item
 
 
 @router.patch("/api/{item_id}/toggle")
-def api_toggle(item_id: int, db: Session = Depends(get_db)):
-    item = menu_service.toggle_availability(db, item_id)
+def api_toggle(
+    item_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "manager", "owner")),
+):
+    tid = get_tenant_id(user)
+    item = menu_service.toggle_availability(db, item_id, tenant_id=tid)
     if not item:
-        raise HTTPException(404, "Menu item not found")
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    log_audit(
+        db,
+        "MENU_ITEM_TOGGLED",
+        user=user,
+        resource="menu_item",
+        resource_id=item.id,
+        details=f"is_available={item.is_available}",
+        request=request,
+    )
     return {"id": item.id, "is_available": item.is_available}
 
 
 @router.delete("/api/{item_id}")
-def api_delete(item_id: int, db: Session = Depends(get_db)):
-    try:
-        item, archived = menu_service.delete_item(db, item_id)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, "This menu item is still referenced by existing records")
-    if not item:
-        raise HTTPException(404, "Menu item not found")
+def api_delete(
+    item_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("admin", "owner")),
+):
+    tid = get_tenant_id(user)
+    result = menu_service.delete_item(db, item_id, tenant_id=tid)
+    if not result:
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    archived = False
+    if isinstance(result, tuple):
+        item, archived = result
+        if item is None:
+            raise HTTPException(status_code=404, detail="Menu item not found")
+    log_audit(
+        db,
+        "MENU_ITEM_DELETED",
+        user=user,
+        resource="menu_item",
+        resource_id=item_id,
+        details=f"archived={archived}",
+        request=request,
+    )
     return {"ok": True, "archived": archived}
-
-
-# ============================================================
-# Image upload for menu items
-# ============================================================
-_UPLOADS_DIR = Path("static/uploads/menu")
-_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-_ALLOWED_IMG_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
-_MAX_IMG_BYTES = 3 * 1024 * 1024   # 3 MB
-
-
-@router.post("/api/upload-image")
-async def upload_menu_image(file: UploadFile = File(...)):
-    ext = (Path(file.filename or "").suffix or "").lower()
-    if ext not in _ALLOWED_IMG_EXT:
-        return JSONResponse(
-            {"detail": f"Unsupported file type {ext!r}. Allowed: {sorted(_ALLOWED_IMG_EXT)}"},
-            status_code=400,
-        )
-    data = await file.read()
-    if len(data) > _MAX_IMG_BYTES:
-        return JSONResponse(
-            {"detail": f"Image too large. Max {_MAX_IMG_BYTES//1024//1024} MB."},
-            status_code=400,
-        )
-    import secrets
-    name = f"{secrets.token_hex(6)}{ext}"
-    dest = _UPLOADS_DIR / name
-    dest.write_bytes(data)
-    return {"image_url": f"/static/uploads/menu/{name}"}

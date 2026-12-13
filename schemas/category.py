@@ -1,13 +1,12 @@
-from pydantic import BaseModel
+from typing import Optional
+from pydantic import BaseModel, ConfigDict
 
 
 class CategoryCreate(BaseModel):
     name: str
-    description: str | None = None
+    description: Optional[str] = None
 
 
 class CategoryOut(CategoryCreate):
     id: int
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

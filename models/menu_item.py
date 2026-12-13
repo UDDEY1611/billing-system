@@ -1,18 +1,23 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, Boolean, DateTime, Text
+from sqlalchemy import Column, Integer, String, Numeric, ForeignKey, Boolean, DateTime, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from config.database import Base
 
 
 class MenuItem(Base):
     __tablename__ = "menu_items"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "sku", name="uq_menu_tenant_sku"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(String(64), default="default", nullable=False, index=True)
+    restaurant_id = Column(Integer, ForeignKey("restaurant.id", ondelete="CASCADE"), nullable=True, index=True)
     name = Column(String(100), nullable=False, index=True)
     description = Column(Text)
-    sku = Column(String(50), unique=True, nullable=True, index=True)
-    price = Column(Float, nullable=False, default=0.0)
-    cost_price = Column(Float, default=0.0)
+    sku = Column(String(50), nullable=True, index=True)
+    price = Column(Numeric(14, 2), nullable=False, default=0)
+    cost_price = Column(Numeric(14, 2), default=0)
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
     tax_id = Column(Integer, ForeignKey("taxes.id"), nullable=True)
     image_url = Column(String(255))

@@ -1,12 +1,15 @@
 """Proxy endpoints for the local print server."""
+import json
+import re
+import urllib.request
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from dependencies.auth import require_login
-import urllib.request, json
 
 router = APIRouter(prefix="/printers", tags=["printers"])
 
 PRINT_SERVER = "http://127.0.0.1:9111"
+_PRINTER_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 
 def _ping(path, method="GET", body=None, timeout=3):
@@ -34,6 +37,8 @@ def printer_status(user: dict = Depends(require_login)):
 @router.post("/test/{name}")
 def printer_test(name: str, user: dict = Depends(require_login)):
     """Send a test page to printer `name` (kot1/kot2/kot3/bill)."""
+    if not _PRINTER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Invalid printer name")
     code, data = _ping(f"/test/{name}", method="POST")
     if code == 200:
         return data

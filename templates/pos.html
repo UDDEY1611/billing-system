@@ -1,3 +1,5 @@
+{% set categories = categories|default(cats)|default(menu_categories)|default([]) %}
+{% set item_images = item_images|default({}) %}
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +11,7 @@
   <link rel="stylesheet" href="/static/css/mobile.css?v=31">
   <link rel="stylesheet" href="/static/css/theme.css?v=1">
   <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body data-tax-percent="{{ tax_percent|default(5) }}">
 	{% include "components/sidebar.html" %}
@@ -134,5 +137,45 @@
     .catch(function(){});
 </script>
 
+
+
+
+
+<script id="pos-clock-script">
+document.addEventListener('DOMContentLoaded', function() {
+    function tick() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('en-US', { 
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
+        });
+
+        // Find the EXACT element containing the placeholder "--:--:--" and replace just that
+        document.querySelectorAll('span, div, p').forEach(el => {
+            if (el.children.length === 0 && el.innerText.includes('--:--:--')) {
+                // If the parent already has the clock emoji, just replace the text
+                if (el.parentElement && el.parentElement.innerText.includes('🕒')) {
+                    el.innerText = timeString;
+                } else {
+                    el.innerText = '🕒 ' + timeString;
+                }
+            }
+        });
+    }
+    tick();
+    setInterval(tick, 1000);
+});
+</script>
+
+
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+

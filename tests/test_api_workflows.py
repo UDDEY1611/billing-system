@@ -1,0 +1,287 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from config.database import Base, get_db
+from main import app
+from models.menu_item import MenuItem
+from models.category import Category
+from models.restaurant import Restaurant
+
+
+# Set up isolated in-memory test database for the entire API test
+TEST_DB_URL = "sqlite:///:memory:"
+test_engine = create_engine(
+    TEST_DB_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+
+def override_db():
+    db = TestingSession()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@pytest.fixture(autouse=True)
+def setup_database():
+    Base.metadata.create_all(bind=test_engine)
+    app.dependency_overrides[get_db] = override_db
+    with TestingSession() as db:
+        # Seed restaurant
+        rest = Restaurant(name="Fried Chicken Test HQ", tax_percent=5.0, phone="1234567890", address="Test Street")
+        db.add(rest)
+        # Seed category and menu
+        cat = Category(name="Fried Wings", description="Wings combos")
+        db.add(cat)
+        db.flush()
+        m1 = MenuItem(name="Hot Wings 6pc", price=199.0, category_id=cat.id, is_available=True)
+        m2 = MenuItem(name="Garlic Dip", price=25.0, category_id=cat.id, is_available=True)
+        db.add_all([m1, m2])
+        db.commit()
+    yield
+    app.dependency_overrides.pop(get_db, None)
+    Base.metadata.drop_all(bind=test_engine)
+
+
+def test_complete_api_lifecycle():
+    client = TestClient(app)
+
+    # 1. Health checks
+    r = client.get("/healthz")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+    # 2. Register new user
+    reg_resp = client.post(
+        "/api/auth/register",
+        json={
+            "username": "cashier_sam",
+            "email": "sam@chickenpos.com",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+            "full_name": "Sam Cashier",
+            "phone": "9876501001",
+            "restaurant_name": "Sam's Chicken POS",
+            "role": "cashier",
+        },
+    )
+    assert reg_resp.status_code == 200
+    token_data = reg_resp.json()
+    assert "access_token" in token_data
+    token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 3. Check /api/auth/me
+    me_resp = client.get("/api/auth/me", headers=headers)
+    assert me_resp.status_code == 200
+    me = me_resp.json()
+    assert me["email"] == "sam@chickenpos.com"
+
+    # 4. Provision menu in the new owner's isolated restaurant and fetch menu items
+    cat_resp = client.post("/categories/api", json={"name": "Fried Wings", "description": "Wings combos"}, headers=headers)
+    assert cat_resp.status_code == 200
+    cat_id = cat_resp.json()["id"]
+    m1_resp = client.post("/menu/api", json={"name": "Hot Wings 6pc", "price": 199.0, "category_id": cat_id, "is_available": True}, headers=headers)
+    m2_resp = client.post("/menu/api", json={"name": "Garlic Dip", "price": 25.0, "category_id": cat_id, "is_available": True}, headers=headers)
+    assert m1_resp.status_code == 200 and m2_resp.status_code == 200
+
+    menu_resp = client.get("/menu/api", headers=headers)
+    assert menu_resp.status_code == 200
+    items = menu_resp.json()
+    assert len(items) >= 2
+    wing_id = [i["id"] for i in items if i["name"] == "Hot Wings 6pc"][0]
+
+    # 5. Execute checkout via API
+    checkout_payload = {
+        "order": {
+            "customer_name": "Rohan Sharma",
+            "customer_phone": "9876500000",
+            "order_type": "takeaway",
+            "notes": "Extra spicy",
+            "items": [
+                {"menu_item_id": wing_id, "quantity": 2} # 199 * 2 = 398. Tax 5% = 19.90. Total = 418
+            ]
+        },
+        "discount": 0.0,
+        "parcel_charge": 10.0,
+        "payment_method": "cash",
+        "reference": "CASH-REC"
+    }
+    checkout_resp = client.post("/bills/api/checkout", json=checkout_payload, headers=headers)
+    assert checkout_resp.status_code == 200
+    bill = checkout_resp.json()
+    assert bill["status"] == "success"
+    assert "BILL-" in bill["bill_number"]
+    assert bill["total"] > 0
+    bill_id = bill["id"]
+
+    # 6. Retrieve persisted bill by ID
+    get_bill_resp = client.get(f"/bills/api/{bill_id}", headers=headers)
+    assert get_bill_resp.status_code == 200
+    bill_details = get_bill_resp.json()
+    assert bill_details["bill_number"] == bill["bill_number"]
+    assert len(bill_details["items"]) == 1
+    assert bill_details["items"][0]["item_name"] == "Hot Wings 6pc"
+
+    # 7. Render receipt HTML
+    receipt_resp = client.get(f"/bills/receipt-html/{bill_id}")
+    assert receipt_resp.status_code == 200
+    assert "Receipt" in receipt_resp.text
+    assert bill["bill_number"] in receipt_resp.text
+    assert "Hot Wings 6pc" in receipt_resp.text
+
+    # 8. Check reports reflect new bill
+    rep_resp = client.get("/reports/api/summary")
+    assert rep_resp.status_code == 200
+    assert rep_resp.json()["total_bills"] >= 1
+
+
+def _register_headers(client: TestClient, suffix: str, role: str = "owner") -> dict:
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "username": "phase5_" + suffix,
+            "email": "phase5_" + suffix + "@example.test",
+            "password": "Phase5Password123!",
+            "confirm_password": "Phase5Password123!",
+            "full_name": "Phase Five " + suffix,
+            "phone": "90000" + ("1" if suffix == "owner" else "2") + "1234",
+            "restaurant_name": "Phase Five " + suffix,
+            "role": role,
+        },
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+
+def test_purchase_idempotency_expense_void_and_report_persistence():
+    client = TestClient(app)
+    owner_headers = _register_headers(client, "owner")
+
+    item_response = client.post(
+        "/inventory/api/items",
+        json={"name": "Phase 5 Chicken", "unit": "kg", "quantity": "2.000", "cost_per_unit": "2.0000"},
+        headers=owner_headers,
+    )
+    assert item_response.status_code == 200, item_response.text
+    item_id = item_response.json()["id"]
+    supplier_response = client.post(
+        "/inventory/api/suppliers",
+        json={"name": "Phase 5 Supplier"},
+        headers=owner_headers,
+    )
+    assert supplier_response.status_code == 200, supplier_response.text
+    supplier_id = supplier_response.json()["id"]
+
+    purchase = {
+        "supplier_id": supplier_id,
+        "inventory_item_id": item_id,
+        "quantity": "3.125",
+        "unit_cost": "2.3456",
+        "amount_paid": "1.00",
+        "payment_method": "cash",
+        "reference": "INV-PHASE5-01",
+        "idempotency_key": "phase5-purchase-once",
+    }
+    first = client.post("/inventory/api/purchases", json=purchase, headers=owner_headers)
+    retry = client.post("/inventory/api/purchases", json=purchase, headers=owner_headers)
+    assert first.status_code == 200, first.text
+    assert retry.status_code == 200, retry.text
+    assert first.json()["id"] == retry.json()["id"]
+    assert first.json()["total_cost"] == 7.33
+    assert first.json()["payment_status"] == "partial"
+
+    stock = client.get("/inventory/api/items", headers=owner_headers).json()
+    assert next(item for item in stock if item["id"] == item_id)["quantity"] == 5.125
+    purchases = client.get("/inventory/api/purchases", headers=owner_headers).json()
+    assert len(purchases) == 1
+    changed = dict(purchase, quantity="4.000")
+    conflict = client.post("/inventory/api/purchases", json=changed, headers=owner_headers)
+    assert conflict.status_code == 409
+
+    expense = client.post(
+        "/inventory/api/expenses",
+        json={"category": "Utilities", "amount": "12.34", "payment_method": "upi"},
+        headers=owner_headers,
+    )
+    assert expense.status_code == 200, expense.text
+    expense_id = expense.json()["id"]
+    assert expense.json()["amount"] == 12.34
+    voided = client.delete(
+        f"/inventory/api/expenses/{expense_id}?reason=duplicate",
+        headers=owner_headers,
+    )
+    assert voided.status_code == 200
+    assert voided.json()["status"] == "voided"
+    records = client.get("/inventory/api/expenses?include_voided=true", headers=owner_headers).json()
+    assert len(records) == 1
+    assert records[0]["status"] == "voided"
+    assert client.get("/reports/api/expenses", headers=owner_headers).json()["total_expenses"] == 0
+
+
+def test_kitchen_role_status_flow_and_thermal_preview_sizes():
+    client = TestClient(app)
+    owner_headers = _register_headers(client, "owner")
+    staff = client.post(
+        "/api/staff",
+        json={
+            "username": "phase5_cashier",
+            "email": "phase5_cashier@example.test",
+            "password": "Phase5Password123!",
+            "full_name": "Phase Five Cashier",
+            "phone": "9000021234",
+            "role": "cashier",
+        },
+        headers=owner_headers,
+    )
+    assert staff.status_code == 200, staff.text
+    login = client.post(
+        "/api/auth/login",
+        json={"email": "phase5_cashier@example.test", "password": "Phase5Password123!"},
+    )
+    assert login.status_code == 200, login.text
+    cashier_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+    menu = client.post(
+        "/menu/api",
+        json={"name": "Phase 5 KOT Item", "price": "10.00"},
+        headers=owner_headers,
+    )
+    assert menu.status_code == 200, menu.text
+    order = client.post(
+        "/orders/api",
+        json={"order_type": "takeaway", "items": [{"menu_item_id": menu.json()["id"], "quantity": 1}]},
+        headers=owner_headers,
+    )
+    assert order.status_code == 200, order.text
+    order_id = order.json()["id"]
+
+    assert client.get("/orders/api/kitchen", headers=cashier_headers).status_code == 403
+    kitchen = client.get("/orders/api/kitchen", headers=owner_headers)
+    assert kitchen.status_code == 200
+    assert any(order_row["id"] == order_id for order_row in kitchen.json())
+    invalid = client.patch(
+        f"/orders/api/{order_id}/status",
+        json={"status": "completed"},
+        headers=owner_headers,
+    )
+    assert invalid.status_code == 409
+    for status in ("preparing", "ready", "completed"):
+        changed = client.patch(
+            f"/orders/api/{order_id}/status",
+            json={"status": status},
+            headers=owner_headers,
+        )
+        assert changed.status_code == 200, changed.text
+
+    for width in (58, 80):
+        preview = client.get(f"/orders/kot-html/{order_id}?width={width}", headers=owner_headers)
+        assert preview.status_code == 200
+        assert f"@page {{ size: {width}mm auto" in preview.text
+    assert client.get(f"/orders/kot-html/{order_id}?width=57", headers=owner_headers).status_code == 400

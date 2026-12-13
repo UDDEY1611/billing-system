@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kitchen Display — UH Billing System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
+  <link rel="stylesheet" href="/static/css/theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
+  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  <style>
+    .kitchen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+    .kitchen-card{border:1px solid var(--border-subtle,rgba(148,163,184,.25));border-radius:12px;padding:16px;background:var(--bg-surface,rgba(255,255,255,.04))}
+    .kitchen-card h3{margin:0 0 6px}.kitchen-meta{font-size:13px;color:var(--text-dim);margin-bottom:12px}
+    .kitchen-items{list-style:none;padding:0;margin:0 0 12px}.kitchen-items li{padding:7px 0;border-bottom:1px dashed rgba(148,163,184,.25)}
+    .kitchen-actions{display:flex;flex-wrap:wrap;gap:8px}.kitchen-error{color:#c94b4b}
+  </style>
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <main class="content-body">
+    <section class="content-card">
+      <div class="card-header-bar">
+        <span class="card-title">Kitchen order display</span>
+        <button class="btn btn-secondary" id="kitchen-refresh" type="button">Refresh</button>
+      </div>
+      <p id="kitchen-status" role="status" aria-live="polite">Loading kitchen orders…</p>
+      <div class="kitchen-grid" id="kitchen-orders"></div>
+    </section>
+  </main>
+</div>
+<script src="/static/js/kitchen.js"></script>
+</body>
+</html>

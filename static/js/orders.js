@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UH Billing System — Orders Controller (clean v3)
  */
 console.log('[orders.js v3] loaded');
@@ -60,12 +60,20 @@ function closeDeleteModal(modalId) {
   if (modal) { modal.style.display = 'none'; modal.classList.remove('active'); }
 }
 
+function closeModal(id) {
+  var el = document.getElementById(id);
+  if (el) {
+    el.style.display = 'none';
+    el.classList.remove('active');
+  }
+}
+
 async function confirmDeleteOrder() {
   if (!orderToDelete) return;
   try {
     var res = await fetch('/orders/api/' + orderToDelete, { method: 'DELETE' });
     var data = await res.json().catch(function () { return {}; });
-    if (res.ok && (data.success || data.ok || data.deleted)) {
+    if (res.ok && (data.status === 'success' || data.success || data.ok || data.deleted)) {
       if (typeof showToast === 'function') showToast('Order deleted', 'success');
       setTimeout(function () { window.location.reload(); }, 500);
     } else {
@@ -85,9 +93,9 @@ function promptClearAll() {
 
 async function confirmClearAll() {
   try {
-    var res = await fetch('/orders/api', { method: 'DELETE' });
+    var res = await fetch('/orders/api/clear-all', { method: 'DELETE' });
     var data = await res.json().catch(function () { return {}; });
-    if (res.ok && (data.success || data.ok)) {
+    if (res.ok && (data.status === 'success' || data.success || data.ok)) {
       if (typeof showToast === 'function') showToast('All orders cleared', 'success');
       setTimeout(function () { window.location.reload(); }, 500);
     } else {
@@ -129,3 +137,4 @@ window.promptClearAll     = promptClearAll;
 window.confirmClearAll    = confirmClearAll;
 window.filterByStatus     = filterByStatus;
 window.searchOrders       = searchOrders;
+window.closeModal          = closeModal;

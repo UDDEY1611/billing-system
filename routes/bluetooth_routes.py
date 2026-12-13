@@ -9,10 +9,11 @@ to a paired Bluetooth thermal printer.
 """
 from pathlib import Path
 import json
+import re as _bt_re
 import subprocess
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from dependencies.auth import require_login
+from dependencies.auth import get_tenant_id, require_login
 
 router = APIRouter(prefix="/bluetooth", tags=["bluetooth"])
 
@@ -20,17 +21,27 @@ BASE = Path(__file__).resolve().parent.parent
 SAVED = BASE / "bluetooth_devices.json"
 
 
-def _load():
-    if not SAVED.exists():
+def _saved_path(tenant_id: str = "default") -> Path:
+    if tenant_id == "default":
+        return SAVED
+    safe = _bt_re.sub(r"[^A-Za-z0-9_-]", "_", tenant_id)
+    cfg_dir = BASE / "device_configs"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    return cfg_dir / f"bt_{safe}.json"
+
+
+def _load(tenant_id: str = "default"):
+    p = _saved_path(tenant_id)
+    if not p.exists():
         return {"devices": []}
     try:
-        return json.loads(SAVED.read_text(encoding="utf-8-sig"))
+        return json.loads(p.read_text(encoding="utf-8-sig"))
     except Exception:
         return {"devices": []}
 
 
-def _save(data):
-    SAVED.write_text(json.dumps(data, indent=2), encoding="utf-8")
+def _save(data, tenant_id: str = "default"):
+    _saved_path(tenant_id).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 # ============================================================
@@ -121,7 +132,7 @@ def bt_status(user: dict = Depends(require_login)):
         available = True
     except ImportError:
         available = False
-    return {"available": available, "saved": _load().get("devices", [])}
+    return {"available": available, "saved": _load(get_tenant_id(user)).get("devices", [])}
 
 
 @router.get("/ble-scan")
@@ -170,7 +181,8 @@ def bt_save(payload: dict, user: dict = Depends(require_login)):
     addr = payload.get("address") or payload.get("name")
     if not addr:
         raise HTTPException(400, "address or name required")
-    data = _load()
+    tid = get_tenant_id(user)
+    data = _load(tid)
     if not any((d.get("address") == addr or d.get("name") == addr) for d in data["devices"]):
         data["devices"].append({
             "name": payload.get("name") or addr,
@@ -178,15 +190,16 @@ def bt_save(payload: dict, user: dict = Depends(require_login)):
             "com_port": payload.get("com_port") or "",
             "kind": payload.get("kind") or "BLE",
         })
-        _save(data)
+        _save(data, tid)
     return {"saved": data["devices"]}
 
 
 @router.post("/remove")
 def bt_remove(payload: dict, user: dict = Depends(require_login)):
     addr = payload.get("address") or payload.get("name")
-    data = _load()
+    tid = get_tenant_id(user)
+    data = _load(tid)
     data["devices"] = [d for d in data["devices"]
                        if d.get("address") != addr and d.get("name") != addr]
-    _save(data)
+    _save(data, tid)
     return {"saved": data["devices"]}

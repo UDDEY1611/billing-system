@@ -1,0 +1,111 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --pos-orange: #ff9d00;
+  --pos-red: #ff5a1f;
+  --pos-bg: #08090d;
+  --pos-panel: rgba(19, 20, 26, 0.75);
+  --pos-border: rgba(255, 255, 255, 0.08);
+  --pos-text: #f8f8fa;
+  --pos-muted: #a8adb8;
+}
+
+/* Force Global Dark Background & Font */
+body {
+  font-family: 'DM Sans', Arial, sans-serif !important;
+  background: radial-gradient(ellipse at 15% 20%, #2a180d 0, transparent 40%), var(--pos-bg) !important;
+  color: var(--pos-text) !important;
+  margin: 0;
+  padding: 0;
+}
+
+/* Sidebar Glassmorphism */
+.sidebar, aside, .sidebar-menu {
+  background: var(--pos-panel) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border-right: 1px solid var(--pos-border) !important;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.4) !important;
+}
+
+/* Navigation Links */
+.nav-link, .menu-item, .sidebar a {
+  color: var(--pos-muted) !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
+  margin-bottom: 4px !important;
+  transition: all 0.3s ease !important;
+}
+.nav-link:hover, .menu-item:hover, .sidebar a:hover {
+  background: rgba(255, 157, 0, 0.1) !important;
+  color: var(--pos-orange) !important;
+  transform: translateX(4px);
+}
+.nav-link.active, .menu-item.active, .sidebar a.active {
+  background: linear-gradient(90deg, rgba(255, 157, 0, 0.15), transparent) !important;
+  color: var(--pos-orange) !important;
+  border-left: 3px solid var(--pos-orange) !important;
+}
+
+/* Top Bar */
+.top-bar, header, .navbar {
+  background: transparent !important;
+  border-bottom: 1px solid var(--pos-border) !important;
+}
+.search-bar, .top-search input {
+  background: rgba(255,255,255,0.05) !important;
+  border: 1px solid var(--pos-border) !important;
+  color: white !important;
+  border-radius: 20px !important;
+}
+
+/* Cards & Panels (Glassmorphism) */
+.card, .stat-card, .panel, .table-card, .pos-item {
+  background: var(--pos-panel) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--pos-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3) !important;
+  transition: transform 0.3s ease, border-color 0.3s ease !important;
+}
+.card:hover, .stat-card:hover, .pos-item:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(255, 157, 0, 0.3) !important;
+}
+
+/* Headings & Text */
+h1, h2, h3, h4, h5, .stat-val, .amount {
+  color: var(--pos-text) !important;
+  letter-spacing: -0.5px;
+}
+
+/* Buttons (Orange Gradient) */
+.btn, button, .btn-primary, .start-btn {
+  background: linear-gradient(135deg, var(--pos-orange), var(--pos-red)) !important;
+  color: #000 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 20px rgba(255, 157, 0, 0.25) !important;
+  transition: all 0.2s ease !important;
+}
+.btn:hover, button:hover, .btn-primary:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 25px rgba(255, 157, 0, 0.4) !important;
+}
+
+/* Tables (Data Grids) */
+table {
+  color: var(--pos-text) !important;
+}
+th {
+  color: var(--pos-muted) !important;
+  border-bottom: 1px solid var(--pos-border) !important;
+}
+td {
+  border-bottom: 1px solid rgba(255,255,255,0.03) !important;
+}
+tr:hover td {
+  background: rgba(255, 255, 255, 0.02) !important;
+}

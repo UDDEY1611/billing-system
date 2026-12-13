@@ -1,14 +1,14 @@
-from datetime import datetime
+from decimal import Decimal
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from models.bill import Bill
 from models.payment import Payment
 from models.order import Order
-from models.table import DiningTable
+from utils.calculations import as_decimal, round_money
 
 
-def list_payments(db: Session, order_id=None, method=None, limit: int = 100):
-    q = db.query(Payment)
+def list_payments(db: Session, order_id=None, method=None, limit: int = 100, tenant_id: str = "default"):
+    q = db.query(Payment).filter(Payment.tenant_id == tenant_id)
     if order_id:
         q = q.filter(Payment.order_id == order_id)
     if method:
@@ -16,81 +16,87 @@ def list_payments(db: Session, order_id=None, method=None, limit: int = 100):
     return q.order_by(Payment.id.desc()).limit(limit).all()
 
 
-def list_for_order(db: Session, order_id: int):
-    return db.query(Payment).filter(Payment.order_id == order_id).all()
+def list_for_order(db: Session, order_id: int, tenant_id: str = "default"):
+    return db.query(Payment).filter(Payment.order_id == order_id, Payment.tenant_id == tenant_id).all()
 
 
-def get_payment(db: Session, payment_id: int):
-    return db.query(Payment).filter(Payment.id == payment_id).first()
+def get_payment(db: Session, payment_id: int, tenant_id: str = "default"):
+    return db.query(Payment).filter(Payment.id == payment_id, Payment.tenant_id == tenant_id).first()
 
 
-def total_paid_for_order(db: Session, order_id: int) -> float:
-    val = (db.query(func.coalesce(func.sum(Payment.amount), 0.0))
-           .filter(Payment.order_id == order_id, Payment.status == "success")
-           .scalar())
-    return round(val or 0.0, 2)
+def total_paid_for_order(db: Session, order_id: int, tenant_id: str = "default"):
+    val = (
+        db.query(func.coalesce(func.sum(Payment.amount), 0.0))
+        .filter(
+            Payment.order_id == order_id,
+            Payment.tenant_id == tenant_id,
+            Payment.status == "success",
+        )
+        .scalar()
+    )
+    return round_money(val or 0.0)
 
 
-def balance_due(db: Session, order_id: int) -> float:
-    order = db.query(Order).filter(Order.id == order_id).first()
+def balance_due(db: Session, order_id: int, tenant_id: str = "default"):
+    order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tenant_id).first()
     if not order:
-        return 0.0
-    return round(order.total_amount - total_paid_for_order(db, order_id), 2)
+        return Decimal("0.00")
+    return round_money(order.total_amount - total_paid_for_order(db, order_id, tenant_id=tenant_id))
 
 
-def create_payment(db: Session, order_id: int, method: str, amount: float,
-                   reference=None, notes=None, processed_by=None,
-                   commit: bool = True):
-    method = (method or "cash").lower()
+def create_payment(
+    db: Session,
+    order_id: int,
+    method: str,
+    amount,
+    reference=None,
+    notes=None,
+    processed_by=None,
+    tenant_id: str | None = None,
+    commit: bool = True,
+):
+    method = (method or "cash").strip().lower()
+    if method not in ("cash", "upi", "card"):
+        raise ValueError("Invalid payment method")
+    amount = round_money(amount)
     if amount <= 0:
         raise ValueError("Amount must be greater than 0")
 
-    order = db.query(Order).filter(Order.id == order_id).first()
+    q = db.query(Order).filter(Order.id == order_id)
+    if tenant_id is not None:
+        q = q.filter(Order.tenant_id == tenant_id)
+    order = q.first()
     if not order:
         raise ValueError("Order not found")
 
-    # Prefer the bill total if it exists — the order's total_amount can be stale
-    bill = db.query(Bill).filter(Bill.order_id == order_id).first()
-    authoritative_total = float(bill.total) if (bill and bill.total is not None) else float(order.total_amount or 0.0)
-
-    # Keep the order's total in sync so subsequent reads agree
-    if abs((order.total_amount or 0.0) - authoritative_total) > 0.01:
-        order.total_amount = authoritative_total
-
-    already = total_paid_for_order(db, order_id)
-    balance = round(authoritative_total - already, 2)
-
-    # If the caller passed a slightly different amount (rounding), clamp to the balance
-    if amount > balance + 0.01:
-        # Silently clamp instead of raising if the difference is small (rounding)
-        if amount - balance <= 1.0:
-            amount = max(balance, 0.01)
-        else:
-            raise ValueError(f"Payment exceeds balance due (Rs.{balance})")
+    eff_tenant = order.tenant_id or tenant_id or "default"
+    already = total_paid_for_order(db, order_id, tenant_id=eff_tenant)
+    balance = round_money(order.total_amount - already)
+    if order.total_amount > 0 and balance <= 0:
+        raise ValueError("Order is already fully paid")
+    if amount > balance:
+        raise ValueError("Payment cannot exceed the remaining balance")
 
     p = Payment(
-        order_id=order_id, method=method, amount=round(amount, 2),
-        reference=reference, notes=notes, processed_by=processed_by,
+        tenant_id=eff_tenant,
+        order_id=order_id,
+        method=method,
+        amount=round_money(amount),
+        reference=reference,
+        notes=notes,
+        processed_by=processed_by,
         status="success",
     )
     db.add(p)
-
-    bill = db.query(Bill).filter(Bill.order_id == order_id).first()
-
-    if abs(balance - amount) < 0.01:
+    if (already + amount) >= order.total_amount:
         order.is_paid = True
-        order.status = "completed"
-        order.completed_at = datetime.utcnow()
+    if order.bill_id:
+        bill = db.query(Bill).filter(Bill.id == order.bill_id, Bill.tenant_id == eff_tenant).first()
         if bill:
-            bill.payment_status = "paid"
-        if order.table_id:
-            table = db.query(DiningTable).filter(DiningTable.id == order.table_id).first()
-            if table:
-                table.status = "free"
-    else:
-        if bill:
-            bill.payment_status = "partial"
-        # even a partial payment deserves recognition on the dashboard
+            bill.payment_status = (
+                "paid" if already + amount >= order.total_amount
+                else ("partial" if already + amount > 0 else "unpaid")
+            )
     if commit:
         db.commit()
         db.refresh(p)
@@ -99,83 +105,128 @@ def create_payment(db: Session, order_id: int, method: str, amount: float,
     return p
 
 
-def refund_payment(db: Session, payment_id: int, amount=None, reason=None,
-                   processed_by=None):
-    original = get_payment(db, payment_id)
+def refund_payment(
+    db: Session,
+    payment_id: int,
+    amount=None,
+    reason=None,
+    processed_by=None,
+    tenant_id: str = "default",
+):
+    original = get_payment(db, payment_id, tenant_id=tenant_id)
     if not original:
         raise ValueError("Payment not found")
     if original.status == "refunded":
         raise ValueError("Payment already refunded")
 
-    refund_amount = amount if amount is not None else original.amount
-    if refund_amount > original.amount:
+    refund_amount = round_money(amount if amount is not None else original.amount)
+    refunded_so_far = (
+        db.query(func.coalesce(func.sum(Payment.amount), 0))
+        .filter(
+            Payment.order_id == original.order_id,
+            Payment.tenant_id == tenant_id,
+            Payment.status == "success",
+            Payment.reference == f"REFUND of #{original.id}",
+        )
+        .scalar()
+    )
+    already_refunded = abs(as_decimal(refunded_so_far or 0))
+    if refund_amount <= 0 or already_refunded + refund_amount > original.amount:
         raise ValueError("Refund cannot exceed original amount")
 
     refund = Payment(
-        order_id=original.order_id, method=original.method,
-        amount=-round(refund_amount, 2),
-        reference=f"REFUND of #{original.id}", notes=reason,
-        processed_by=processed_by, status="refunded",
+        tenant_id=tenant_id,
+        order_id=original.order_id,
+        method=original.method,
+        amount=-refund_amount,
+        reference=f"REFUND of #{original.id}",
+        notes=reason,
+        processed_by=processed_by,
+        status="success",
     )
     db.add(refund)
-    original.status = "refunded"
 
-    order = db.query(Order).filter(Order.id == original.order_id).first()
+    order = db.query(Order).filter(Order.id == original.order_id, Order.tenant_id == tenant_id).first()
     if order:
-        paid = total_paid_for_order(db, order.id)
-        order.is_paid = abs(paid - order.total_amount) < 0.01
+        db.flush()
+        paid = total_paid_for_order(db, order.id, tenant_id=tenant_id)
+        order.is_paid = paid >= order.total_amount
+        if order.bill_id:
+            bill = db.query(Bill).filter(Bill.id == order.bill_id, Bill.tenant_id == tenant_id).first()
+            if bill:
+                bill.payment_status = "paid" if order.is_paid else ("partial" if paid > 0 else "unpaid")
     db.commit()
     db.refresh(refund)
     return refund
 
 
-def delete_payment_and_cancel_order(db: Session, payment_id: int):
-    payment = get_payment(db, payment_id)
-    if not payment:
-        raise ValueError("Payment not found")
-    
-    order_id = payment.order_id
-    db.delete(payment)
-    
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if order:
-        order.status = "cancelled"
-        
-        # Free table if applicable
-        if order.table_id:
-            table = db.query(DiningTable).filter(DiningTable.id == order.table_id).first()
-            if table:
-                table.status = "free"
-                
-    bill = db.query(Bill).filter(Bill.order_id == order_id).first()
-    if bill:
-        bill.payment_status = "cancelled"
-        
-    db.commit()
-    return True
-
-
-def order_payment_summary(db: Session, order_id: int) -> dict:
-    order = db.query(Order).filter(Order.id == order_id).first()
+def order_payment_summary(db: Session, order_id: int, tenant_id: str = "default") -> dict:
+    order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tenant_id).first()
     if not order:
         raise ValueError("Order not found")
-    payments = list_for_order(db, order_id)
-    paid = sum(p.amount for p in payments if p.status == "success")
+    payments = list_for_order(db, order_id, tenant_id=tenant_id)
+    paid = sum((as_decimal(p.amount) for p in payments if p.status == "success"), Decimal("0.00"))
     return {
         "order_id": order_id,
-        "order_total": round(order.total_amount, 2),
-        "total_paid": round(paid, 2),
-        "balance_due": round(order.total_amount - paid, 2),
+        "order_total": round_money(order.total_amount),
+        "total_paid": round_money(paid),
+        "balance_due": round_money(order.total_amount - paid),
         "is_paid": order.is_paid,
         "payments": payments,
     }
 
 
-def payments_by_method(db: Session):
-    rows = (db.query(Payment.method,
-                     func.coalesce(func.sum(Payment.amount), 0.0).label("total"),
-                     func.count(Payment.id).label("count"))
-            .filter(Payment.status == "success")
-            .group_by(Payment.method).all())
-    return [{"method": m, "total": round(t, 2), "count": int(c)}
-            for m, t, c in rows]
+def payments_by_method(db: Session, tenant_id: str = "default"):
+    rows = (
+        db.query(
+            Payment.method,
+            func.coalesce(func.sum(Payment.amount), 0.0).label("total"),
+            func.count(Payment.id).label("count"),
+        )
+        .filter(Payment.tenant_id == tenant_id, Payment.status == "success")
+        .group_by(Payment.method)
+        .all()
+    )
+    return [{"method": m, "total": round_money(t), "count": int(c)} for m, t, c in rows]
+
+
+def delete_payment(
+    db: Session,
+    payment_id: int,
+    tenant_id: str = "default",
+    reason: str | None = None,
+) -> bool:
+    p = get_payment(db, payment_id, tenant_id=tenant_id)
+    if not p:
+        return False
+    if p.status != "success":
+        raise ValueError("Only successful payments can be voided")
+    if p.amount < 0:
+        raise ValueError("Refund records cannot be deleted or voided")
+    refund_total = (
+        db.query(func.coalesce(func.sum(Payment.amount), 0))
+        .filter(
+            Payment.order_id == p.order_id,
+            Payment.tenant_id == tenant_id,
+            Payment.status == "success",
+            Payment.reference == f"REFUND of #{p.id}",
+        )
+        .scalar()
+    )
+    if refund_total:
+        raise ValueError("Payments with refunds cannot be voided")
+    order_id = p.order_id
+    p.status = "voided"
+    if reason:
+        p.notes = f"{p.notes}\nVoided: {reason}".strip()
+    db.flush()
+    order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tenant_id).first()
+    if order:
+        paid = total_paid_for_order(db, order.id, tenant_id=tenant_id)
+        order.is_paid = order.total_amount > 0 and paid >= order.total_amount
+        if order.bill_id:
+            bill = db.query(Bill).filter(Bill.id == order.bill_id, Bill.tenant_id == tenant_id).first()
+            if bill:
+                bill.payment_status = "paid" if order.is_paid else ("partial" if paid > 0 else "unpaid")
+    db.commit()
+    return True

@@ -1,6 +1,29 @@
-# models/__init__.py
-from . import (
-    user, category, menu_item, customer,
-    restaurant, table, order, order_item,
-    payment, bill, tax, inventory,
+from models.user import User
+from models.category import Category
+from models.menu_item import MenuItem
+from models.customer import Customer
+from models.restaurant import Restaurant, RestaurantMembership
+from models.subscription import SubscriptionPlan, RestaurantSubscription
+from models.table import DiningTable
+from models.order import Order
+from models.order_item import OrderItem
+from models.payment import Payment
+from models.bill import Bill
+from models.tax import Tax
+from models.inventory import (
+    InventoryItem,
+    StockMovement,
+    RecipeIngredient,
+    Supplier,
+    PurchaseRecord,
+    Expense,
 )
+from models.audit_log import AuditLog, RevokedToken
+
+__all__ = [
+    "User", "Category", "MenuItem", "Customer", "Restaurant", "RestaurantMembership",
+    "SubscriptionPlan", "RestaurantSubscription",
+    "DiningTable", "Order", "OrderItem", "Payment", "Bill",
+    "Tax", "InventoryItem", "StockMovement", "RecipeIngredient", "Supplier",
+    "PurchaseRecord", "Expense", "AuditLog", "RevokedToken",
+]

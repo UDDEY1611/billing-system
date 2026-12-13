@@ -1,22 +1,23 @@
-from pydantic import BaseModel
+from typing import Optional
+from pydantic import BaseModel, ConfigDict
 
 
 class DiningTableCreate(BaseModel):
     table_number: str
     capacity: int = 2
-    location: str | None = None
+    location: Optional[str] = None
     floor: str = "Ground"
-    qr_code_url: str | None = None
-    notes: str | None = None
+    qr_code_url: Optional[str] = None
+    notes: Optional[str] = None
 
 
 class DiningTableUpdate(BaseModel):
-    table_number: str | None = None
-    capacity: int | None = None
-    location: str | None = None
-    floor: str | None = None
-    notes: str | None = None
-    is_active: bool | None = None
+    table_number: Optional[str] = None
+    capacity: Optional[int] = None
+    location: Optional[str] = None
+    floor: Optional[str] = None
+    notes: Optional[str] = None
+    is_active: Optional[bool] = None
 
 
 class TableStatusUpdate(BaseModel):
@@ -27,10 +28,8 @@ class DiningTableOut(BaseModel):
     id: int
     table_number: str
     capacity: int
-    location: str | None = None
+    location: Optional[str] = None
     floor: str
     status: str
     is_active: bool
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

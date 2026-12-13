@@ -1,217 +1,202 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import List, Optional
 from sqlalchemy.orm import Session
 from models.order import Order
 from models.order_item import OrderItem
 from models.menu_item import MenuItem
 from models.customer import Customer
 from models.table import DiningTable
-from models.inventory import InventoryItem, StockMovement
-from utils.calculations import calculate_subtotal
-from utils.timezone import format_local_datetime
+from utils.calculations import calculate_subtotal, round_money
+
+VALID_ORDER_TYPES = {"dine-in", "takeaway", "delivery"}
+VALID_ORDER_STATUSES = {"pending", "preparing", "ready", "completed", "cancelled"}
+ORDER_STATUS_TRANSITIONS = {
+    "pending": {"preparing", "cancelled"},
+    "preparing": {"ready", "cancelled"},
+    "ready": {"completed", "cancelled"},
+    "completed": set(),
+    "cancelled": set(),
+}
+
+
+def _utcnow_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def generate_order_number(db: Session, tenant_id: str = "default") -> str:
+    count = db.query(Order.id).filter(Order.tenant_id == tenant_id).count()
+    next_num = count + 1
+    date_str = _utcnow_naive().strftime("%Y%m%d")
+    while db.query(Order.id).filter(
+        Order.tenant_id == tenant_id,
+        Order.order_number == f"ORD-{date_str}-{next_num:04d}",
+    ).first():
+        next_num += 1
+    return f"ORD-{date_str}-{next_num:04d}"
+
+
+def generate_kot_number(db: Session, tenant_id: str = "default") -> str:
+    date_str = _utcnow_naive().strftime("%Y%m%d")
+    count = db.query(Order.id).filter(Order.tenant_id == tenant_id, Order.kot_number.isnot(None)).count()
+    next_num = count + 1
+    while db.query(Order.id).filter(
+        Order.tenant_id == tenant_id,
+        Order.kot_number == f"KOT-{date_str}-{next_num:04d}",
+    ).first():
+        next_num += 1
+    return f"KOT-{date_str}-{next_num:04d}"
 
 
 def create_order(
     db: Session,
-    customer_id=None,
-    items: list[dict] = None,
-    table_id=None,
-    order_type="dine-in",
-    created_by=None,
-    notes=None,
-    customer_name=None,
-    customer_phone=None,
+    customer_id: Optional[int] = None,
+    items: Optional[List[dict]] = None,
+    table_id: Optional[int] = None,
+    order_type: str = "dine-in",
+    created_by: Optional[int] = None,
+    notes: Optional[str] = None,
+    customer_name: Optional[str] = None,
+    customer_phone: Optional[str] = None,
+    tenant_id: str = "default",
     commit: bool = True,
-):
+) -> Order:
     items = items or []
-    if not items:
-        raise ValueError("Add at least one product to the order")
+    clean_order_type = (order_type or "dine-in").strip().lower()
+    if clean_order_type not in VALID_ORDER_TYPES:
+        raise ValueError(f"Invalid order_type '{clean_order_type}'")
 
-    # Handle customer creation if name or phone provided
-    if not customer_id and (customer_name or customer_phone):
-        cust = None
-        if customer_phone:
-            cust = db.query(Customer).filter(Customer.phone == customer_phone).first()
-        if not cust and customer_name:
-            cust = Customer(
-                name=customer_name.strip(),
-                phone=customer_phone.strip() if customer_phone else None,
-            )
-            db.add(cust)
+    # Verify customer belongs to this tenant if customer_id provided
+    if customer_id is not None:
+        cust = db.query(Customer).filter(Customer.id == customer_id, Customer.tenant_id == tenant_id).first()
+        if not cust:
+            raise ValueError("Customer not found for this restaurant")
+
+    # Verify table belongs to this tenant if table_id provided
+    if table_id is not None:
+        tbl = db.query(DiningTable).filter(DiningTable.id == table_id, DiningTable.tenant_id == tenant_id).first()
+        if not tbl:
+            raise ValueError("Dining table not found for this restaurant")
+
+    # Auto-link or create customer within this tenant if phone is provided
+    if customer_phone and not customer_id:
+        phone_clean = customer_phone.strip()
+        existing_cust = db.query(Customer).filter(
+            Customer.phone == phone_clean,
+            Customer.tenant_id == tenant_id,
+        ).first()
+        if existing_cust:
+            customer_id = existing_cust.id
+            if customer_name and not existing_cust.name:
+                existing_cust.name = customer_name.strip()
+        elif customer_name:
+            new_cust = Customer(tenant_id=tenant_id, name=customer_name.strip(), phone=phone_clean)
+            db.add(new_cust)
             db.flush()
-        if cust:
-            customer_id = cust.id
+            customer_id = new_cust.id
 
     order = Order(
+        tenant_id=tenant_id,
+        order_number=generate_order_number(db, tenant_id=tenant_id),
+        kot_number=generate_kot_number(db, tenant_id=tenant_id),
         customer_id=customer_id,
         table_id=table_id,
-        order_type=order_type,
+        order_type=clean_order_type,
         status="pending",
+        subtotal=0,
+        tax_amount=0,
+        discount=0,
+        service_charge=0,
+        total_amount=0,
         notes=notes,
-        subtotal=0.0,
-        total_amount=0.0,
         created_by=created_by,
+        is_paid=False,
     )
     db.add(order)
     db.flush()
 
-    # Generate sequential/readable order number
-    order.order_number = f"ORD-{datetime.utcnow().strftime('%Y%m%d')}-{order.id:04d}"
-
-    total = 0.0
+    total = Decimal("0.00")
+    added_count = 0
     for it in items:
+        menu_id = it.get("menu_item_id")
+        if not menu_id:
+            continue
+        menu = db.query(MenuItem).filter(
+            MenuItem.id == int(menu_id),
+            MenuItem.tenant_id == tenant_id,
+        ).first()
+        if not menu:
+            raise ValueError(f"Menu item #{menu_id} not found")
         qty = int(it.get("quantity", 1))
-        if qty <= 0:
-            raise ValueError("Product quantity must be greater than zero")
-        menu = db.query(MenuItem).filter(MenuItem.id == it["menu_item_id"]).first()
-        if not menu or not menu.is_available:
-            raise ValueError("One or more selected products are unavailable")
-        sub = calculate_subtotal(menu.price, qty)
+        if qty < 1 or qty > 1000:
+            raise ValueError("Item quantity must be between 1 and 1000")
+
+        unit_price = menu.price
+        sub = calculate_subtotal(unit_price, qty)
         oi = OrderItem(
+            tenant_id=tenant_id,
             order_id=order.id,
             menu_item_id=menu.id,
             item_name=menu.name,
             quantity=qty,
-            unit_price=menu.price,
+            unit_price=unit_price,
             subtotal=sub,
         )
         db.add(oi)
         total += sub
+        added_count += 1
 
-        # Auto-deduct inventory if linked
-        inv_items = db.query(InventoryItem).filter(InventoryItem.menu_item_id == menu.id).all()
-        for inv in inv_items:
-            deduct_qty = float(qty)
-            inv.quantity = max(0.0, round(inv.quantity - deduct_qty, 3))
-            movement = StockMovement(
-                inventory_item_id=inv.id,
-                movement_type="out",
-                quantity=deduct_qty,
-                reason=f"Order #{order.order_number}",
-                reference=f"order_{order.id}",
-                recorded_by=created_by,
-            )
-            db.add(movement)
+    if added_count == 0:
+        raise ValueError("Order must contain at least one valid menu item")
 
-    order.subtotal = round(total, 2)
-    order.total_amount = round(total, 2)
-
-    # If dine-in, mark table as occupied
-    if table_id:
-        table = db.query(DiningTable).filter(DiningTable.id == table_id).first()
-        if table:
-            table.status = "occupied"
+    order.subtotal = round_money(total)
+    order.total_amount = round_money(total)
 
     if commit:
         db.commit()
         db.refresh(order)
     else:
         db.flush()
+
     return order
 
 
-def list_orders(db: Session, limit: int = 200, status: str | None = None):
-    q = db.query(Order)
-    if status:
-        q = q.filter(Order.status == status)
-    # Changed to asc() so the oldest/lowest queue number is handled first
-    return q.order_by(Order.created_at.asc()).limit(limit).all()
-
-def delete_order(db: Session, order_id: int):
-    """Delete an order and every row that references it.
-
-    Uses a fresh engine connection with raw SQL — the ORM session is
-    never told about the Order, so SQLAlchemy cannot try to nullify
-    bills.order_id (which is NOT NULL and would raise IntegrityError).
-    """
-    from config.database import engine
-    from sqlalchemy import text as _sql
-
-    with engine.begin() as conn:
-        row = conn.execute(
-            _sql("SELECT id, table_id FROM orders WHERE id = :oid"),
-            {"oid": order_id},
-        ).first()
-        if not row:
-            return False
-        oid, table_id = row[0], row[1]
-
-        conn.execute(_sql("DELETE FROM payments    WHERE order_id = :oid"), {"oid": oid})
-        conn.execute(_sql("DELETE FROM bills       WHERE order_id = :oid"), {"oid": oid})
-        conn.execute(_sql("DELETE FROM order_items WHERE order_id = :oid"), {"oid": oid})
-        conn.execute(_sql("DELETE FROM orders      WHERE id       = :oid"), {"oid": oid})
-
-        if table_id:
-            conn.execute(
-                _sql("UPDATE dining_tables SET status='free' WHERE id=:tid AND status='occupied'"),
-                {"tid": table_id},
-            )
-
-    # clear any stale ORM state on the request session
-    try:
-        db.expunge_all()
-    except Exception:
-        pass
-    return True
+def list_orders(db: Session, limit: int = 200, tenant_id: str = "default") -> List[Order]:
+    return (
+        db.query(Order)
+        .filter(Order.tenant_id == tenant_id)
+        .order_by(Order.id.desc())
+        .limit(limit)
+        .all()
+    )
 
 
-def clear_orders(db: Session):
-    """Wipe every order + every child row using a fresh engine connection."""
-    from config.database import engine
-    from sqlalchemy import text as _sql
-
-    with engine.begin() as conn:
-        conn.execute(_sql("DELETE FROM payments"))
-        conn.execute(_sql("DELETE FROM bills"))
-        conn.execute(_sql("DELETE FROM order_items"))
-        conn.execute(_sql("DELETE FROM orders"))
-        conn.execute(_sql("UPDATE dining_tables SET status='free' WHERE status='occupied'"))
-
-    try:
-        db.expunge_all()
-    except Exception:
-        pass
-    return True
+def get_order(db: Session, order_id: int, tenant_id: str = "default") -> Optional[Order]:
+    return db.query(Order).filter(Order.id == order_id, Order.tenant_id == tenant_id).first()
 
 
-def get_order(db: Session, order_id: int):
-    return db.query(Order).filter(Order.id == order_id).first()
-
-
-def update_status(db: Session, order_id: int, status: str):
-    o = get_order(db, order_id)
+def update_status(db: Session, order_id: int, status: str, tenant_id: str = "default") -> Optional[Order]:
+    clean_status = (status or "").strip().lower()
+    if clean_status not in VALID_ORDER_STATUSES:
+        raise ValueError(f"Invalid order status '{clean_status}'")
+    o = db.query(Order).filter(
+        Order.id == order_id,
+        Order.tenant_id == tenant_id,
+    ).with_for_update().first()
     if o:
-        o.status = status
-        if status in ("completed", "cancelled") and o.table_id:
-            table = db.query(DiningTable).filter(DiningTable.id == o.table_id).first()
-            if table and table.status == "occupied":
-                table.status = "free"
+        if clean_status == o.status:
+            return o
+        if clean_status == "cancelled" and o.bill_id is not None:
+            raise ValueError("Cancel a billed order through the bill cancellation workflow")
+        if clean_status not in ORDER_STATUS_TRANSITIONS.get(o.status, set()):
+            raise ValueError(f"Order cannot move from '{o.status}' to '{clean_status}'")
+        o.status = clean_status
+        if clean_status == "completed":
+            o.completed_at = _utcnow_naive()
         db.commit()
         db.refresh(o)
     return o
 
 
-def complete_order(db: Session, order_id: int):
-    return update_status(db, order_id, "completed")
-
-
-def get_kot_data(db: Session, order_id: int) -> dict:
-    order = get_order(db, order_id)
-    if not order:
-        return {}
-    return {
-        "order_id": order.id,
-        "order_number": order.order_number or f"ORD-{order.id}",
-        "order_type": order.order_type,
-        "table": order.table.table_number if order.table else "N/A",
-        "customer": order.customer.name if order.customer else "Walk-in",
-        "created_at": format_local_datetime(order.created_at, "%Y-%m-%d %H:%M:%S"),
-        "created_at_dt": order.created_at,
-        "notes": order.notes,
-        "items": [
-            {
-                "item_name": it.item_name,
-                "quantity": it.quantity,
-            }
-            for it in order.items
-        ],
-    }
+def complete_order(db: Session, order_id: int, tenant_id: str = "default") -> Optional[Order]:
+    return update_status(db, order_id, "completed", tenant_id=tenant_id)

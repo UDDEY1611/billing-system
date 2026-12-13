@@ -1,149 +1,197 @@
-import json
-from datetime import datetime
-from decimal import Decimal, ROUND_HALF_UP
-
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import List, Optional
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from models.bill import Bill
-from models.order import Order, OrderItem
+from models.order import Order
+from models.order_item import OrderItem
+from models.payment import Payment
 from models.restaurant import Restaurant
 from utils.bill_number import generate_bill_number
-from utils.calculations import calculate_tax, calculate_total
-from utils.timezone import format_local_datetime
+from utils.calculations import calculate_tax, round_money
+
+VALID_PAYMENT_METHODS = {"cash", "upi", "card"}
 
 
-def list_bills(db: Session, limit: int = 200):
-    return db.query(Bill).order_by(Bill.id.desc()).limit(limit).all()
+def _utcnow_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def get_bill(db: Session, bill_id: int):
-    return db.query(Bill).filter(Bill.id == bill_id).first()
+def list_bills(db: Session, limit: int = 200, tenant_id: str = "default") -> List[Bill]:
+    return (
+        db.query(Bill)
+        .filter(Bill.tenant_id == tenant_id)
+        .order_by(Bill.id.desc())
+        .limit(limit)
+        .all()
+    )
 
 
-def get_bill_by_order(db: Session, order_id: int):
-    return db.query(Bill).filter(Bill.order_id == order_id).first()
+def get_bill(db: Session, bill_id: int, tenant_id: str = "default") -> Optional[Bill]:
+    return db.query(Bill).filter(Bill.id == bill_id, Bill.tenant_id == tenant_id).first()
 
 
-def create_bill(db: Session, order_id: int, discount: float = 0.0,
-                payment_method: str = "cash", notes=None,
-                parcel_charge: float = 0.0,
-                commit: bool = True):
-    order = db.query(Order).filter(Order.id == order_id).first()
+def get_bill_by_number(db: Session, bill_number: str, tenant_id: str = "default") -> Optional[Bill]:
+    return db.query(Bill).filter(Bill.bill_number == bill_number, Bill.tenant_id == tenant_id).first()
+
+
+def get_bill_by_order(db: Session, order_id: int, tenant_id: str = "default") -> Optional[Bill]:
+    return db.query(Bill).filter(Bill.order_id == order_id, Bill.tenant_id == tenant_id).first()
+
+
+def get_bill_by_idempotency_key(
+    db: Session,
+    idempotency_key: Optional[str],
+    tenant_id: str = "default",
+) -> Optional[Bill]:
+    if not idempotency_key:
+        return None
+    return (
+        db.query(Bill)
+        .filter(Bill.idempotency_key == idempotency_key, Bill.tenant_id == tenant_id)
+        .first()
+    )
+
+
+def create_bill(
+    db: Session,
+    order_id: int,
+    discount: Decimal = Decimal("0.00"),
+    payment_method: str = "cash",
+    notes: Optional[str] = None,
+    parcel_charge: Decimal = Decimal("0.00"),
+    idempotency_key: Optional[str] = None,
+    tenant_id: Optional[str] = None,
+    commit: bool = True,
+    amount_paid: Decimal = Decimal("0.00"),
+) -> Bill:
+    clean_method = (payment_method or "cash").strip().lower()
+    if clean_method not in VALID_PAYMENT_METHODS:
+        raise ValueError(f"Invalid payment_method '{clean_method}'")
+
+    q = db.query(Order).filter(Order.id == order_id)
+    if tenant_id is not None:
+        q = q.filter(Order.tenant_id == tenant_id)
+    order = q.first()
     if not order:
         raise ValueError("Order not found")
 
-    existing = get_bill_by_order(db, order_id)
+    eff_tenant = order.tenant_id or tenant_id or "default"
+
+    existing = get_bill_by_order(db, order_id, tenant_id=eff_tenant)
     if existing:
         raise ValueError(f"Order #{order_id} already has bill {existing.bill_number}")
 
-    subtotal = order.subtotal or 0.0
+    subtotal = round_money(order.subtotal or 0)
     if not subtotal:
-        items = db.query(OrderItem).filter(OrderItem.order_id == order_id).all()
-        subtotal = round(sum(i.subtotal for i in items), 2)
+        items = db.query(OrderItem).filter(OrderItem.order_id == order_id, OrderItem.tenant_id == eff_tenant).all()
+        subtotal = round_money(sum((round_money(i.subtotal or 0) for i in items), Decimal("0.00")))
 
-    restaurant = db.query(Restaurant).first()
-    tax_percent = restaurant.tax_percent if restaurant else 5.0
+    restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == eff_tenant).first()
+    tax_percent = restaurant.tax_percent if restaurant and restaurant.tax_percent is not None else Decimal("5")
     tax = calculate_tax(subtotal, tax_percent)
 
-    discount = round(float(discount or 0.0), 2)
-    if discount < 0:
-        raise ValueError("Discount cannot be negative")
-    if discount >= subtotal + tax:
-        raise ValueError("Discount must be less than the bill subtotal and tax")
-    parcel_charge = round(float(parcel_charge or 0.0), 2)
-    if parcel_charge < 0:
-        raise ValueError("Parcel charge cannot be negative")
-    raw_total = calculate_total(subtotal, tax, discount) + parcel_charge
-    rounded_total = int(
-        Decimal(str(raw_total)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    )
-    if rounded_total <= 0:
-        raise ValueError("Bill total must be greater than zero")
-    round_off = round(rounded_total - raw_total, 2)
+    discount = round_money(discount or 0.0)
+    parcel_charge = round_money(parcel_charge or 0.0)
+    if discount < 0 or parcel_charge < 0:
+        raise ValueError("Discount and parcel charge cannot be negative")
+
+    gross_total = round_money(subtotal + tax + parcel_charge)
+    if discount > gross_total:
+        raise ValueError("Discount cannot exceed total bill amount")
+
+    rounded_total = max(Decimal("0.00"), round_money(gross_total - discount))
+    round_off = Decimal("0.00")
+    amount_paid = round_money(amount_paid)
+    if amount_paid > rounded_total:
+        raise ValueError("Amount paid cannot exceed total bill amount")
+    payment_status = "paid" if amount_paid >= rounded_total else ("partial" if amount_paid > 0 else "unpaid")
+
+    bill_number = generate_bill_number(db, tenant_id=eff_tenant)
+    now = _utcnow_naive()
 
     bill = Bill(
-        bill_number=generate_bill_number(),
+        tenant_id=eff_tenant,
+        bill_number=bill_number,
         order_id=order.id,
-        subtotal=round(subtotal, 2),
+        subtotal=round_money(subtotal),
         tax_percent=tax_percent,
-        tax=round(tax, 2),
-        discount=round(discount, 2),
-        service_charge=0.0,
-        parcel_charge=parcel_charge,
+        tax=tax,
+        discount=round_money(discount),
+        service_charge=round_money(parcel_charge),
         round_off=round_off,
-        total=float(rounded_total),
-        payment_method=payment_method,
-        payment_status="pending",
+        total=rounded_total,
+        payment_method=clean_method,
+        payment_status=payment_status,
         customer_name=order.customer.name if order.customer else None,
         customer_phone=order.customer.phone if order.customer else None,
         notes=notes,
+        is_printed=0,
+        idempotency_key=idempotency_key,
+        created_at=now,
     )
-    order.subtotal = round(subtotal, 2)
-    order.tax_amount = round(tax, 2)
-    order.discount = discount
-    order.total_amount = float(rounded_total)
-    order.is_paid = False
     db.add(bill)
     db.flush()
 
-    bill_payload = {
-        "bill_id": bill.id,
-        "bill_number": bill.bill_number,
-        "subtotal": float(bill.subtotal),
-        "tax": float(bill.tax),
-        "discount": float(bill.discount),
-        "total": float(bill.total),
-        "payment_method": bill.payment_method,
-        "customer_name": bill.customer_name,
-        "customer_phone": bill.customer_phone,
-        "created_at": format_local_datetime(bill.created_at, "%Y-%m-%dT%H:%M:%S%z") if bill.created_at else format_local_datetime(datetime.utcnow(), "%Y-%m-%dT%H:%M:%S%z"),
-    }
+    order.is_paid = payment_status == "paid"
+    order.tax_amount = tax
+    order.discount = round_money(discount)
+    order.service_charge = round_money(parcel_charge)
+    order.total_amount = rounded_total
     order.bill_id = bill.id
-    order.billed_at = bill.created_at or datetime.utcnow()
-    order.bill_details = json.dumps(bill_payload, default=str)
+    order.billed_at = now
 
     if commit:
         db.commit()
         db.refresh(bill)
+        db.refresh(order)
     else:
         db.flush()
+
     return bill
 
 
-def mark_printed(db: Session, bill_id: int):
-    bill = get_bill(db, bill_id)
+def mark_printed(db: Session, bill_id: int, tenant_id: str = "default") -> Optional[Bill]:
+    bill = get_bill(db, bill_id, tenant_id=tenant_id)
     if bill:
         bill.is_printed = 1
-        order = db.query(Order).filter(Order.id == bill.order_id).first()
-        if order:
-            order.bill_id = bill.id
-            order.billed_at = order.billed_at or bill.created_at or datetime.utcnow()
-            order.bill_details = json.dumps({
-                "bill_id": bill.id,
-                "bill_number": bill.bill_number,
-                "subtotal": float(bill.subtotal),
-                "tax": float(bill.tax),
-                "discount": float(bill.discount),
-                "total": float(bill.total),
-                "payment_method": bill.payment_method,
-                "customer_name": bill.customer_name,
-                "customer_phone": bill.customer_phone,
-                "created_at": format_local_datetime(bill.created_at or datetime.utcnow(), "%Y-%m-%dT%H:%M:%S%z"),
-                "printed_at": format_local_datetime(datetime.utcnow(), "%Y-%m-%dT%H:%M:%S%z"),
-            }, default=str)
         db.commit()
         db.refresh(bill)
     return bill
 
 
-def delete_bill(db, bill_id):
-    bill = get_bill(db, bill_id)
+def cancel_bill(
+    db: Session,
+    bill_id: int,
+    tenant_id: str = "default",
+    reason: Optional[str] = None,
+    cancelled_by: Optional[int] = None,
+) -> Optional[Bill]:
+    bill = get_bill(db, bill_id, tenant_id=tenant_id)
     if not bill:
-        return False
-    order = db.query(Order).filter(Order.id == bill.order_id).first()
+        return None
+    if bill.status == "cancelled":
+        raise ValueError("Bill is already cancelled")
+    paid_total = db.query(func.coalesce(func.sum(Payment.amount), 0)).filter(
+        Payment.order_id == bill.order_id,
+        Payment.tenant_id == tenant_id,
+        Payment.status == "success",
+    ).scalar()
+    if Decimal(str(paid_total or 0)) > 0:
+        raise ValueError("Refund the remaining payment amount before cancelling this bill")
+    order = db.query(Order).filter(Order.id == bill.order_id, Order.tenant_id == tenant_id).first()
     if order:
-        order.bill_id = None
-        order.billed_at = None
-        order.bill_details = None
-    db.delete(bill)
+        order.is_paid = False
+        order.status = "cancelled"
+    bill.status = "cancelled"
+    bill.cancelled_at = _utcnow_naive()
+    bill.cancel_reason = (reason or "").strip() or None
+    bill.cancelled_by = cancelled_by
     db.commit()
-    return True
+    db.refresh(bill)
+    return bill
+
+
+def delete_bill(db: Session, bill_id: int, tenant_id: str = "default") -> bool:
+    return bool(cancel_bill(db, bill_id, tenant_id=tenant_id, reason="Cancelled via delete endpoint"))

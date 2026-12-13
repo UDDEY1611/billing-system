@@ -1,4 +1,4 @@
-﻿"""
+"""
 UH Billing System — Local Print Server
 
 Runs on the POS PC. Accepts HTTP print requests from the browser app
@@ -61,17 +61,23 @@ def open_printer(printer_cfg: dict):
 
 def write_bytes(printer_cfg: dict, data: bytes) -> bool:
     """Write raw bytes to the printer."""
+    ser = None
     try:
         ser = open_printer(printer_cfg)
         time.sleep(0.1)
         ser.write(data)
         ser.flush()
         time.sleep(0.3)
-        ser.close()
         return True
     except Exception as e:
         print(f"[print] ERROR on {printer_cfg.get('name')}: {e}")
         return False
+    finally:
+        if ser is not None:
+            try:
+                ser.close()
+            except Exception:
+                pass
 
 
 # ------------------------------------------------------------------
@@ -80,10 +86,15 @@ def write_bytes(printer_cfg: dict, data: bytes) -> bool:
 app = FastAPI(title="UH Billing Print Server")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:8001",
+        "http://127.0.0.1:8001",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 

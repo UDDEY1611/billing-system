@@ -1,65 +1,69 @@
-(() => {
-  const installButton = document.getElementById('install-app-button');
-  const feedback = document.getElementById('install-app-feedback');
-  if (!installButton || !feedback) return;
 
-  let installPrompt = null;
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+(function(){
+  var deferred = null;
+  var buttons = [];
 
-  function showFeedback(message) {
-    feedback.textContent = message;
-    feedback.hidden = false;
-  }
-
-  if (standalone) {
-    installButton.textContent = 'Installed';
-    installButton.disabled = true;
-    showFeedback('UH Billing System is installed on this device.');
-  }
-
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    installPrompt = event;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferred = e;
+    buttons.forEach(function(b){ b.style.display = 'inline-flex'; });
   });
 
-  window.addEventListener('appinstalled', () => {
-    installPrompt = null;
-    installButton.textContent = 'Installed';
-    installButton.disabled = true;
-    showFeedback('UH Billing System is installed on this device.');
-  });
-
-  installButton.addEventListener('click', async () => {
-    if (installPrompt) {
-      installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      installPrompt = null;
-      showFeedback(choice.outcome === 'accepted'
-        ? 'UH Billing System is being installed.'
-        : 'Installation was cancelled. You can try again from your browser menu.');
-      return;
-    }
-
-    if (!window.isSecureContext) {
-      showFeedback('Install requires a secure HTTPS connection. Open the HTTPS version of UH Billing System on this device.');
-      return;
-    }
-
-    const userAgent = navigator.userAgent;
-    const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isAppleMobile) {
-      showFeedback('In Safari, tap Share, then choose Add to Home Screen.');
-    } else if (/Android/i.test(userAgent)) {
-      showFeedback('Open your browser menu and choose Install app or Add to Home Screen.');
-    } else {
-      showFeedback('In Chrome or Edge, use the install icon in the address bar or choose Install UH Billing System from the browser menu.');
-    }
-  });
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-      showFeedback('Install from your browser menu when this site is served over HTTPS or localhost.');
+  window.addEventListener('appinstalled', function(){
+    buttons.forEach(function(b){
+      b.disabled = true;
+      b.textContent = 'Installed';
     });
+    deferred = null;
+  });
+
+  function isStandalone(){
+    return window.matchMedia('(display-mode: standalone)').matches ||
+           window.navigator.standalone === true;
   }
+  function isIOS(){
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  }
+
+  function showIOSHelp(){
+    var m = document.getElementById('ios-modal');
+    if(m) m.classList.add('on');
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    buttons = Array.prototype.slice.call(document.querySelectorAll('.pwa-install'));
+    if(isStandalone()){
+      buttons.forEach(function(b){ b.style.display='none'; });
+      return;
+    }
+    buttons.forEach(function(b){
+      // On non-iOS, hide until we get the beforeinstallprompt event
+      // On iOS, show straight away because the event never fires
+      if(isIOS()) b.style.display='inline-flex';
+      b.addEventListener('click', function(){
+        if(isIOS()){
+          showIOSHelp();
+          return;
+        }
+        if(!deferred){
+          showIOSHelp();
+          return;
+        }
+        deferred.prompt();
+        deferred.userChoice.then(function(res){
+          if(res.outcome==='accepted'){
+            buttons.forEach(function(x){ x.style.display='none'; });
+          }
+          deferred = null;
+        });
+      });
+    });
+
+    var closeBtn = document.getElementById('ios-close');
+    var modal    = document.getElementById('ios-modal');
+    if(closeBtn && modal){
+      closeBtn.addEventListener('click', function(){ modal.classList.remove('on'); });
+      modal.addEventListener('click', function(e){ if(e.target===modal) modal.classList.remove('on'); });
+    }
+  });
 })();

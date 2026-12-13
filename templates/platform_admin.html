@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platform Administration — UH Billing System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/pos-theme.css">
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <div class="welcome-greeting">Platform Super Admin Console</div>
+        <div class="welcome-name">SaaS Tenant Governance</div>
+        <div class="welcome-date">Environment: {{ overview.environment }} · DB: {{ overview.database_health }} · Limiter: {{ overview.rate_limiter_backend }}</div>
+      </div>
+      <span class="btn btn-primary">Health: {{ overview.platform_health|upper }}</span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--card-accent: #f97316;">
+        <div class="stat-icon">🏪</div>
+        <div class="stat-label">Total Restaurants</div>
+        <div class="stat-value">{{ overview.total_restaurants }}</div>
+        <div class="stat-desc">{{ overview.pending_setup_restaurants }} awaiting setup completion</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #10b981;">
+        <div class="stat-icon">✅</div>
+        <div class="stat-label">Active Restaurants</div>
+        <div class="stat-value">{{ overview.active_restaurants }}</div>
+        <div class="stat-desc">Live billing enabled</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #ef4444;">
+        <div class="stat-icon">⛔</div>
+        <div class="stat-label">Suspended Restaurants</div>
+        <div class="stat-value">{{ overview.suspended_restaurants }}</div>
+        <div class="stat-desc">Blocked at API & UI login</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #06b6d4;">
+        <div class="stat-icon">👤</div>
+        <div class="stat-label">Owners & Staff</div>
+        <div class="stat-value">{{ overview.total_owners }} / {{ overview.total_staff }}</div>
+        <div class="stat-desc">Owners / Staff accounts</div>
+      </div>
+      <div class="stat-card" style="--card-accent: #8b5cf6;">
+        <div class="stat-icon">🧾</div>
+        <div class="stat-label">Platform Volume</div>
+        <div class="stat-value">{{ overview.total_bills }}</div>
+        <div class="stat-desc">{{ overview.total_orders }} total orders</div>
+      </div>
+    </div>
+
+    <div class="content-card" style="padding: 20px; margin-bottom: 24px;">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3>Registered Restaurants</h3>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Restaurant</th>
+              <th>Tenant ID</th>
+              <th>Owner</th>
+              <th>Plan / Status</th>
+              <th>Setup</th>
+              <th>Staff / Bills</th>
+              <th>Account Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in restaurants %}
+            <tr data-restaurant-row="{{ r.id }}">
+              <td>#{{ r.id }}</td>
+              <td><strong>{{ r.name }}</strong><br><small>{{ r.email or '' }}</small></td>
+              <td><code>{{ r.tenant_id }}</code></td>
+              <td>{{ r.owner_username or '—' }}</td>
+              <td>{{ r.plan_code }} ({{ r.subscription_status }})</td>
+              <td>{{ 'Completed' if r.setup_completed else 'Step ' ~ r.setup_step }}</td>
+              <td>{{ r.staff_count }} / {{ r.bill_count }}</td>
+              <td><strong>{{ r.status }}</strong></td>
+              <td>
+                {% if r.status == 'active' %}
+                <button type="button" class="btn btn-secondary" onclick="toggleRestaurantStatus({{ r.id }}, 'suspended')">Suspend</button>
+                {% else %}
+                <button type="button" class="btn btn-primary" onclick="toggleRestaurantStatus({{ r.id }}, 'active')">Activate</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center; padding:20px;">No restaurants registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="content-card" style="padding: 20px;">
+      <div class="card-header" style="margin-bottom:14px;">
+        <h3>Recent Platform Audit Logs</h3>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Tenant</th>
+              <th>User</th>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in audit_logs %}
+            <tr>
+              <td>{{ log.created_at or '' }}</td>
+              <td><code>{{ log.tenant_id or 'platform' }}</code></td>
+              <td>{{ log.username or 'system' }}</td>
+              <td><strong>{{ log.action }}</strong></td>
+              <td>{{ log.resource or '' }} {{ log.resource_id or '' }}</td>
+              <td>{{ log.details or '' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center; padding:20px;">No audit activity recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script>
+async function toggleRestaurantStatus(id, nextStatus) {
+  const res = await fetch(`/api/admin/restaurants/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: nextStatus, reason: 'Platform admin console action' })
+  });
+  if (res.ok) {
+    window.location.reload();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    alert(err.detail || 'Failed to update restaurant status');
+  }
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from config.database import Base, get_db
+from dependencies.auth import require_login
 from main import app
+from models.user import User
 from models.bill import Bill
 from models.menu_item import MenuItem
 from models.order import Order
@@ -13,8 +15,14 @@ from models.order_item import OrderItem
 from models.payment import Payment
 
 
-SQLALCHEMY_DATABASE_URL = "sqlite://"
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+from sqlalchemy.pool import StaticPool
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -26,11 +34,14 @@ def override_get_db():
         db.close()
 
 
-app.dependency_overrides[get_db] = override_get_db
+import pytest
 
 
-def setup_test_data():
+@pytest.fixture
+def report_client():
     Base.metadata.create_all(bind=engine)
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_login] = lambda: User(id=1, username="tester", role="admin", is_active=True)
     db = TestingSessionLocal()
     try:
         menu = MenuItem(name="Burger", price=100.0, is_available=True, is_veg=True)
@@ -64,11 +75,15 @@ def setup_test_data():
     finally:
         db.close()
 
+    yield TestClient(app)
 
-def test_daily_sales_respects_date_range():
-    setup_test_data()
-    client = TestClient(app)
-    response = client.get("/reports/api/daily-sales?start_date=2024-01-01&end_date=2024-01-05")
+    app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(require_login, None)
+    Base.metadata.drop_all(bind=engine)
+
+
+def test_daily_sales_respects_date_range(report_client):
+    response = report_client.get("/reports/api/daily-sales?start_date=2024-01-01&end_date=2024-01-05")
 
     assert response.status_code == 200
     payload = response.json()

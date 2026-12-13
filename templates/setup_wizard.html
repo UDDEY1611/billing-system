@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First-Time Restaurant Setup — UH Billing System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  <style>
+    .wizard-steps { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+    .wizard-step-pill { padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); font-size:12px; cursor:pointer; color:inherit; }
+    .wizard-step-pill.active { background:#f97316; color:#111; font-weight:700; border-color:#f97316; }
+    .wizard-panel { display:none; }
+    .wizard-panel.active { display:block; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px; }
+    .form-group label { display:block; font-size:12px; margin-bottom:6px; opacity:.85; }
+    .form-group input, .form-group select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.25); color:inherit; }
+  </style>
+</head>
+<body>
+{% include "components/sidebar.html" %}
+<div class="main-wrapper">
+  {% include "components/navbar.html" %}
+  <div class="content-body">
+
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <div class="welcome-greeting">Guided First-Time Setup</div>
+        <div class="welcome-name">{{ summary.restaurant.name }}</div>
+        <div class="welcome-date">Configure your empty restaurant in 10 quick steps — no sample demo data inserted.</div>
+      </div>
+      <a href="/dashboard" class="btn btn-secondary">Go to Dashboard</a>
+    </div>
+
+    <div class="content-card" style="padding:20px;">
+      <div class="wizard-steps" id="wizardTabs">
+        {% set step_names = [
+          '1. Profile', '2. Address & Tax IDs', '3. Categories', '4. Menu Items',
+          '5. Tax & Parcel', '6. Tables', '7. Inventory', '8. Printer', '9. Staff', '10. Finish'
+        ] %}
+        {% for label in step_names %}
+        <button type="button" class="wizard-step-pill {% if loop.index == active_step %}active{% endif %}" onclick="goStep({{ loop.index }})">{{ label }}</button>
+        {% endfor %}
+      </div>
+
+      <!-- Step 1: Restaurant Profile -->
+      <div class="wizard-panel {% if active_step == 1 %}active{% endif %}" data-step="1">
+        <h3>Step 1: Restaurant Profile</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Restaurant Name</label><input id="s1_name" value="{{ summary.restaurant.name }}"></div>
+          <div class="form-group"><label>Tagline</label><input id="s1_tagline" value="{{ summary.restaurant.tagline or '' }}" placeholder="Crispy & Fresh"></div>
+          <div class="form-group"><label>Currency Symbol</label><input id="s1_currency" value="{{ summary.restaurant.currency_symbol or '₹' }}"></div>
+          <div class="form-group"><label>Receipt Footer</label><input id="s1_footer" value="{{ summary.restaurant.receipt_footer or '' }}"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveProfileStep(2)">Save & Continue →</button>
+      </div>
+
+      <!-- Step 2: Business Address & Contact -->
+      <div class="wizard-panel {% if active_step == 2 %}active{% endif %}" data-step="2">
+        <h3>Step 2: Business Address & Contact Information</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Business Address</label><input id="s2_address" value="{{ summary.restaurant.address or '' }}"></div>
+          <div class="form-group"><label>Phone</label><input id="s2_phone" value="{{ summary.restaurant.phone or '' }}"></div>
+          <div class="form-group"><label>Business Email</label><input id="s2_email" value="{{ summary.restaurant.email or '' }}"></div>
+          <div class="form-group"><label>GSTIN</label><input id="s2_gst" value="{{ summary.restaurant.gst_number or '' }}"></div>
+          <div class="form-group"><label>FSSAI Number</label><input id="s2_fssai" value="{{ summary.restaurant.fssai_number or '' }}"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveAddressStep(3)">Save & Continue →</button>
+      </div>
+
+      <!-- Step 3: Menu Categories -->
+      <div class="wizard-panel {% if active_step == 3 %}active{% endif %}" data-step="3">
+        <h3>Step 3: Menu Categories ({{ summary.counts.categories }} created)</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Category Name</label><input id="s3_cat_name" placeholder="e.g. Fried Chicken"></div>
+          <div class="form-group"><label>Description</label><input id="s3_cat_desc" placeholder="Category description"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addCategory()">+ Add Category</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(4)">Next: Menu Items →</button>
+      </div>
+
+      <!-- Step 4: Menu Items -->
+      <div class="wizard-panel {% if active_step == 4 %}active{% endif %}" data-step="4">
+        <h3>Step 4: Menu Items & Prices ({{ summary.counts.menu_items }} created)</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Item Name</label><input id="s4_name" placeholder="e.g. Crispy Chicken Bucket"></div>
+          <div class="form-group"><label>Price</label><input id="s4_price" type="number" step="0.01" placeholder="199.00"></div>
+          <div class="form-group"><label>SKU</label><input id="s4_sku" placeholder="CHK-01"></div>
+          <div class="form-group"><label>Category</label>
+            <select id="s4_cat">
+              {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addMenuItem()">+ Add Menu Item</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(5)">Next: Tax & Parcel →</button>
+      </div>
+
+      <!-- Step 5: Tax & Parcel Charge -->
+      <div class="wizard-panel {% if active_step == 5 %}active{% endif %}" data-step="5">
+        <h3>Step 5: Tax & Parcel Charge Configuration</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Default Tax (%)</label><input id="s5_tax" type="number" step="0.1" value="{{ summary.restaurant.tax_percent }}"></div>
+          <div class="form-group"><label>Service Charge (%)</label><input id="s5_service" type="number" step="0.1" value="{{ summary.restaurant.service_charge_percent or 0 }}"></div>
+          <div class="form-group"><label>Default Parcel Charge</label><input id="s5_parcel" type="number" step="1" value="{{ summary.restaurant.parcel_charge_default or 0 }}"></div>
+          <div class="form-group"><label>UPI ID (for QR Checkout)</label><input id="s5_upi" value="{{ summary.restaurant.upi_id or '' }}" placeholder="restaurant@upi"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveTaxStep(6)">Save & Continue →</button>
+      </div>
+
+      <!-- Step 6: Dining Tables -->
+      <div class="wizard-panel {% if active_step == 6 %}active{% endif %}" data-step="6">
+        <h3>Step 6: Restaurant Tables ({{ summary.counts.tables }} created)</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Table Number</label><input id="s6_num" placeholder="T-01"></div>
+          <div class="form-group"><label>Capacity</label><input id="s6_cap" type="number" value="4"></div>
+          <div class="form-group"><label>Location</label><input id="s6_loc" value="Main Hall"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addTable()">+ Add Table</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(7)">Next: Inventory →</button>
+      </div>
+
+      <!-- Step 7: Inventory -->
+      <div class="wizard-panel {% if active_step == 7 %}active{% endif %}" data-step="7">
+        <h3>Step 7: Inventory Configuration ({{ summary.counts.inventory_items }} items)</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Stock Item Name</label><input id="s7_name" placeholder="Chicken Breast"></div>
+          <div class="form-group"><label>Unit</label><input id="s7_unit" value="pcs"></div>
+          <div class="form-group"><label>Opening Quantity</label><input id="s7_qty" type="number" step="0.1" value="50"></div>
+          <div class="form-group"><label>Reorder Level</label><input id="s7_reorder" type="number" step="0.1" value="10"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addInventory()">+ Add Stock Item</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(8)">Next: Printer →</button>
+      </div>
+
+      <!-- Step 8: Printer -->
+      <div class="wizard-panel {% if active_step == 8 %}active{% endif %}" data-step="8">
+        <h3>Step 8: Printer Configuration</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Paper Width</label>
+            <select id="s8_width"><option value="80mm">80mm Thermal</option><option value="58mm">58mm Thermal</option></select>
+          </div>
+          <div class="form-group"><label>Default Printer Mode</label>
+            <select id="s8_mode"><option value="browser">Browser Print</option><option value="local_server">Local USB / COM Print Server</option><option value="bluetooth">Bluetooth Thermal</option></select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="savePrinterStep(9)">Save & Continue →</button>
+      </div>
+
+      <!-- Step 9: Staff -->
+      <div class="wizard-panel {% if active_step == 9 %}active{% endif %}" data-step="9">
+        <h3>Step 9: Staff Account Creation ({{ summary.counts.staff_accounts }} created)</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Full Name</label><input id="s9_name" placeholder="Cashier Name"></div>
+          <div class="form-group"><label>Username</label><input id="s9_user" placeholder="cashier1"></div>
+          <div class="form-group"><label>Email</label><input id="s9_email" type="email" placeholder="cashier1@restaurant.com"></div>
+          <div class="form-group"><label>Password</label><input id="s9_pass" type="password" placeholder="At least 6 characters"></div>
+          <div class="form-group"><label>Role</label>
+            <select id="s9_role"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="kitchen">Kitchen</option></select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addStaff()">+ Create Staff Account</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(10)">Next: Finish →</button>
+      </div>
+
+      <!-- Step 10: Complete -->
+      <div class="wizard-panel {% if active_step == 10 %}active{% endif %}" data-step="10">
+        <h3>Step 10: Complete Setup & Open POS Dashboard</h3>
+        <p style="margin-bottom:16px; opacity:.85;">Your restaurant workspace is configured and ready for live billing.</p>
+        <button type="button" class="btn btn-primary" onclick="finishSetup()">Finish Setup & Open Dashboard</button>
+      </div>
+
+      <p id="setupFeedback" style="margin-top:14px; font-size:13px;"></p>
+    </div>
+
+  </div>
+</div>
+<script>
+function setMsg(text, ok=true) {
+  const el = document.getElementById('setupFeedback');
+  el.style.color = ok ? '#10b981' : '#ef4444';
+  el.textContent = text;
+}
+async function goStep(step) {
+  document.querySelectorAll('.wizard-panel').forEach(p => p.classList.toggle('active', Number(p.dataset.step) === step));
+  document.querySelectorAll('.wizard-step-pill').forEach((b, i) => b.classList.toggle('active', (i + 1) === step));
+  await fetch('/setup/api/step', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({step}) });
+}
+async function saveProfileStep(next) {
+  const res = await fetch('/settings/api', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    name: document.getElementById('s1_name').value,
+    tagline: document.getElementById('s1_tagline').value,
+    currency_symbol: document.getElementById('s1_currency').value,
+    receipt_footer: document.getElementById('s1_footer').value
+  })});
+  if (res.ok) { setMsg('Restaurant profile saved.'); goStep(next); } else { setMsg('Failed to save profile.', false); }
+}
+async function saveAddressStep(next) {
+  const res = await fetch('/settings/api', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    address: document.getElementById('s2_address').value,
+    phone: document.getElementById('s2_phone').value,
+    email: document.getElementById('s2_email').value,
+    gst_number: document.getElementById('s2_gst').value,
+    fssai_number: document.getElementById('s2_fssai').value
+  })});
+  if (res.ok) { setMsg('Address & contact saved.'); goStep(next); } else { setMsg('Failed to save contact info.', false); }
+}
+async function addCategory() {
+  const res = await fetch('/categories/api', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    name: document.getElementById('s3_cat_name').value,
+    description: document.getElementById('s3_cat_desc').value
+  })});
+  if (res.ok) {
+    const cat = await res.json();
+    const sel = document.getElementById('s4_cat');
+    const opt = document.createElement('option'); opt.value = cat.id; opt.textContent = cat.name; sel.appendChild(opt);
+    document.getElementById('s3_cat_name').value = '';
+    setMsg(`Category '${cat.name}' created.`);
+  } else { setMsg('Could not create category.', false); }
+}
+async function addMenuItem() {
+  const res = await fetch('/menu/api', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    name: document.getElementById('s4_name').value,
+    price: Number(document.getElementById('s4_price').value || 0),
+    sku: document.getElementById('s4_sku').value || null,
+    category_id: document.getElementById('s4_cat').value ? Number(document.getElementById('s4_cat').value) : null
+  })});
+  if (res.ok) { document.getElementById('s4_name').value = ''; setMsg('Menu item added.'); }
+  else { setMsg('Could not add menu item.', false); }
+}
+async function saveTaxStep(next) {
+  const r1 = await fetch('/settings/api', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    tax_percent: Number(document.getElementById('s5_tax').value || 0),
+    service_charge_percent: Number(document.getElementById('s5_service').value || 0),
+    parcel_charge_default: Number(document.getElementById('s5_parcel').value || 0)
+  })});
+  const upi = document.getElementById('s5_upi').value.trim();
+  if (upi) {
+    await fetch('/settings/api/upi-id', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ upi_id: upi }) });
+  }
+  if (r1.ok) { setMsg('Tax & parcel charges saved.'); goStep(next); } else { setMsg('Failed to update taxes.', false); }
+}
+async function addTable() {
+  const res = await fetch('/tables/api', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    table_number: document.getElementById('s6_num').value,
+    capacity: Number(document.getElementById('s6_cap').value || 4),
+    location: document.getElementById('s6_loc').value
+  })});
+  if (res.ok) { document.getElementById('s6_num').value = ''; setMsg('Table created.'); } else { setMsg('Could not add table.', false); }
+}
+async function addInventory() {
+  const res = await fetch('/inventory/api/items', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    name: document.getElementById('s7_name').value,
+    unit: document.getElementById('s7_unit').value,
+    quantity: Number(document.getElementById('s7_qty').value || 0),
+    reorder_level: Number(document.getElementById('s7_reorder').value || 0)
+  })});
+  if (res.ok) { document.getElementById('s7_name').value = ''; setMsg('Inventory item added.'); } else { setMsg('Could not add stock item.', false); }
+}
+async function savePrinterStep(next) {
+  const res = await fetch('/devices/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    paper_width: document.getElementById('s8_width').value,
+    default_printer: document.getElementById('s8_mode').value
+  })});
+  if (res.ok) { setMsg('Printer configuration saved.'); goStep(next); } else { setMsg('Failed to save printer settings.', false); }
+}
+async function addStaff() {
+  const res = await fetch('/api/staff', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    full_name: document.getElementById('s9_name').value,
+    username: document.getElementById('s9_user').value,
+    email: document.getElementById('s9_email').value,
+    password: document.getElementById('s9_pass').value,
+    role: document.getElementById('s9_role').value
+  })});
+  if (res.ok) { document.getElementById('s9_user').value = ''; document.getElementById('s9_email').value = ''; setMsg('Staff account created.'); }
+  else { const err = await res.json().catch(() => ({})); setMsg(err.detail || 'Could not create staff account.', false); }
+}
+async function finishSetup() {
+  const res = await fetch('/setup/api/complete', { method:'POST' });
+  if (res.ok) { window.location.href = '/dashboard'; }
+}
+</script>
+</body>
+</html>
