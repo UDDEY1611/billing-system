@@ -292,7 +292,9 @@ def _create_context_verifier(bind, roles, signing_key, hmac_schema):
     )
     op.execute(
         f'GRANT EXECUTE ON FUNCTION app_private.rls_context_is_valid() TO "{app}"'
-    op.execute(f'GRANT EXECUTE ON FUNCTION app_private.rls_context_is_valid() TO "{roles["migration"]}"')
+    )
+    op.execute(
+        f'GRANT EXECUTE ON FUNCTION app_private.rls_context_is_valid() TO "{roles["migration"]}"'
     )
     op.execute("RESET ROLE")
 
