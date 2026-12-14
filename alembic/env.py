@@ -22,8 +22,9 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
+    # Keep schema migrations on the dedicated migration role when configured.
     return resolve_migration_database_url(
-        os.getenv("DATABASE_URL"),
+        os.getenv("MIGRATION_DATABASE_URL"),
         settings.DATABASE_URL,
         config.get_main_option("sqlalchemy.url"),
     )
