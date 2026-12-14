@@ -219,9 +219,7 @@ def _rls_policies(bind):
 
 
 def _grant_application_privileges(bind):
-    if bind.dialect.name != "postgresql" or os.getenv("VERCEL"):
-        # Hosted PostgreSQL providers manage database roles and grants.
-        return
+    if bind.dialect.name != "postgresql":
         return
     app_role = os.getenv("POSTGRES_APP_USER", "uh_pos_app")
     migration_role = os.getenv("POSTGRES_MIGRATION_USER", "uh_pos_migration")
