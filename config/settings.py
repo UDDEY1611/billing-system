@@ -35,6 +35,7 @@ else:
 
 class Settings(BaseSettings):
     DATABASE_URL: str = _DEFAULT_DB_URL
+    APP_DATABASE_URL: str = ""
     RLS_CONTEXT_SIGNING_KEY: str = ""
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -70,6 +71,12 @@ class Settings(BaseSettings):
         return [o.strip() for o in raw.split(",") if o.strip()]
 
     def model_post_init(self, __context) -> None:
+        # Allows hosts with integration-managed DATABASE_URL values to provide
+        # the application connection separately.
+        app_database_url = (self.APP_DATABASE_URL or "").strip()
+        if app_database_url:
+            self.DATABASE_URL = app_database_url
+
         key = (self.SECRET_KEY or "").strip()
         if key in _INSECURE_SECRET_KEYS or len(key) < 32:
             if self.is_production:
