@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# Configure structured application logging (conso# Vercel's deployment filesystem is read-only; write logs to stdout/stderr.
+# Vercel's deployment filesystem is read-only; write logs to stdout/stderr.
 _log_formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 _root_logger = logging.getLogger("snack_city")
 if not _root_logger.handlers:
