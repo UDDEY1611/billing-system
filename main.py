@@ -1,6 +1,5 @@
 import html
 import logging
-from logging.handlers import RotatingFileHandler
 import os
 import sys
 import json
@@ -14,25 +13,14 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# Configure structured application logging (console + rotating file)
-_logs_dir = BASE_DIR / "logs"
-_logs_dir.mkdir(parents=True, exist_ok=True)
+# Configure structured application logging (conso# Vercel's deployment filesystem is read-only; write logs to stdout/stderr.
 _log_formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 _root_logger = logging.getLogger("snack_city")
 if not _root_logger.handlers:
     _root_logger.setLevel(logging.INFO)
-    _file_handler = RotatingFileHandler(
-        _logs_dir / "app.log",
-        maxBytes=5 * 1024 * 1024,
-        backupCount=5,
-        encoding="utf-8",
-    )
-    _file_handler.setFormatter(_log_formatter)
     _stream_handler = logging.StreamHandler()
     _stream_handler.setFormatter(_log_formatter)
-    _root_logger.addHandler(_file_handler)
     _root_logger.addHandler(_stream_handler)
-
 try:
     from dotenv import load_dotenv
     load_dotenv(BASE_DIR / ".env")
