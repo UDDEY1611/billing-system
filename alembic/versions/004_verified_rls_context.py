@@ -280,6 +280,7 @@ def _create_context_verifier(bind, roles, signing_key, hmac_schema):
     )
     op.execute("REVOKE ALL ON SCHEMA app_private FROM PUBLIC")
     op.execute(f'GRANT USAGE ON SCHEMA app_private TO "{app}"')
+    op.execute(f'GRANT USAGE ON SCHEMA app_private TO "{roles["migration"]}"')
     op.execute(
         "REVOKE ALL ON TABLE app_private.rls_context_signing_key FROM PUBLIC"
     )
@@ -291,6 +292,7 @@ def _create_context_verifier(bind, roles, signing_key, hmac_schema):
     )
     op.execute(
         f'GRANT EXECUTE ON FUNCTION app_private.rls_context_is_valid() TO "{app}"'
+    op.execute(f'GRANT EXECUTE ON FUNCTION app_private.rls_context_is_valid() TO "{roles["migration"]}"')
     )
     op.execute("RESET ROLE")
 
