@@ -154,27 +154,29 @@ def _require_prerequisites(bind, roles):
         if owner == roles["app"]:
             raise RuntimeError(f"The application role must not own protected table {table_name}.")
 
-    if not bind.execute(
+    hmac_schema = bind.execute(
         sa.text(
             """
-            SELECT 1
+            SELECT n.nspname
             FROM pg_extension e
             JOIN pg_namespace n ON n.oid = e.extnamespace
-            WHERE e.extname = 'pgcrypto' AND n.nspname = 'public'
+            WHERE e.extname = 'pgcrypto'
             """
         )
-    ).first():
+    ).scalar_one_or_none()
+    if not hmac_schema:
         raise RuntimeError(
-            "PostgreSQL extension pgcrypto must be installed in the public schema by an administrator."
+            "PostgreSQL extension pgcrypto must be installed by a database administrator."
         )
 
     signing_key = os.getenv("RLS_CONTEXT_SIGNING_KEY", "").strip()
     if len(signing_key.encode("utf-8")) < 32:
         raise RuntimeError("RLS_CONTEXT_SIGNING_KEY must contain at least 32 bytes.")
-    return signing_key
+    return signing_key, hmac_schema
 
 
-def _create_context_verifier(bind, roles, signing_key):
+def _create_context_verifier(bind, roles, signing_key, hmac_schema):
+    hmac_function = f"{bind.dialect.identifier_preparer.quote(hmac_schema)}.hmac"
     owner = roles["security_owner"]
     app = roles["app"]
     op.execute(f'SET ROLE "{owner}"')
@@ -263,7 +265,7 @@ def _create_context_verifier(bind, roles, signing_key):
                     chr(31)
                 );
                 v_expected := encode(
-                    public.hmac(
+                    __HMAC_FUNCTION__(
                         convert_to(v_payload, 'UTF8'),
                         convert_to(v_signing_key, 'UTF8'),
                         'sha256'
@@ -273,7 +275,7 @@ def _create_context_verifier(bind, roles, signing_key):
                 RETURN v_signature = v_expected;
             END
             $function$
-            """
+            """.replace("__HMAC_FUNCTION__", hmac_function)
         )
     )
     op.execute("REVOKE ALL ON SCHEMA app_private FROM PUBLIC")
@@ -477,8 +479,8 @@ def upgrade():
         return
 
     roles = _role_names()
-    signing_key = _require_prerequisites(bind, roles)
-    _create_context_verifier(bind, roles, signing_key)
+    signing_key, hmac_schema = _require_prerequisites(bind, roles)
+    _create_context_verifier(bind, roles, signing_key, hmac_schema)
     _replace_nullable_delete_actions(bind)
     _create_policies(bind, roles)
 
