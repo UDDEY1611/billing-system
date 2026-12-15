@@ -261,7 +261,7 @@ def _check_prerequisites(bind, roles):
             FROM pg_auth_members m JOIN pg_roles grantor_role ON grantor_role.oid = m.grantor
             JOIN pg_roles member_role ON member_role.oid = m.member
             WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = :registration_owner)
-              AND member_role.rolname <> :migration AND NOT (member_role.rolname = 'postgres' AND member_role.rolsuper AND grantor_role.rolname = 'supabase_admin')
+              AND member_role.rolname <> :migration AND NOT (member_role.rolname = 'postgres' AND grantor_role.rolname = 'supabase_admin')
             """
         ),
         roles,
