@@ -396,7 +396,7 @@ def receipt_page_html(
     .meta-grid {{ font-size: 12px; line-height: 1.5; }}
     .meta-row {{ display: flex; justify-content: space-between; }}
 
-    table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }}
+    table {{ width: 100%; border-collapse: collapse; table-layout: fixed; font-size: {9 if width == 58 else 11}px; margin: 8px 0; }}
     th {{ border-bottom: 1px dashed #666; padding: 4px 0; text-align: left; font-size: 11px; color: #333; }}
 
     .totals-area {{ font-size: 13px; line-height: 1.6; }}
@@ -454,10 +454,10 @@ def receipt_page_html(
     <table>
       <thead>
         <tr>
-          <th style="width: 45%;">Item</th>
-          <th style="width: 15%; text-align: center;">Qty</th>
-          <th style="width: 20%; text-align: right;">Rate</th>
-          <th style="width: 20%; text-align: right;">Amount</th>
+          <th style="width: 35%;">Item</th>
+          <th style="width: 12%; text-align: center;">Qty</th>
+          <th style="width: 26.5%; text-align: right;">Rate</th>
+          <th style="width: 26.5%; text-align: right;">Amount</th>
         </tr>
       </thead>
       <tbody>
