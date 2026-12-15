@@ -1,6 +1,6 @@
 """Validate access required by the signed RLS context verifier.
 
-Revision ID: 007_rls_verifier_extensions_usage
+Revision ID: 007_rls_ext_usage
 Revises: 006_manager_staff_memberships
 """
 
@@ -10,7 +10,7 @@ import re
 from alembic import op
 import sqlalchemy as sa
 
-revision = "007_rls_verifier_extensions_usage"
+revision = "007_rls_ext_usage"
 down_revision = "006_manager_staff_memberships"
 branch_labels = None
 depends_on = None
