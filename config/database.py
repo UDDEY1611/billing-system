@@ -49,15 +49,15 @@ if is_sqlite:
             cursor.execute("PRAGMA journal_mode=WAL")
         cursor.close()
 else:
-    # Vercel can run many short-lived serverless instances. Keep the local pool
-    # small so each instance uses at most one database connection.
+    # Vercel can run many short-lived serverless instances, so keep each pool
+    # small enough to limit connections while allowing overlapping requests.
     serverless_runtime = bool(
         os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
     )
     engine = create_engine(
         normalized_db_url,
-        pool_size=1 if serverless_runtime else 10,
-        max_overflow=0 if serverless_runtime else 5,
+        pool_size=2 if serverless_runtime else 10,
+        max_overflow=1 if serverless_runtime else 5,
         pool_pre_ping=True,
         pool_recycle=1800,
         pool_timeout=30,
