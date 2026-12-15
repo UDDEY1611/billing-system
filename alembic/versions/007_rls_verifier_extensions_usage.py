@@ -30,14 +30,22 @@ def upgrade():
     can_verify_rls_context = bind.execute(
         sa.text(
             """
-            SELECT has_schema_privilege(:role, 'extensions', 'USAGE')
-               AND has_function_privilege(
-                   :role, 'extensions.hmac(bytea,bytea,text)', 'EXECUTE'
-               )
+            SELECT pg_catalog.has_schema_privilege(
+                       :role, n.nspname, 'USAGE'
+                   )
+               AND pg_catalog.has_function_privilege(
+                       :role, p.oid, 'EXECUTE'
+                   )
+              FROM pg_catalog.pg_proc AS p
+              JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+             WHERE n.nspname = 'extensions'
+               AND p.proname = 'hmac'
+               AND pg_catalog.pg_get_function_identity_arguments(p.oid) =
+                   'bytea, bytea, text'
             """
         ),
         {"role": security_owner},
-    ).scalar_one()
+    ).scalar_one_or_none()
     if not can_verify_rls_context:
         raise RuntimeError(
             "The RLS security-owner role must be granted USAGE on Supabase's "
