@@ -215,10 +215,10 @@ def _check_prerequisites(bind, roles):
         sa.text(
             """
             SELECT member_role.rolname
-            FROM pg_auth_members m
+            FROM pg_auth_members m JOIN pg_roles grantor_role ON grantor_role.oid = m.grantor
             JOIN pg_roles member_role ON member_role.oid = m.member
             WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = :membership_owner)
-              AND member_role.rolname <> :migration
+              AND member_role.rolname <> :migration AND NOT (member_role.rolname = 'postgres' AND grantor_role.rolname = 'supabase_admin')
             """
         ),
         roles,
