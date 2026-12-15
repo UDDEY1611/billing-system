@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Numeric, Boolean, Text, DateTime, UniqueConstraint, ForeignKey
+from sqlalchemy import Column, Integer, String, Numeric, Boolean, Text, DateTime, JSON, UniqueConstraint, ForeignKey
 from sqlalchemy.orm import relationship
 from config.database import Base
 
@@ -26,6 +26,7 @@ class Restaurant(Base):
     upi_qr_url = Column(String(255), nullable=True)
     receipt_footer = Column(Text, default="Thank you! Visit again.")
     is_open = Column(Boolean, default=True)
+    device_config = Column(JSON, nullable=True)
 
     # Multi-restaurant SaaS lifecycle & onboarding state
     status = Column(String(20), default="active", nullable=False, index=True)
