@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
 from schemas.menu import MenuItemCreate
 from services import category_service, menu_service
@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 def menu_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     items = menu_service.list_items(db, tenant_id=tid)
@@ -57,7 +57,7 @@ def api_list(
     category_id: Optional[int] = None,
     available_only: bool = False,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     items = menu_service.list_items(db, category_id=category_id, available_only=available_only, tenant_id=tid)
@@ -100,7 +100,7 @@ async def upload_menu_image(
 
 
 @router.get("/api/{item_id}")
-def api_get_item(item_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get_item(item_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     item = menu_service.get_item(db, item_id, tenant_id=tid)
     if not item:

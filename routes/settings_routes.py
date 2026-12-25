@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.restaurant import Restaurant
 from models.user import User
 from schemas.settings import RestaurantSettings
@@ -36,7 +36,7 @@ def _get_or_create_restaurant(db: Session, tenant_id: str) -> Restaurant:
 def settings_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
@@ -85,7 +85,7 @@ def update_settings_form(
 
 
 @router.get("/api")
-def api_get(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     r = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
     if not r:
@@ -177,7 +177,7 @@ def api_delete_logo(
 
 
 @router.get("/api/upi-info")
-def api_upi_info(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_upi_info(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin", "cashier", "staff"))):
     tid = get_tenant_id(user)
     r = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
     name = (r.name if r and r.name else "UH Billing System")

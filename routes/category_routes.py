@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
 from schemas.category import CategoryCreate
 from services import category_service
@@ -24,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 def categories_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     cats = category_service.list_categories(db, tenant_id=tid)
@@ -36,7 +36,7 @@ def categories_page(
 
 
 @router.get("/api")
-def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     return category_service.list_categories(db, tenant_id=get_tenant_id(user))
 
 
@@ -59,7 +59,7 @@ async def upload_category_image(
 
 
 @router.get("/api/{cat_id}")
-def api_get(cat_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get(cat_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     cat = category_service.get_category(db, cat_id, tenant_id=get_tenant_id(user))
     if not cat:
         raise HTTPException(status_code=404, detail="Category not found")

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.restaurant import Restaurant
 from models.user import User
 from schemas.bill import BillCreate, CheckoutCreate
@@ -27,7 +27,7 @@ _checkout_lock = threading.Lock()
 
 @router.get("/bills", response_class=HTMLResponse)
 @router.get("/bills/", response_class=HTMLResponse)
-def bills_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def bills_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bills = billing_service.list_bills(db, tenant_id=tid)
     for b in bills:
@@ -41,7 +41,7 @@ def bills_page(request: Request, db: Session = Depends(get_db), user: User = Dep
 
 @router.get("/bills/api")
 @router.get("/api/bills")
-def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bills = billing_service.list_bills(db, tenant_id=tid)
     return [
@@ -73,7 +73,7 @@ def api_list(db: Session = Depends(get_db), user: User = Depends(require_login))
 def api_create_bill(
     payload: BillCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     try:
@@ -99,7 +99,7 @@ def api_create_bill(
 
 @router.get("/bills/api/{bill_id}")
 @router.get("/api/bills/{bill_id}")
-def api_get_bill(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get_bill(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bill = billing_service.get_bill(db, bill_id, tenant_id=tid)
     if not bill:
@@ -165,7 +165,7 @@ def api_checkout(
     payload: CheckoutCreate,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin")),
 ):
     """Atomic tenant-isolated settlement of POS order."""
     tid = get_tenant_id(user)
@@ -270,7 +270,7 @@ def api_checkout(
 
 
 @router.get("/bills/receipt/{bill_id}", response_class=PlainTextResponse)
-def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin"))):
     tid = get_tenant_id(user)
     bill = billing_service.get_bill(db, bill_id, tenant_id=tid)
     if not bill:
@@ -288,7 +288,7 @@ def receipt_page_html(
     request: Request,
     width: int = Query(80),
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin")),
 ):
     """Render high-fidelity 80mm/58mm thermal receipt strictly for the caller's restaurant."""
     tid = get_tenant_id(user)

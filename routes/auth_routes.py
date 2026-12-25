@@ -21,6 +21,7 @@ from dependencies.auth import (
     get_tenant_id,
     require_login,
     require_role,
+    role_home,
     resolve_authorized_membership,
 )
 from models.audit_log import AuditLog
@@ -325,7 +326,7 @@ def _user_out(user: User, db: Optional[Session] = None) -> UserOut:
 @router.get("/login", response_class=HTMLResponse, include_in_schema=False)
 def login_page(request: Request, current_user: Optional[User] = Depends(get_current_user)):
     if current_user:
-        return RedirectResponse("/dashboard", status_code=302)
+        return RedirectResponse(role_home(current_user), status_code=302)
 
     return templates.TemplateResponse(
         request=request,
@@ -445,7 +446,7 @@ def login_form(
             status_code=403,
         )
 
-    next_url = "/dashboard"
+    next_url = role_home(user)
     if getattr(user, "is_super_admin", False):
         _establish_authenticated_user_context(db, user)
         next_url = "/admin"

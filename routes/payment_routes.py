@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
 from services import payment_service
 from schemas.payment import PaymentCreate, RefundCreate
@@ -20,7 +20,7 @@ templates = Jinja2Templates(directory="templates")
 def payments_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     payments = payment_service.list_payments(db, limit=100, tenant_id=tid)
@@ -43,13 +43,13 @@ def api_list(
     order_id: Optional[int] = None,
     method: Optional[str] = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     return payment_service.list_payments(db, order_id=order_id, method=method, tenant_id=get_tenant_id(user))
 
 
 @router.get("/api/order/{order_id}/summary")
-def api_summary(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_summary(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     try:
         return payment_service.order_payment_summary(db, order_id, tenant_id=get_tenant_id(user))
     except ValueError as e:
@@ -57,7 +57,7 @@ def api_summary(order_id: int, db: Session = Depends(get_db), user: User = Depen
 
 
 @router.get("/api/by-method")
-def api_by_method(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_by_method(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     return payment_service.payments_by_method(db, tenant_id=get_tenant_id(user))
 
 
@@ -65,7 +65,7 @@ def api_by_method(db: Session = Depends(get_db), user: User = Depends(require_lo
 def api_create(
     payload: PaymentCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_role("admin", "manager", "cashier", "staff", "owner")),
+    user: User = Depends(require_work_role("admin", "manager", "cashier", "staff", "owner")),
 ):
     tid = get_tenant_id(user)
     try:

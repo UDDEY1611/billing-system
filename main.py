@@ -46,9 +46,10 @@ from config.database import (
     set_pg_tenant_context,
 )
 from config.settings import settings
-from dependencies.auth import resolve_authorized_membership
+from dependencies.auth import resolve_authorized_membership, role_home
 from middleware.logging_middleware import RequestLoggingMiddleware
 from middleware.security_headers import SecurityHeadersMiddleware
+from middleware.manager_approval import manager_approval_gate
 from utils.rate_limit import rate_limiter
 from utils.security import decode_token, is_token_revoked
 
@@ -57,8 +58,9 @@ from models import (
     user, category, menu_item,
     customer, restaurant, subscription, table,
     order, order_item, payment, bill,
-    tax, inventory,
+    tax, inventory, approval,
 )
+from models.user import User
 
 from routes import (
     auth_routes, menu_routes, category_routes,
@@ -68,6 +70,7 @@ from routes import (
     printer_routes, bluetooth_routes, device_routes,
     setup_routes, platform_admin_routes, ai_routes,
 )
+from routes import approval_routes
 
 # Create schema tables cleanly (no demo/sample data auto-seeding)
 if is_sqlite:
@@ -197,6 +200,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.middleware("http")(manager_approval_gate)
+
 # Middleware stack
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
@@ -237,6 +242,7 @@ app.include_router(device_routes.router)
 app.include_router(setup_routes.router)
 app.include_router(platform_admin_routes.router)
 app.include_router(ai_routes.router)
+app.include_router(approval_routes.router)
 
 
 # Root navigation: Serve landing page if available, or redirect to login/dashboard
@@ -249,7 +255,10 @@ def root(request: Request):
             db = SessionLocal()
             try:
                 if not is_token_revoked(db, payload.get("jti")):
-                    return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+                    account = db.query(User).filter(User.id == payload.get("uid"), User.tenant_id == payload.get("tid")).first()
+                    if account:
+                        return RedirectResponse(url=role_home(account), status_code=status.HTTP_302_FOUND)
+                    return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
             finally:
                 db.close()
     landing_template = templates_dir / "landing.html"

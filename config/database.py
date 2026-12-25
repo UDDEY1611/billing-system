@@ -473,7 +473,7 @@ def init_db(force: bool = False):
         return
     from models import (  # noqa: F401
         user, category, menu_item, customer, restaurant, subscription,
-        table, order, order_item, payment, bill, tax, inventory, audit_log,
+        table, order, order_item, payment, bill, tax, inventory, audit_log, approval,
     )
     Base.metadata.create_all(bind=engine)
     if is_sqlite:
@@ -488,6 +488,6 @@ def drop_db():
     """Drop all tables. Dev only."""
     from models import (  # noqa: F401
         user, category, menu_item, customer, restaurant, subscription,
-        table, order, order_item, payment, bill, tax, inventory, audit_log,
+        table, order, order_item, payment, bill, tax, inventory, audit_log, approval,
     )
     Base.metadata.drop_all(bind=engine)
