@@ -1,0 +1,45 @@
+/* Staff ordering and table status controls. */
+.cart-item-note-label {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--text-muted, #aab6c8);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cart-item-note {
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  padding: 9px 10px;
+  border: 1px solid var(--border-subtle, #344155);
+  border-radius: 10px;
+  color: var(--text-main, #edf2f7);
+  background: var(--bg-surface, #111827);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.staff-inline-edit[open] {
+  padding: 10px;
+  border: 1px solid var(--border-subtle, #344155);
+  border-radius: 12px;
+  background: var(--bg-surface, #111827);
+}
+
+.staff-inline-edit summary:focus-visible,
+.cart-item-note:focus-visible,
+.staff-edit-fields input:focus-visible,
+.staff-edit-fields textarea:focus-visible,
+.staff-reason-form textarea:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .cart-item-note { font-size: 16px; }
+  .staff-inline-edit summary { min-height: 44px; }
+  .staff-edit-actions .btn { min-height: 44px; }
+}

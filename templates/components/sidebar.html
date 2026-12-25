@@ -143,7 +143,7 @@
   <div class="nav-section-title">Point of Sale</div>
   <ul class="nav-menu">
     <li class="nav-item"><a href="/orders/pos" id="nav-pos"><span class="icon">⚡</span><span>POS Billing Terminal</span></a></li>
-    <li class="nav-item"><a href="/orders/running" id="nav-running-orders"><span class="icon">{% if role == 'staff' %}📋{% else %}🪑{% endif %}</span><span>{% if role == 'staff' %}My Order Status{% else %}Running Table Orders{% endif %}</span></a></li>
+    <li class="nav-item"><a href="/orders/running" id="nav-running-orders"><span class="icon">{% if role == 'staff' %}📋{% else %}🪑{% endif %}</span><span>{% if role == 'staff' %}Staff Service{% else %}Running Table Orders{% endif %}</span></a></li>
   </ul>
   {% endif %}
 

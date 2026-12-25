@@ -92,7 +92,7 @@ function addToCart(id, name, price, isVeg) {
   currentCheckoutKey = null;
   var existing = cart.find(function (i) { return i.id === id; });
   if (existing) existing.qty += 1;
-  else cart.push({ id: id, name: name, price: parseFloat(price) || 0, qty: 1, isVeg: !!isVeg });
+  else cart.push({ id: id, name: name, price: parseFloat(price) || 0, qty: 1, isVeg: !!isVeg, notes: '' });
   renderCart();
   safeToast('Added ' + name, 'info');
 }
@@ -153,6 +153,7 @@ function renderCart() {
         '<div class="cart-item-info">' +
           '<div class="cart-item-name">' + escHtml(it.name) + '</div>' +
           '<div class="cart-item-unit-price">' + rupeeMinor(unitMinor) + ' each</div>' +
+          (window.POS_STAFF_MODE ? '<label class="cart-item-note-label">Kitchen note <textarea class="cart-item-note" data-item-notes="' + parseInt(it.id, 10) + '" rows="2" maxlength="500" placeholder="No onion, less spicy…">' + escHtml(it.notes || '') + '</textarea></label>' : '') +
         '</div>' +
         (readOnly ? '<div class="cart-item-stepper"><span class="stepper-val">Qty ' + parseInt(it.qty, 10) + '</span></div>' : '<div class="cart-item-stepper">' +
           '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', -1)">-</button>' +
@@ -218,7 +219,7 @@ async function printKOT() {
     table_id: getText('pos-table-select') ? parseInt(getText('pos-table-select'), 10) : null,
     customer_name: getText('pos-cust-name') || null,
     customer_phone: getText('pos-cust-phone') || null,
-    items: cart.map(function (i) { return { menu_item_id: i.id, quantity: i.qty }; }),
+    items: cart.map(function (i) { return { menu_item_id: i.id, quantity: i.qty, notes: i.notes || null }; }),
   };
   try {
     var res = await fetch('/orders/api', {
@@ -466,6 +467,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (table) table.value = String(window.POS_EXISTING_ORDER.table_id || '');
   }
   renderCart();
+
+  var cartItems = document.getElementById('cart-items-list');
+  if (cartItems) cartItems.addEventListener('input', function (event) {
+    var noteField = event.target.closest('[data-item-notes]');
+    if (!noteField) return;
+    var item = cart.find(function (entry) { return entry.id === Number(noteField.dataset.itemNotes); });
+    if (item) item.notes = noteField.value.slice(0, 500);
+  });
 
   var mobileCartToggle = document.getElementById('mobile-cart-toggle');
   var cartBackdrop = document.getElementById('pos-cart-backdrop');

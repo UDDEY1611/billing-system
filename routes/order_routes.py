@@ -109,6 +109,7 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
         "item_images": item_images_dict,
         "is_staff_role": role == "staff",
         "open_order": open_order,
+        "prefilled_table_id": request.query_params.get("table_id", ""),
     })
 
 
@@ -253,7 +254,7 @@ def api_create_order(
                 line = OrderItem(tenant_id=tid, restaurant_id=existing.restaurant_id, order_id=existing.id,
                     menu_item_id=menu.id, item_name=menu.name, quantity=entry.quantity,
                     unit_price=menu.price, subtotal=Decimal(str(menu.price)) * entry.quantity,
-                    notes=(payload.notes or "")[:500], status="pending", added_by=user.id)
+                    notes=(entry.notes or payload.notes or "")[:500], status="pending", added_by=user.id)
                 db.add(line); db.flush()
                 _activity(db, tid, existing.id, user.id, "item_added", f"{menu.name} x{entry.quantity}; {line.notes}", line.id)
             existing.subtotal = sum((Decimal(str(i.subtotal)) for i in existing.items), Decimal("0.00"))
@@ -285,9 +286,9 @@ def api_create_order(
         raise HTTPException(status_code=400, detail=str(e))
     if (user.role or "").lower() == "staff":
         order.handover_status = "staff_working"
-        for line in order.items:
+        for line, entry in zip(order.items, payload.items):
             line.added_by = user.id
-            line.notes = (payload.notes or "")[:500]
+            line.notes = (entry.notes or payload.notes or "")[:500]
         if order.table: order.table.status = "occupied"
         _activity(db, tid, order.id, user.id, "order_started", f"table={order.table.table_number if order.table else ''}")
         db.commit()
@@ -385,6 +386,7 @@ def api_get(order_id: int, db: Session = Depends(get_db), user: User = Depends(r
                 "unit_price": it.unit_price,
                 "subtotal": it.subtotal,
                 "status": getattr(it, "status", "pending"),
+                "notes": getattr(it, "notes", None),
             }
             for it in (o.items or [])
         ],
