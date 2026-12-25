@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -417,7 +417,7 @@ def login_form(
     set_pg_auth_lookup(db)
     identifier = email.strip().lower()
     user = db.query(User).filter(
-        (User.email.ilike(identifier)) | (User.username == identifier)
+        (User.email.ilike(identifier)) | (func.lower(User.username) == identifier)
     ).first()
 
     if not user or not verify_password(password, getattr(user, "hashed_password", "")):
@@ -647,7 +647,7 @@ def api_login(payload: UserLogin, request: Request, response: Response, db: Sess
         raise HTTPException(status_code=400, detail="Email or username is required")
 
     user = db.query(User).filter(
-        (User.email.ilike(identifier)) | (User.username == identifier)
+        (User.email.ilike(identifier)) | (func.lower(User.username) == identifier)
     ).first()
 
     if not user or not verify_password(payload.password, getattr(user, "hashed_password", "")):

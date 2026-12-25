@@ -302,7 +302,7 @@
             <td>{{ 'Active' if s.is_active else 'Disabled' }}</td>
             <td>
               {% if s.id != user.id %}
-              <button type="button" class="btn btn-danger btn-sm" onclick="deactivateStaff({{ s.id }})">Disable</button>
+              <button type="button" class="btn btn-{{ 'danger' if s.is_active else 'primary' }} btn-sm" onclick="setStaffActive({{ s.id }}, {{ 'false' if s.is_active else 'true' }})">{{ 'Disable' if s.is_active else 'Enable' }}</button>
               {% else %}
               <span style="color:var(--text-dim);font-size:12px;">Owner</span>
               {% endif %}
@@ -344,10 +344,23 @@
       }
     });
   }
-  window.deactivateStaff = async function(id) {
-    if (!confirm('Disable this staff account?')) return;
-    var r = await fetch('/api/staff/' + id, { method: 'DELETE' });
-    if (r.ok) window.location.reload();
+  window.setStaffActive = async function(id, isActive) {
+    var action = isActive ? 'enable' : 'disable';
+    if (!confirm((isActive ? 'Enable' : 'Disable') + ' this staff account?')) return;
+    if (st) st.textContent = (isActive ? 'Enabling' : 'Disabling') + ' staff account...';
+    try {
+      var r = await fetch('/api/staff/' + id, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({is_active: isActive})
+      });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.detail || 'Could not ' + action + ' staff account');
+      window.location.reload();
+    } catch (err) {
+      if (st) st.textContent = err.message;
+      else alert(err.message);
+    }
   };
 })();
 </script>
