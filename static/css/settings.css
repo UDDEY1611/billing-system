@@ -1,0 +1,55 @@
+.settings-shell {
+  width: min(100%, 1080px);
+  min-width: 0;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+.settings-shell > .content-card {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.settings-shell .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.settings-shell .form-group,
+.settings-shell input,
+.settings-shell select {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.settings-shell .data-table {
+  width: 100%;
+}
+
+.staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .settings-shell .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .settings-shell > .content-card {
+    padding: 16px !important;
+  }
+
+  #staff-accounts-card > div[style] {
+    padding: 0 !important;
+  }
+}
