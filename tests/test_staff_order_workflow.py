@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from main import app
 
@@ -61,11 +62,29 @@ def test_staff_to_cashier_workflow_uses_one_order_and_one_bill():
         "items":[{"menu_item_id":menu.json()["id"],"quantity":2,"notes":"Less spicy"}]}, headers=staff_h)
     assert started.status_code == 200, started.text
     order_id = started.json()["id"]
+
+    transferred_payload = {"username": "flow_staff_transfer_" + suffix, "email": "flow_staff_transfer_" + suffix + "@example.test",
+        "password": "StaffPass123!", "full_name": "Transferred Staff", "phone": str(9000000000 + int(suffix[3:8], 16) % 99999999), "role": "staff"}
+    transferred_res = client.post("/api/staff", json=transferred_payload, headers=owner_h)
+    assert transferred_res.status_code == 200, transferred_res.text
+    transferred_h = _login(client, transferred_res.json()["username"], transferred_payload["password"])
+    assert client.put(f"/orders/api/staff/tables/{table_id}/assignment",
+        json={"staff_user_id": transferred_res.json()["id"]}, headers=owner_h).status_code == 200
+    assert any(row["id"] == order_id for row in client.get("/orders/api/running", headers=transferred_h).json())
+    assert all(row["id"] != order_id for row in client.get("/orders/api/running", headers=staff_h).json())
+    assert client.get(f"/orders/api/{order_id}/kot", headers=transferred_h).status_code == 200
+    assert client.get(f"/orders/kot-html/{order_id}", headers=transferred_h).status_code == 200
     more = client.post(f"/orders/api/{order_id}/items", json={"items":[
-        {"menu_item_id":extra.json()["id"],"quantity":1,"notes":"No onion"}]}, headers=staff_h)
+        {"menu_item_id":extra.json()["id"],"quantity":1,"notes":"No onion"}]}, headers=transferred_h)
     assert more.status_code == 200, more.text
     assert more.json()["id"] == order_id
     assert more.json()["total_amount"] == 220
+    assert any(row["id"] == order_id for row in client.get("/orders/api/staff/history", headers=transferred_h).json())
+    denied = client.post(f"/orders/api/{order_id}/items", json={"items":[
+        {"menu_item_id":extra.json()["id"],"quantity":1}]}, headers=staff_h)
+    assert denied.status_code == 403
+    assert client.put(f"/orders/api/staff/tables/{table_id}/assignment",
+        json={"staff_user_id":staff["id"]}, headers=owner_h).status_code == 200
 
     order = client.get(f"/orders/api/{order_id}", headers=owner_h)
     # Existing manager detail endpoint verifies item quantities and immutable menu prices.
@@ -126,3 +145,9 @@ def test_staff_to_cashier_workflow_uses_one_order_and_one_bill():
     assert history.status_code == 200 and any(row["id"] == order_id for row in history.json())
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
+
+
+def test_staff_login_lands_on_staff_service_board():
+    from dependencies.auth import role_home
+    assert role_home(SimpleNamespace(role="staff")) == "/orders/running"
+    assert role_home(SimpleNamespace(role="cashier")) == "/orders/pos"

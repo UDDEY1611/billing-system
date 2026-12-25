@@ -139,7 +139,15 @@ def api_running_orders(
         Order.status != "cancelled",
     )
     if role == "staff":
-        query = query.filter(Order.created_by == user.id, Order.handover_status.in_(("staff_working", "returned")))
+        assigned_table_ids = [a.table_id for a in db.query(TableAssignment).filter(
+            TableAssignment.tenant_id == get_tenant_id(user),
+            TableAssignment.staff_user_id == user.id,
+            TableAssignment.released_at.is_(None),
+        ).all()]
+        query = query.filter(
+            Order.table_id.in_(assigned_table_ids) if assigned_table_ids else Order.id == -1,
+            Order.handover_status.in_(("staff_working", "returned")),
+        )
     elif role == "cashier":
         query = query.filter(Order.handover_status == "cashier_queue")
     orders = query.order_by(Order.created_at.asc(), Order.id.asc()).limit(200).all()
@@ -398,7 +406,7 @@ def api_get_kot(order_id: int, db: Session = Depends(get_db), user: User = Depen
     o = order_service.get_order(db, order_id, tenant_id=get_tenant_id(user))
     if not o:
         raise HTTPException(404, "Order not found")
-    if (user.role or "").lower() == "staff" and (o.created_by != user.id or not _assignment(db, get_tenant_id(user), o.table_id, user.id)):
+    if (user.role or "").lower() == "staff" and not _staff_has_table_access(db, get_tenant_id(user), o, user.id):
         raise HTTPException(403, "You cannot access this table order")
     return {
         "order_id": o.id,
@@ -431,7 +439,7 @@ def kot_page_html(
     o = order_service.get_order(db, order_id, tenant_id=tid)
     if not o:
         raise HTTPException(status_code=404, detail="Order not found")
-    if (user.role or "").lower() == "staff" and (o.created_by != user.id or not _assignment(db, tid, o.table_id, user.id)):
+    if (user.role or "").lower() == "staff" and not _staff_has_table_access(db, tid, o, user.id):
         raise HTTPException(status_code=403, detail="You cannot access this table order")
     if width not in (58, 80):
         raise HTTPException(status_code=400, detail="Paper width must be 58 or 80 mm")
@@ -571,6 +579,11 @@ def _assignment(db, tid, table_id, staff_id=None):
     return q.first()
 
 
+def _staff_has_table_access(db, tid, order, staff_id):
+    """Current table assignment controls access, including after a transfer."""
+    return bool(order and order.table_id and _assignment(db, tid, order.table_id, staff_id))
+
+
 @router.get("/staff", response_class=HTMLResponse)
 def staff_dashboard(request: Request, user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin"))):
     role = (user.role or "staff").lower()
@@ -654,7 +667,7 @@ def add_order_items(order_id: int, payload: dict = Body(...), db: Session = Depe
     role = (user.role or "").lower()
     if not order or order.is_paid or order.status == "cancelled": raise HTTPException(404, "Open order not found")
     if order.handover_status not in ("staff_working", "returned"): raise HTTPException(409, "Order is already with cashier")
-    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+    if role == "staff" and not _staff_has_table_access(db, tid, order, user.id):
         raise HTTPException(403, "You cannot change this table order")
     added = []
     for row in payload.get("items", []):
@@ -685,7 +698,7 @@ def update_item_status(item_id: int, payload: dict = Body(...), db: Session = De
     if allowed.get(item.status) != status: raise HTTPException(409, "Invalid item status transition")
     if status == "served" and role not in ("staff", "manager", "owner", "admin"): raise HTTPException(403, "Only floor staff can mark items served")
     order = db.query(Order).filter(Order.id == item.order_id, Order.tenant_id == tid).with_for_update().first()
-    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+    if role == "staff" and not _staff_has_table_access(db, tid, order, user.id):
         raise HTTPException(403, "You cannot update this order")
     item.status = status
     if status == "served": item.served_by = user.id; item.served_at = datetime.utcnow()
@@ -704,7 +717,7 @@ def correct_order_item(item_id: int, payload: dict = Body(...), db: Session = De
     order = db.query(Order).filter(Order.id == item.order_id, Order.tenant_id == tid).with_for_update().first()
     if order.is_paid or order.handover_status not in ("staff_working", "returned"):
         raise HTTPException(409, "Order is locked after cashier handover")
-    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+    if role == "staff" and not _staff_has_table_access(db, tid, order, user.id):
         raise HTTPException(403, "You cannot correct this table order")
     before = f"quantity={item.quantity}; notes={item.notes or ''}"
     try: qty = int(payload.get("quantity", item.quantity))
@@ -724,7 +737,7 @@ def handover_order(order_id: int, db: Session = Depends(get_db), user: User = De
     tid = get_tenant_id(user); role = (user.role or "").lower()
     order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid).with_for_update().first()
     if not order or order.is_paid: raise HTTPException(404, "Open order not found")
-    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+    if role == "staff" and not _staff_has_table_access(db, tid, order, user.id):
         raise HTTPException(403, "You cannot hand over this order")
     if order.handover_status == "cashier_queue": return {"ok": True, "status": order.handover_status}
     if any(i.status != "served" for i in order.items): raise HTTPException(409, "Serve every item before handover")
@@ -750,7 +763,7 @@ def request_cancellation(order_id: int, payload: dict = Body(...), db: Session =
     if not reason: raise HTTPException(400, "A cancellation reason is required")
     tid = get_tenant_id(user); order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid, Order.is_paid.is_(False)).first()
     if not order: raise HTTPException(404, "Open order not found")
-    if (user.role or "").lower() == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+    if (user.role or "").lower() == "staff" and not _staff_has_table_access(db, tid, order, user.id):
         raise HTTPException(403, "You cannot request cancellation for this order")
     row = CancellationRequest(tenant_id=tid, restaurant_id=user.restaurant_id, order_id=order.id, requested_by_id=user.id, reason=reason[:500])
     db.add(row); _activity(db, tid, order.id, user.id, "cancellation_requested", reason[:500]); db.commit()
@@ -806,8 +819,12 @@ def staff_history(date_from: str | None = None, date_to: str | None = None, staf
                   db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin"))):
     tid = get_tenant_id(user); role = (user.role or "").lower()
     q = db.query(Order).filter(Order.tenant_id == tid, Order.order_type == "dine-in")
-    if role == "staff": q = q.filter(Order.created_by == user.id)
-    elif staff_id: q = q.filter(Order.created_by == staff_id)
+    history_staff_id = user.id if role == "staff" else staff_id
+    if history_staff_id:
+        acted_orders = db.query(OrderActivity.order_id).filter(
+            OrderActivity.tenant_id == tid, OrderActivity.actor_id == history_staff_id
+        )
+        q = q.filter((Order.created_by == history_staff_id) | Order.id.in_(acted_orders))
     if date_from:
         try: q = q.filter(Order.created_at >= datetime.fromisoformat(date_from))
         except ValueError: raise HTTPException(400, "date_from must be YYYY-MM-DD")
