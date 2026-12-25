@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if is_staff_view %}My Order Status{% else %}Running Table Orders{% endif %} — UH Billing System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=34">
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/desktop-layout.css">
+  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  <style>
+    .running-orders-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+    .running-order-card{background:var(--bg-surface-elevated);border:1px solid var(--border-subtle);border-radius:14px;padding:18px;min-width:0}
+    .running-order-card.is-ready{border-color:#10b981;box-shadow:0 0 0 1px rgba(16,185,129,.2)}
+    .running-order-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .running-order-heading h2{font-size:18px;margin:0 0 4px}
+    .running-order-meta{color:var(--text-muted);font-size:12px;line-height:1.5}
+    .running-order-items{list-style:none;margin:14px 0;padding:0}
+    .running-order-items li{padding:7px 0;border-bottom:1px solid var(--border-subtle)}
+    .running-order-update{min-height:22px;margin:8px 0;color:#34d399;font-weight:700;font-size:13px}
+    .running-order-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .running-order-actions .btn{flex:1}
+    .running-empty{padding:28px 16px;text-align:center;color:var(--text-muted)}
+    @media(max-width:600px){.running-orders-grid{grid-template-columns:1fr}.running-order-card{padding:14px}}
+  </style>
+</head>
+<body data-staff-view="{{ 'true' if is_staff_view else 'false' }}" data-can-bill="{{ 'true' if can_bill_orders else 'false' }}">
+  {% include "components/sidebar.html" %}
+  <div class="main-wrapper">
+    {% include "components/navbar.html" %}
+    <main class="content-body">
+      <section class="content-card">
+        <div class="card-header-bar">
+          <div>
+            <h1 class="card-title">{% if is_staff_view %}My dine-in order status{% else %}Running table orders{% endif %}</h1>
+            <p style="color:var(--text-muted);margin-top:6px">Kitchen updates appear automatically. The board refreshes every few seconds.</p>
+          </div>
+          {% if can_bill_orders %}<a href="/orders/pos" class="btn btn-secondary">Open POS</a>{% endif %}
+        </div>
+        <p id="running-orders-message" role="status" aria-live="polite">Loading orders…</p>
+        <div id="running-orders-list" class="running-orders-grid" style="margin-top:14px"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/app.js?v=43"></script>
+  <script src="/static/js/order-status.js?v=1"></script>
+</body>
+</html>

@@ -21,14 +21,23 @@
 		<main class="content-body pos-content-body">
 			<div class="pos-screen-heading">
 				<div>
+					{% if open_order %}
+					<h2>Bill Table {{ open_order.table_number or '—' }}</h2>
+					<p>{{ open_order.kot_number or open_order.order_number }} · Existing kitchen order</p>
+					{% elif is_staff_role %}
+					<h2>Create a dine-in KOT</h2>
+					<p>Choose a table and send the order to the kitchen.</p>
+					{% else %}
 					<h2>Build a bill</h2>
 					<p>Select menu products, set quantities, then settle the order.</p>
+					{% endif %}
 				</div>
+				{% if is_staff_role %}<a class="btn btn-secondary" href="/orders/running">Track my orders</a>{% endif %}
 				<span class="pos-tax-note">Tax: {{ tax_percent|default(5) }}%</span>
 			</div>
 
 			<div class="pos-container">
-				<section class="pos-catalog-panel" aria-label="Product catalog">
+				<section class="pos-catalog-panel" aria-label="Product catalog" {% if open_order %}style="display:none"{% endif %}>
 					<div class="pos-filter-bar">
 						<label class="pos-search-wrapper">
 							<span class="search-icon" aria-hidden="true">⌕</span>
@@ -79,25 +88,27 @@
 					</div>
 
 					<div class="cart-meta-bar">
-						<select id="pos-order-type" class="meta-control" aria-label="Order type">
+						<select id="pos-order-type" class="meta-control" aria-label="Order type" {% if is_staff_role or open_order %}disabled{% endif %}>
 							<option value="dine-in">Dine-in</option>
+							{% if not is_staff_role %}
 							<option value="takeaway">Takeaway</option>
+							{% endif %}
 						</select>
-						<select id="pos-table-select" class="meta-control" aria-label="Dining table">
+						<select id="pos-table-select" class="meta-control" aria-label="Dining table" {% if is_staff_role %}required{% endif %} {% if open_order %}disabled{% endif %}>
 							<option value="">No table</option>
 							{% for table in tables if table.is_active %}
 							<option value="{{ table.id }}">{{ table.table_number }} · {{ table.status|title }}</option>
 							{% endfor %}
 						</select>
-                                                <select id="parcel-charge-select" class="meta-control" aria-label="Parcel charge">
+						<select id="parcel-charge-select" class="meta-control" aria-label="Parcel charge" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
                                                         <option value="0">No parcel</option>
                                                         <option value="10">Parcel ₹10</option>
                                                         <option value="20">Parcel ₹20</option>
                                                         <option value="30">Parcel ₹30</option>
                                                         <option value="40">Parcel ₹40</option>
                                                 </select>
-						<input id="pos-cust-name" class="meta-control" type="text" placeholder="Customer name" autocomplete="name">
-						<input id="pos-cust-phone" class="meta-control" type="tel" placeholder="Phone number" autocomplete="tel">
+						<input id="pos-cust-name" class="meta-control" type="text" placeholder="Customer name" autocomplete="name" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
+						<input id="pos-cust-phone" class="meta-control" type="tel" placeholder="Phone number" autocomplete="tel" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
 					</div>
 
 					<div id="cart-items-list" class="cart-items-list" aria-live="polite"></div>
@@ -105,11 +116,17 @@
 					<div class="cart-summary">
 						<div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0.00</span></div>
 						<div class="summary-row"><span>Tax / GST ({{ tax_percent|default(5) }}%)</span><span id="cart-tax">₹0.00</span></div>
-                                                        <div class="summary-row"><span>Parcel</span><span id="cart-parcel">₹0.00</span></div>
+						<div class="summary-row" {% if is_staff_role or open_order %}style="display:none"{% endif %}><span>Parcel</span><span id="cart-parcel">₹0.00</span></div>
 						<div class="summary-row total-row"><span>Total</span><span id="cart-total" class="total-amount">₹0.00</span></div>
 						<div class="cart-actions">
+							{% if is_staff_role %}
+							<button type="button" class="btn btn-primary btn-kot" onclick="printKOT()">Send KOT to kitchen</button>
+							{% elif open_order %}
+							<button type="button" class="btn btn-primary btn-pay-now" onclick="openCheckoutModal()">Bill this table</button>
+							{% else %}
 							<button type="button" class="btn btn-secondary btn-kot" onclick="printKOT()">Kitchen ticket</button>
 							<button type="button" class="btn btn-primary btn-pay-now" onclick="openCheckoutModal()">Settle &amp; bill</button>
+							{% endif %}
 						</div>
 					</div>
 				</aside>
@@ -118,8 +135,9 @@
 	</div>
 
 	{% include "components/payment_modal.html" %}
-	<script src="/static/js/app.js?v=42"></script>
-	<script src="/static/js/pos.js?v=20"></script>
+	<script src="/static/js/app.js?v=44"></script>
+	<script>window.POS_EXISTING_ORDER = {{ open_order|tojson }}; window.POS_STAFF_MODE = {{ 'true' if is_staff_role else 'false' }};</script>
+	<script src="/static/js/pos.js?v=21"></script>
 
 <script>
   /* UPI config for the payment modal — populated from /settings/api/upi-info */

@@ -51,6 +51,7 @@ def orders_page(request: Request, db: Session = Depends(get_db), user: User = De
 @router.get("/pos", response_class=HTMLResponse)
 def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_work_role("cashier", "staff", "manager", "owner", "admin"))):
     tid = get_tenant_id(user)
+    role = (user.role or "staff").lower()
     items = menu_service.list_items(db, tenant_id=tid)
     cats = category_service.list_categories(db, tenant_id=tid)
     tables = table_service.list_tables(db, tenant_id=tid)
@@ -58,6 +59,30 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
     tax_percent = float(restaurant.tax_percent) if restaurant and restaurant.tax_percent is not None else 5.0
 
     item_images_dict = {item.id: item.image_url for item in items if item.image_url}
+    open_order = None
+    requested_order_id = request.query_params.get("existing_order_id")
+    if requested_order_id:
+        if role not in ("cashier", "manager", "owner", "admin"):
+            raise HTTPException(status_code=403, detail="Only cashiers and managers can bill an existing table order")
+        try:
+            existing_order = order_service.get_order(db, int(requested_order_id), tenant_id=tid)
+        except (TypeError, ValueError):
+            existing_order = None
+        if not existing_order or existing_order.order_type != "dine-in" or existing_order.is_paid or existing_order.bill_id or existing_order.status == "cancelled":
+            raise HTTPException(status_code=404, detail="Open dine-in order not found")
+        open_order = {
+            "id": existing_order.id,
+            "order_number": existing_order.order_number,
+            "kot_number": existing_order.kot_number,
+            "table_id": existing_order.table_id,
+            "table_number": existing_order.table.table_number if existing_order.table else None,
+            "customer_name": existing_order.customer.name if existing_order.customer else "",
+            "customer_phone": existing_order.customer.phone if existing_order.customer else "",
+            "items": [
+                {"id": line.menu_item_id, "name": line.item_name, "price": float(line.unit_price), "qty": line.quantity}
+                for line in existing_order.items
+            ],
+        }
 
     return templates.TemplateResponse(request, "pos.html", {
         "menu_items": items,
@@ -69,7 +94,52 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
         "tax_percent": tax_percent,
         "user": user,
         "item_images": item_images_dict,
+        "is_staff_role": role == "staff",
+        "open_order": open_order,
     })
+
+
+@router.get("/running", response_class=HTMLResponse)
+def running_orders_page(
+    request: Request,
+    user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin")),
+):
+    role = (user.role or "staff").lower()
+    return templates.TemplateResponse(
+        request=request,
+        name="order_status.html",
+        context={"user": user, "is_staff_view": role == "staff", "can_bill_orders": role != "staff"},
+    )
+
+
+@router.get("/api/running")
+def api_running_orders(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin")),
+):
+    role = (user.role or "staff").lower()
+    query = db.query(Order).filter(
+        Order.tenant_id == get_tenant_id(user),
+        Order.order_type == "dine-in",
+        Order.is_paid.is_(False),
+        Order.status != "cancelled",
+    )
+    if role == "staff":
+        query = query.filter(Order.created_by == user.id)
+    orders = query.order_by(Order.created_at.asc(), Order.id.asc()).limit(200).all()
+    return [
+        {
+            "id": order.id,
+            "order_number": order.order_number,
+            "kot_number": order.kot_number,
+            "status": order.status,
+            "table_number": order.table.table_number if order.table else None,
+            "created_at": format_local_datetime(order.created_at, "%d %b %Y, %I:%M %p") if order.created_at else "",
+            "customer_name": order.customer.name if order.customer else "",
+            "items": [{"name": item.item_name, "quantity": item.quantity} for item in order.items],
+        }
+        for order in orders
+    ]
 
 
 @router.get("/api")
@@ -132,6 +202,11 @@ def api_create_order(
     user: User = Depends(require_work_role("cashier", "staff", "manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
+    if (user.role or "").lower() == "staff":
+        if payload.order_type != "dine-in":
+            raise HTTPException(status_code=403, detail="Staff accounts can create dine-in KOT orders only")
+        if not payload.table_id:
+            raise HTTPException(status_code=400, detail="Select a table before sending a KOT")
     items_payload = [
         {"menu_item_id": item.menu_item_id, "quantity": item.quantity}
         for item in payload.items
