@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manager approvals — UH Billing System</title><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/mobile.css"><link rel="stylesheet" href="/static/css/theme.css"><link rel="stylesheet" href="/static/css/desktop-layout.css"><link rel="stylesheet" href="/static/css/pos-theme.css"></head><body>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manager approvals — UH Billing System</title><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/mobile.css"><link rel="stylesheet" href="/static/css/theme.css"><link rel="stylesheet" href="/static/css/desktop-layout.css"><link rel="stylesheet" href="/static/css/pos-theme.css">  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+</head><body>
 {% include "components/sidebar.html" %}<div class="main-wrapper">{% include "components/navbar.html" %}<div class="content-body">
 <section class="content-card">
   <div class="card-header-bar"><h1>Manager approvals</h1><p>Review proposed changes before they are applied.</p></div>
@@ -36,4 +37,5 @@ async function decideApproval(id, approve) {
   } catch (error) { status.textContent = error.message; }
 }
 </script>
+  <script src="/static/js/app.js?v=43"></script>
 </body></html>

@@ -18,6 +18,7 @@
     .form-group label { display:block; font-size:12px; margin-bottom:6px; opacity:.85; }
     .form-group input, .form-group select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.25); color:inherit; }
   </style>
+  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -282,5 +283,6 @@ async function finishSetup() {
   if (res.ok) { window.location.href = '/dashboard'; }
 }
 </script>
+  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>

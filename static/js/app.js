@@ -13,23 +13,8 @@
 (function () {
   function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
 
-  var ITEMS = [
-    { section: 'MAIN OPERATIONS', links: [
-      { href: '/dashboard',  icon: '\uD83D\uDCCA', label: 'Dashboard' },
-      { href: '/orders/',    icon: '\uD83D\uDCCB', label: 'Orders' },
-      { href: '/bills/',     icon: '\uD83E\uDDFE', label: 'Bills & Receipts' },
-      { href: '/payments/',  icon: '\uD83D\uDCB3', label: 'Payments' },
-      { href: '/tables/',    icon: '\uD83E\uDE91', label: 'Dining Tables' }
-    ]},
-    { section: 'MANAGEMENT', links: [
-      { href: '/menu/',       icon: '\uD83C\uDF54', label: 'Menu Items' },
-      { href: '/categories/', icon: '\uD83C\uDFF7\uFE0F', label: 'Categories' },
-      { href: '/customers/',  icon: '\uD83D\uDC65', label: 'Customers' },
-      { href: '/inventory/',  icon: '\uD83D\uDCE6', label: 'Inventory & Stock' },
-      { href: '/reports/',    icon: '\uD83D\uDCC8', label: 'Sales Reports' },
-      { href: '/settings/',   icon: '\u2699\uFE0F', label: 'Settings' }
-    ]}
-  ];
+  // Read the server-rendered navigation so mobile follows the signed-in role.
+  var ITEMS = [];
 
   /* ---- helpers ---- */
   function el(tag, styles, html) {
@@ -58,6 +43,25 @@
   function buildDrawer() {
     if (document.getElementById('uh-drawer')) return;
 
+    ITEMS = [];
+    var sourceSidebar = document.querySelector('.sidebar');
+    if (sourceSidebar) {
+      sourceSidebar.querySelectorAll('.nav-section-title').forEach(function (title) {
+        var list = title.nextElementSibling;
+        if (!list || !list.matches('.nav-menu')) return;
+        var links = [];
+        list.querySelectorAll('a[href]').forEach(function (anchor) {
+          var spans = anchor.querySelectorAll('span');
+          links.push({
+            href: anchor.getAttribute('href'),
+            icon: spans.length ? spans[0].textContent.trim() : '',
+            label: spans.length > 1 ? spans[1].textContent.trim() : anchor.textContent.trim()
+          });
+        });
+        if (links.length) ITEMS.push({ section: title.textContent.trim(), links: links });
+      });
+    }
+
     var drawer = el('aside', [
       'position:fixed', 'top:0', 'left:0', 'bottom:0',
       'width:280px', 'max-width:84vw',
@@ -84,18 +88,21 @@
       + '<button id="uh-drawer-close" type="button" style="width:34px;height:34px;border:none;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;cursor:pointer;font-size:16px;display:grid;place-items:center;">&#10005;</button>';
     drawer.appendChild(head);
 
-    // -------- POS button --------
-    var posBtn = el('a',
-      'display:flex;align-items:center;justify-content:center;gap:8px;' +
-      'margin:16px 16px 12px;padding:14px 16px;' +
-      'background:linear-gradient(135deg,#d2691e,#b85614);' +
-      'color:#ffffff;text-decoration:none;border-radius:12px;' +
-      'font-size:15px;font-weight:800;' +
-      'box-shadow:0 6px 18px rgba(210,105,30,.4);'
-    );
-    posBtn.href = '/orders/pos';
-    posBtn.innerHTML = '<span style="font-size:18px;">\u26A1</span><span>Open POS Terminal</span>';
-    drawer.appendChild(posBtn);
+    // Only show the POS shortcut when the server-rendered role permits it.
+    var posSource = sourceSidebar && sourceSidebar.querySelector('.sidebar-pos-btn');
+    if (posSource) {
+      var posBtn = el('a',
+        'display:flex;align-items:center;justify-content:center;gap:8px;' +
+        'margin:16px 16px 12px;padding:14px 16px;' +
+        'background:linear-gradient(135deg,#d2691e,#b85614);' +
+        'color:#ffffff;text-decoration:none;border-radius:12px;' +
+        'font-size:15px;font-weight:800;' +
+        'box-shadow:0 6px 18px rgba(210,105,30,.4);'
+      );
+      posBtn.href = posSource.getAttribute('href');
+      posBtn.innerHTML = '<span style="font-size:18px;">\u26A1</span><span>' + posSource.textContent.trim() + '</span>';
+      drawer.appendChild(posBtn);
+    }
 
     // -------- nav sections --------
     ITEMS.forEach(function (group) {
