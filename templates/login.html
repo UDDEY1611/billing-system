@@ -42,8 +42,8 @@
         {% if error %}<div style="color:red; margin-bottom:15px; font-size:14px;">{{ error }}</div>{% endif %}
         
         <form method="POST" action="/login" class="auth-form">
-          <label>Email address</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="email" placeholder="you@restaurant.com" required></div>
+          <label>Email or username</label>
+          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="text" autocomplete="username" placeholder="you@restaurant.com or cashier username" required></div>
           <label>Password</label>
           <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="password" type="password" placeholder="Enter your password" required></div>
           <button class="submit-btn" type="submit">Sign in to dashboard <i class="fa-solid fa-arrow-right"></i></button>
