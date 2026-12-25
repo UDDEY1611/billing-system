@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.inventory import InventoryItem, RecipeIngredient, Supplier, PurchaseRecord, Expense
 from models.menu_item import MenuItem
 from models.user import User
@@ -52,7 +52,7 @@ def _purchase_matches_payload(purchase: PurchaseRecord, payload: PurchaseCreate)
 def inventory_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     items = inventory_service.list_items(db, tenant_id=tid)
@@ -134,7 +134,7 @@ def create_inventory_form(
 
 
 @router.get("/api/items")
-def api_items(low_stock_only: bool = False, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_items(low_stock_only: bool = False, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     if low_stock_only:
         return inventory_service.low_stock_items(db, tenant_id=tid)
@@ -197,7 +197,7 @@ def api_movements(
     movement_type: Optional[str] = None,
     limit: int = 100,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     return inventory_service.list_movements(
         db, inventory_item_id, movement_type, limit, tenant_id=get_tenant_id(user)
@@ -209,7 +209,7 @@ def api_movement(
     payload: StockMovementCreate,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_role("admin", "manager", "owner", "cashier")),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     try:
@@ -234,7 +234,7 @@ def api_movement(
 def api_list_recipes(
     menu_item_id: Optional[int] = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     q = db.query(RecipeIngredient).filter(RecipeIngredient.tenant_id == tid)
@@ -275,7 +275,7 @@ def api_create_recipe(
 
 
 @router.get("/api/suppliers")
-def api_suppliers(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_suppliers(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     return db.query(Supplier).filter(Supplier.tenant_id == get_tenant_id(user)).order_by(Supplier.name).all()
 
 
@@ -365,7 +365,7 @@ def api_list_purchases(
     inventory_item_id: Optional[int] = None,
     limit: int = Query(100, ge=1, le=200),
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     query = db.query(PurchaseRecord).filter(PurchaseRecord.tenant_id == tid)
@@ -380,7 +380,7 @@ def api_list_purchases(
 def api_get_purchase(
     purchase_id: int,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     purchase = db.query(PurchaseRecord).filter(
         PurchaseRecord.id == purchase_id,
@@ -495,7 +495,7 @@ def api_create_purchase(
 def api_expenses(
     include_voided: bool = False,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     query = db.query(Expense).filter(Expense.tenant_id == get_tenant_id(user))
     if not include_voided:

@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manager approvals — UH Billing System</title><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/mobile.css"><link rel="stylesheet" href="/static/css/theme.css"><link rel="stylesheet" href="/static/css/desktop-layout.css"><link rel="stylesheet" href="/static/css/pos-theme.css"></head><body>
+{% include "components/sidebar.html" %}<div class="main-wrapper">{% include "components/navbar.html" %}<div class="content-body">
+<section class="content-card">
+  <div class="card-header-bar"><h1>Manager approvals</h1><p>Review proposed changes before they are applied.</p></div>
+  <div id="approval-status" role="status" aria-live="polite"></div>
+  <div class="table-responsive">
+    <table class="data-table"><thead><tr><th>Submitted</th><th>Manager</th><th>Change</th><th>Details</th><th>Status</th><th>Review</th></tr></thead>
+      <tbody>
+      {% for item in requests %}
+        <tr>
+          <td>{{ item.created_at }}</td><td>{{ item.submitted_by }}</td>
+          <td><code>{{ item.method }}</code> {{ item.path }}</td>
+          <td><pre style="max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</pre></td>
+          <td>{{ item.status }}</td>
+          <td>{% if item.status == 'pending' %}<button class="btn btn-primary btn-sm" type="button" onclick="decideApproval({{ item.id }}, true)">Approve &amp; apply</button> <button class="btn btn-danger btn-sm" type="button" onclick="decideApproval({{ item.id }}, false)">Reject</button>{% else %}{{ item.reviewer_note or '—' }}{% endif %}</td>
+        </tr>
+      {% else %}<tr><td colspan="6">No manager change requests yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section></div></div>
+<script>
+async function decideApproval(id, approve) {
+  const action = approve ? 'approve and apply' : 'reject';
+  if (!confirm('Are you sure you want to ' + action + ' this manager change?')) return;
+  const status = document.getElementById('approval-status');
+  status.textContent = 'Processing request…';
+  try {
+    const response = await fetch('/api/approvals/' + id + '/decision', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({approve: approve})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || 'Could not review request');
+    window.location.reload();
+  } catch (error) { status.textContent = error.message; }
+}
+</script>
+</body></html>

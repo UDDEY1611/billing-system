@@ -5,7 +5,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.order import Order
 from models.restaurant import Restaurant
 from models.user import User
@@ -40,7 +40,7 @@ def _serialize_order_summary(o) -> dict:
 
 @router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
-def orders_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def orders_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     orders = order_service.list_orders(db, tenant_id=tid)
     for o in orders:
@@ -49,7 +49,7 @@ def orders_page(request: Request, db: Session = Depends(get_db), user: User = De
 
 
 @router.get("/pos", response_class=HTMLResponse)
-def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_work_role("cashier", "staff", "manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     items = menu_service.list_items(db, tenant_id=tid)
     cats = category_service.list_categories(db, tenant_id=tid)
@@ -73,7 +73,7 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
 
 
 @router.get("/api")
-def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     orders = order_service.list_orders(db, tenant_id=get_tenant_id(user))
     return [_serialize_order_summary(o) for o in orders]
 
@@ -81,7 +81,7 @@ def api_list(db: Session = Depends(get_db), user: User = Depends(require_login))
 @router.get("/kitchen", response_class=HTMLResponse)
 def kitchen_page(
     request: Request,
-    user: User = Depends(require_role("kitchen", "staff", "manager")),
+    user: User = Depends(require_work_role("kitchen", "manager", "owner", "admin")),
 ):
     return templates.TemplateResponse(
         request=request,
@@ -93,7 +93,7 @@ def kitchen_page(
 @router.get("/api/kitchen")
 def api_kitchen_orders(
     db: Session = Depends(get_db),
-    user: User = Depends(require_role("kitchen", "staff", "manager")),
+    user: User = Depends(require_work_role("kitchen", "manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     orders = (
@@ -129,7 +129,7 @@ def api_kitchen_orders(
 def api_create_order(
     payload: OrderCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("cashier", "staff", "manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     items_payload = [
@@ -192,7 +192,7 @@ def api_patch_order_status(
     payload: OrderUpdateStatus,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_role("kitchen", "staff", "manager")),
+    user: User = Depends(require_work_role("kitchen", "manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     try:
@@ -206,14 +206,14 @@ def api_patch_order_status(
 
 
 @router.get("/api/recent")
-def api_recent_orders(limit: int = 5, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_recent_orders(limit: int = 5, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     safe_limit = max(1, min(limit, 50))
     orders = order_service.list_orders(db, limit=safe_limit, tenant_id=get_tenant_id(user))
     return [_serialize_order_summary(o) for o in orders]
 
 
 @router.get("/api/{order_id}")
-def api_get(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     o = order_service.get_order(db, order_id, tenant_id=get_tenant_id(user))
     if not o:
         raise HTTPException(404, "Order not found")
@@ -250,7 +250,7 @@ def api_get(order_id: int, db: Session = Depends(get_db), user: User = Depends(r
 
 
 @router.get("/api/{order_id}/kot")
-def api_get_kot(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get_kot(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("kitchen", "cashier", "staff", "manager", "owner", "admin"))):
     o = order_service.get_order(db, order_id, tenant_id=get_tenant_id(user))
     if not o:
         raise HTTPException(404, "Order not found")
@@ -278,7 +278,7 @@ def kot_page_html(
     request: Request,
     width: int = Query(80),
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("kitchen", "cashier", "staff", "manager", "owner", "admin")),
 ):
     """Render 80mm/58mm thermal Kitchen Order Ticket (KOT) for the tenant."""
     tid = get_tenant_id(user)

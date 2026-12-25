@@ -19,11 +19,12 @@ from models.inventory import (
     Expense,
 )
 from models.audit_log import AuditLog, RevokedToken
+from models.approval import ApprovalRequest
 
 __all__ = [
     "User", "Category", "MenuItem", "Customer", "Restaurant", "RestaurantMembership",
     "SubscriptionPlan", "RestaurantSubscription",
     "DiningTable", "Order", "OrderItem", "Payment", "Bill",
     "Tax", "InventoryItem", "StockMovement", "RecipeIngredient", "Supplier",
-    "PurchaseRecord", "Expense", "AuditLog", "RevokedToken",
+    "PurchaseRecord", "Expense", "AuditLog", "RevokedToken", "ApprovalRequest",
 ]

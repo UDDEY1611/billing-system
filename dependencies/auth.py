@@ -252,3 +252,28 @@ def require_role(*roles):
             detail=f"Access denied. Requires one of roles: {', '.join(roles)}",
         )
     return role_checker
+
+
+def require_work_role(*roles):
+    """Require an explicit work-area role; unlike require_role this is strict."""
+    normalized_roles = {r.lower() for r in roles}
+
+    def role_checker(user: User = Depends(require_login)) -> User:
+        user_role = (getattr(user, "role", "") or "staff").lower()
+        if getattr(user, "is_super_admin", False) or user_role in normalized_roles:
+            return user
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account does not have access to this work area.",
+        )
+
+    return role_checker
+
+
+def role_home(user: User) -> str:
+    role = (getattr(user, "role", "") or "staff").lower()
+    if role == "kitchen":
+        return "/orders/kitchen"
+    if role in {"cashier", "staff"}:
+        return "/orders/pos"
+    return "/dashboard"

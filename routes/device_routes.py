@@ -6,7 +6,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.restaurant import Restaurant
 from models.user import User
 from utils.receipt import format_receipt_80, format_receipt_58
@@ -42,7 +42,7 @@ def _save_device_config(db: Session, tenant_id: str, data: dict):
 @router.get("/", response_class=HTMLResponse)
 def devices_page(
     request: Request,
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
     db: Session = Depends(get_db),
 ):
     tid = get_tenant_id(user)
@@ -62,7 +62,7 @@ def devices_page(
 
 @router.get("/api/config")
 def get_config(
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
     db: Session = Depends(get_db),
 ):
     return _load_device_config(db, get_tenant_id(user))
@@ -96,7 +96,7 @@ def update_config(
 @router.post("/api/test-print")
 def test_print(
     payload: dict,
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
     db: Session = Depends(get_db),
 ):
     tenant_id = get_tenant_id(user)

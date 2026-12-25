@@ -4,7 +4,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
 from services import customer_service
 from schemas.customer import CustomerCreate
@@ -18,7 +18,7 @@ templates = Jinja2Templates(directory="templates")
 def customers_page(
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     customers = customer_service.list_customers(db, tenant_id=get_tenant_id(user))
     return templates.TemplateResponse(
@@ -29,12 +29,12 @@ def customers_page(
 
 
 @router.get("/api")
-def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin"))):
     return customer_service.list_customers(db, tenant_id=get_tenant_id(user))
 
 
 @router.get("/api/{customer_id}")
-def api_get(customer_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get(customer_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin"))):
     c = customer_service.get_customer(db, customer_id, tenant_id=get_tenant_id(user))
     if not c:
         raise HTTPException(status_code=404, detail="Customer not found")

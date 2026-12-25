@@ -29,6 +29,11 @@
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
   <div class="content-body">
+    {% if user and user.role|lower == 'manager' %}
+    <div class="content-card" style="margin-bottom:18px"><div class="card-header-bar"><span class="card-title">Manager workbench</span></div><p>Your role can review all operations. Changes to menu, inventory, tables, customers, restaurant settings, and devices are sent to the owner/admin for approval before they are applied.</p></div>
+    {% elif user and user.role|lower in ('owner', 'admin') %}
+    <div class="content-card" style="margin-bottom:18px"><div class="card-header-bar"><span class="card-title">Admin workbench</span></div><p>{{ pending_approvals }} manager change{{ '' if pending_approvals == 1 else 's' }} awaiting review. <a href="/approvals">Review manager approvals</a></p></div>
+    {% endif %}
 
     <!-- Welcome Banner -->
     <div class="welcome-banner">

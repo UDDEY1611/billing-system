@@ -1,4 +1,7 @@
 <aside class="sidebar">
+  {% set role = (user.role or 'staff')|lower if user else 'staff' %}
+  {% set is_manager = role in ['admin', 'owner', 'manager'] or (user and user.is_super_admin) %}
+  {% if is_manager %}
   <a href="/dashboard" class="sidebar-brand">
     <div class="brand-icon">🍔</div>
     <div class="brand-info">
@@ -6,21 +9,27 @@
       <span>POS & Billing</span>
     </div>
   </a>
-
+  {% else %}
+  <a href="{% if role == 'kitchen' %}/orders/kitchen{% else %}/orders/pos{% endif %}" class="sidebar-brand">
+    <div class="brand-icon">🍔</div>
+    <div class="brand-info"><h2>UH Billing System</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else 'POS & Billing' }}</span></div>
+  </a>
+  {% endif %}
+  {% if role != 'kitchen' %}
   <a href="/orders/pos" class="btn btn-primary sidebar-pos-btn">
     <span>⚡</span> POS Terminal
   </a>
+  {% endif %}
 
+  {% if is_manager %}
   <div class="nav-section-title">Main Operations</div>
   <ul class="nav-menu">
-    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager', 'staff', 'kitchen']) %}
     <li class="nav-item">
       <a href="/orders/kitchen" id="nav-kitchen">
         <span class="icon">🍳</span>
         <span>Kitchen Display</span>
       </a>
     </li>
-    {% endif %}
     <li class="nav-item">
       <a href="/dashboard" id="nav-dashboard">
         <span class="icon">📊</span>
@@ -79,7 +88,6 @@
         <span>Inventory & Stock</span>
       </a>
     </li>
-    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager']) %}
     <li class="nav-item">
       <a href="/inventory/operations" id="nav-inventory-operations">
         <span class="icon">🚚</span>
@@ -92,7 +100,6 @@
         <span>Expenses</span>
       </a>
     </li>
-    {% endif %}
     <li class="nav-item">
       <a href="/reports/" id="nav-reports">
         <span class="icon">📈</span>
@@ -111,6 +118,9 @@
         <span>Settings</span>
       </a>
     </li>
+    {% if role in ['owner', 'admin'] %}
+    <li class="nav-item"><a href="/approvals" id="nav-approvals"><span class="icon">✅</span><span>Manager Approvals</span></a></li>
+    {% endif %}
     {% if user and user.is_super_admin %}
     <li class="nav-item">
       <a href="/admin" id="nav-platform-admin">
@@ -120,6 +130,13 @@
     </li>
     {% endif %}
   </ul>
+  {% elif role == 'kitchen' %}
+  <div class="nav-section-title">Kitchen</div>
+  <ul class="nav-menu"><li class="nav-item"><a href="/orders/kitchen" id="nav-kitchen"><span class="icon">🍳</span><span>Kitchen Display</span></a></li></ul>
+  {% else %}
+  <div class="nav-section-title">Point of Sale</div>
+  <ul class="nav-menu"><li class="nav-item"><a href="/orders/pos" id="nav-pos"><span class="icon">⚡</span><span>POS Billing Terminal</span></a></li></ul>
+  {% endif %}
 
   <div class="sidebar-footer">
     <div class="user-badge">
