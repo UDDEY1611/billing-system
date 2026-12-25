@@ -33,6 +33,7 @@ class CheckoutOrder(BaseModel):
 
 class CheckoutCreate(BaseModel):
     order: CheckoutOrder
+    existing_order_id: Optional[int] = Field(default=None, gt=0)
     discount: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
     parcel_charge: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
     payment_method: str = "cash"

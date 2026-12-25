@@ -165,7 +165,7 @@ def api_checkout(
     payload: CheckoutCreate,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin")),
+    user: User = Depends(require_work_role("manager", "cashier", "owner", "admin")),
 ):
     """Atomic tenant-isolated settlement of POS order."""
     tid = get_tenant_id(user)
@@ -190,19 +190,32 @@ def api_checkout(
         with _checkout_lock:
             for attempt in range(3):
                 try:
-                    order = order_service.create_order(
-                        db=db,
-                        customer_id=order_data.customer_id,
-                        items=items_payload,
-                        table_id=order_data.table_id,
-                        order_type=order_data.order_type,
-                        created_by=user_id,
-                        notes=order_data.notes,
-                        customer_name=order_data.customer_name,
-                        customer_phone=order_data.customer_phone,
-                        tenant_id=tid,
-                        commit=False,
-                    )
+                    if payload.existing_order_id:
+                        order = order_service.get_order(
+                            db, payload.existing_order_id, tenant_id=tid
+                        )
+                        if not order:
+                            raise HTTPException(status_code=404, detail="Open order not found")
+                        if order.is_paid or order.bill_id:
+                            raise HTTPException(status_code=409, detail="This order has already been billed")
+                        if order.status == "cancelled":
+                            raise HTTPException(status_code=409, detail="Cancelled orders cannot be billed")
+                        if order.order_type != "dine-in":
+                            raise HTTPException(status_code=400, detail="Only dine-in orders can be settled from the running table board")
+                    else:
+                        order = order_service.create_order(
+                            db=db,
+                            customer_id=order_data.customer_id,
+                            items=items_payload,
+                            table_id=order_data.table_id,
+                            order_type=order_data.order_type,
+                            created_by=user_id,
+                            notes=order_data.notes,
+                            customer_name=order_data.customer_name,
+                            customer_phone=order_data.customer_phone,
+                            tenant_id=tid,
+                            commit=False,
+                        )
 
                     bill = billing_service.create_bill(
                         db=db,

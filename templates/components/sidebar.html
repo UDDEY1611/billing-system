@@ -43,6 +43,12 @@
       </a>
     </li>
     <li class="nav-item">
+      <a href="/orders/running" id="nav-running-orders">
+        <span class="icon">🪑</span>
+        <span>Open Table Orders</span>
+      </a>
+    </li>
+    <li class="nav-item">
       <a href="/bills/" id="nav-bills">
         <span class="icon">🧾</span>
         <span>Bills & Receipts</span>
@@ -135,7 +141,10 @@
   <ul class="nav-menu"><li class="nav-item"><a href="/orders/kitchen" id="nav-kitchen"><span class="icon">🍳</span><span>Kitchen Display</span></a></li></ul>
   {% else %}
   <div class="nav-section-title">Point of Sale</div>
-  <ul class="nav-menu"><li class="nav-item"><a href="/orders/pos" id="nav-pos"><span class="icon">⚡</span><span>POS Billing Terminal</span></a></li></ul>
+  <ul class="nav-menu">
+    <li class="nav-item"><a href="/orders/pos" id="nav-pos"><span class="icon">⚡</span><span>POS Billing Terminal</span></a></li>
+    <li class="nav-item"><a href="/orders/running" id="nav-running-orders"><span class="icon">{% if role == 'staff' %}📋{% else %}🪑{% endif %}</span><span>{% if role == 'staff' %}My Order Status{% else %}Running Table Orders{% endif %}</span></a></li>
+  </ul>
   {% endif %}
 
   <div class="sidebar-footer">

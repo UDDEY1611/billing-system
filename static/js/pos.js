@@ -126,6 +126,7 @@ function renderCart() {
   }
 
   var subtotalMinor = 0, qty = 0, html = '';
+  var readOnly = !!window.POS_EXISTING_ORDER;
   cart.forEach(function (it) {
     var unitMinor = toMinorUnits(it.price);
     var subMinor = unitMinor * it.qty;
@@ -137,13 +138,12 @@ function renderCart() {
           '<div class="cart-item-name">' + escHtml(it.name) + '</div>' +
           '<div class="cart-item-unit-price">' + rupeeMinor(unitMinor) + ' each</div>' +
         '</div>' +
-        '<div class="cart-item-stepper">' +
+        (readOnly ? '<div class="cart-item-stepper"><span class="stepper-val">Qty ' + parseInt(it.qty, 10) + '</span></div>' : '<div class="cart-item-stepper">' +
           '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', -1)">-</button>' +
           '<span class="stepper-val">' + parseInt(it.qty, 10) + '</span>' +
-          '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', 1)">+</button>' +
-        '</div>' +
+        '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', 1)">+</button></div>') +
         '<div class="cart-item-subtotal">' + rupeeMinor(subMinor) + '</div>' +
-        '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + parseInt(it.id, 10) + ')">&times;</button>' +
+        (readOnly ? '' : '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + parseInt(it.id, 10) + ')">&times;</button>') +
       '</div>';
   });
   listEl.innerHTML = html;
@@ -192,6 +192,10 @@ function shouldPrintKitchenKOT() {
 }
 async function printKOT() {
   if (!cart.length) { safeToast('Add items to cart first!', 'warning'); return; }
+  if (window.POS_STAFF_MODE && !getText('pos-table-select')) {
+    safeToast('Select a table before sending the KOT.', 'warning');
+    return;
+  }
   var payload = {
     order_type: getText('pos-order-type') || 'dine-in',
     table_id: getText('pos-table-select') ? parseInt(getText('pos-table-select'), 10) : null,
@@ -377,6 +381,7 @@ async function processPaymentAndBill() {
 
     var checkoutPayload = {
       order: orderPayload,
+      existing_order_id: window.POS_EXISTING_ORDER ? window.POS_EXISTING_ORDER.id : null,
       discount: discount,
       parcel_charge: getParcelCharge(),
       payment_method: selectedPaymentMethod,
@@ -432,6 +437,15 @@ async function processPaymentAndBill() {
 /* ==================== init ==================== */
 document.addEventListener('DOMContentLoaded', function () {
   console.log('[pos.js] DOM ready');
+  if (window.POS_EXISTING_ORDER) {
+    cart = (window.POS_EXISTING_ORDER.items || []).map(function (item) {
+      return { id: Number(item.id), name: item.name, price: Number(item.price) || 0, qty: Number(item.qty) || 1, isVeg: false };
+    });
+    var orderType = document.getElementById('pos-order-type');
+    var table = document.getElementById('pos-table-select');
+    if (orderType) orderType.value = 'dine-in';
+    if (table) table.value = String(window.POS_EXISTING_ORDER.table_id || '');
+  }
   renderCart();
 
   document.querySelectorAll('.pos-item-card').forEach(function (card) {
