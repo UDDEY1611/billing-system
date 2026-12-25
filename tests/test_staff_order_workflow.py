@@ -53,9 +53,12 @@ def test_staff_to_cashier_workflow_uses_one_order_and_one_bill():
         json={"staff_user_id": staff["id"]}, headers=owner_h)
     assert assigned.status_code == 200, assigned.text
     assert [r["id"] for r in client.get("/orders/api/staff/tables", headers=staff_h).json()] == [table_id]
+    pos_page = client.get(f"/orders/pos?table_id={table_id}", headers=staff_h)
+    assert pos_page.status_code == 200
+    assert f'value="{table_id}" selected' in pos_page.text
 
     started = client.post("/orders/api", json={"order_type":"dine-in", "table_id":table_id,
-        "notes":"Less spicy", "items":[{"menu_item_id":menu.json()["id"],"quantity":2}]}, headers=staff_h)
+        "items":[{"menu_item_id":menu.json()["id"],"quantity":2,"notes":"Less spicy"}]}, headers=staff_h)
     assert started.status_code == 200, started.text
     order_id = started.json()["id"]
     more = client.post(f"/orders/api/{order_id}/items", json={"items":[
@@ -67,6 +70,9 @@ def test_staff_to_cashier_workflow_uses_one_order_and_one_bill():
     order = client.get(f"/orders/api/{order_id}", headers=owner_h)
     # Existing manager detail endpoint verifies item quantities and immutable menu prices.
     assert order.status_code == 200
+    notes_by_name = {line["item_name"]: line["notes"] for line in order.json()["items"]}
+    assert notes_by_name["Workflow Meal"] == "Less spicy"
+    assert notes_by_name["Extra Sauce"] == "No onion"
     item_ids = [line["id"] for line in order.json()["items"]]
     for item_id in item_ids:
         first = client.patch(f"/orders/api/items/{item_id}/status", json={"status":"preparing"}, headers=owner_h)

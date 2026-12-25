@@ -9,6 +9,7 @@ VALID_ORDER_STATUSES = {"pending", "preparing", "ready", "completed", "cancelled
 class OrderItemCreate(BaseModel):
     menu_item_id: int = Field(..., gt=0)
     quantity: int = Field(default=1, ge=1, le=1000)
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 
 class OrderCreate(BaseModel):

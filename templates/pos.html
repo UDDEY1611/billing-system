@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/mobile.css?v=35">
   <link rel="stylesheet" href="/static/css/pos-mobile.css?v=1">
+  <link rel="stylesheet" href="/static/css/staff-workflow.css?v=1">
 </head>
 <body class="pos-page{% if open_order %} pos-existing-order{% endif %}" data-tax-percent="{{ tax_percent|default(5) }}">
 	{% include "components/sidebar.html" %}
@@ -98,7 +99,7 @@
 						<select id="pos-table-select" class="meta-control" aria-label="Dining table" {% if is_staff_role %}required{% endif %} {% if open_order %}disabled{% endif %}>
 							<option value="">No table</option>
 							{% for table in tables if table.is_active %}
-							<option value="{{ table.id }}">{{ table.table_number }} · {{ table.status|title }}</option>
+							<option value="{{ table.id }}" {% if prefilled_table_id|string == table.id|string %}selected{% endif %}>{{ table.table_number }} · {{ table.status|title }}</option>
 							{% endfor %}
 						</select>
 						<select id="parcel-charge-select" class="meta-control" aria-label="Parcel charge" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
@@ -147,7 +148,7 @@
 	{% include "components/payment_modal.html" %}
 	<script src="/static/js/app.js?v=44"></script>
 	<script>window.POS_EXISTING_ORDER = {{ open_order|tojson }}; window.POS_STAFF_MODE = {{ 'true' if is_staff_role else 'false' }};</script>
-	<script src="/static/js/pos.js?v=21"></script>
+	<script src="/static/js/pos.js?v=22"></script>
 
 <script>
   /* UPI config for the payment modal — populated from /settings/api/upi-info */
