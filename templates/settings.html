@@ -287,8 +287,9 @@
           <button type="submit" class="btn btn-primary">+ Add Staff Account</button>
         </div>
       </div>
-      <p id="staff-status" style="font-size:12.5px;margin-top:8px;color:var(--text-dim);"></p>
     </form>
+
+    <p id="staff-status" role="status" aria-live="polite" style="font-size:13px;margin:0 0 12px;color:var(--text-dim);"></p>
 
     <div class="table-responsive">
       <table class="data-table">
@@ -373,13 +374,17 @@
     if (!confirm('Permanently remove ' + username + '? They will no longer be able to log in. Sales and audit history will be kept.')) return;
     if (st) st.textContent = 'Removing staff account...';
     try {
-      var r = await fetch('/api/staff/' + id, {method:'DELETE'});
+      var r = await fetch('/api/staff/' + id, {method:'DELETE', credentials:'same-origin'});
       var d = await r.json().catch(function(){ return {}; });
       if (!r.ok) throw new Error(d.detail || 'Could not remove staff account');
       if (st) st.textContent = d.message || 'Staff account removed.';
       window.location.reload();
     } catch (err) {
-      if (st) st.textContent = err.message;
+      if (st) {
+        st.textContent = err.message || 'Could not remove staff account.';
+        st.style.color = 'var(--danger, #ef4444)';
+        st.scrollIntoView({behavior:'smooth', block:'center'});
+      }
       else alert(err.message);
     }
   };

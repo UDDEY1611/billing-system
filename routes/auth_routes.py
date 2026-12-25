@@ -1187,24 +1187,57 @@ def api_delete_staff(
 
     # Keep historical business and audit rows while removing the login account.
     # These attribution columns are nullable and do not carry the user's login data.
-    for table_name, column_name in (
-        ("orders", "created_by"),
-        ("payments", "processed_by"),
-        ("stock_movements", "recorded_by"),
-        ("expenses", "voided_by"),
-        ("bills", "cancelled_by"),
-        ("audit_logs", "user_id"),
-    ):
-        db.execute(
-            text(
-                f"UPDATE {table_name} SET {column_name} = NULL "
-                f"WHERE {column_name} = :staff_id AND tenant_id = :tenant_id"
-            ),
-            {"staff_id": removed_id, "tenant_id": tid},
-        )
+    try:
+        for table_name, column_name in (
+            ("orders", "created_by"),
+            ("payments", "processed_by"),
+            ("stock_movements", "recorded_by"),
+            ("expenses", "voided_by"),
+            ("bills", "cancelled_by"),
+            ("audit_logs", "user_id"),
+        ):
+            db.execute(
+                text(
+                    f"UPDATE {table_name} SET {column_name} = NULL "
+                    f"WHERE {column_name} = :staff_id AND tenant_id = :tenant_id"
+                ),
+                {"staff_id": removed_id, "tenant_id": tid},
+            )
 
-    db.delete(target)
-    db.commit()
+        db.delete(target)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        logger.warning(
+            "Staff removal blocked by a database reference: user_id=%s tenant_id=%s",
+            removed_id,
+            tid,
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=409,
+            detail="This account is still referenced by a record. No changes were saved.",
+        ) from exc
+    except DBAPIError as exc:
+        db.rollback()
+        sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
+            exc.orig, "pgcode", None
+        )
+        logger.exception(
+            "Staff removal failed: user_id=%s tenant_id=%s sqlstate=%s",
+            removed_id,
+            tid,
+            sqlstate,
+        )
+        if sqlstate == "42501":
+            raise HTTPException(
+                status_code=403,
+                detail="The database blocked this removal. No changes were saved; contact support.",
+            ) from exc
+        raise HTTPException(
+            status_code=500,
+            detail="Could not remove this account. No changes were saved; please try again.",
+        ) from exc
     log_audit(
         db, "STAFF_REMOVED", user=user, resource="user", resource_id=removed_id,
         details=f"username={removed_name}", request=request,
