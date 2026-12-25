@@ -12,9 +12,10 @@
   <link rel="stylesheet" href="/static/css/theme.css?v=1">
   <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
+  <link rel="stylesheet" href="/static/css/pos-mobile.css?v=1">
 </head>
-<body data-tax-percent="{{ tax_percent|default(5) }}">
+<body class="pos-page{% if open_order %} pos-existing-order{% endif %}" data-tax-percent="{{ tax_percent|default(5) }}">
 	{% include "components/sidebar.html" %}
 	<div class="main-wrapper pos-main-wrapper">
 		{% include "components/navbar.html" %}
@@ -81,10 +82,10 @@
 					</div>
 				</section>
 
-				<aside class="pos-cart-panel" aria-label="Current bill">
+				<aside class="pos-cart-panel" id="pos-cart-panel" aria-label="Current bill">
 					<div class="cart-header">
 						<h3>Current bill <span id="cart-badge-count" class="cart-item-count">0</span></h3>
-						<button type="button" class="btn-clear-cart" onclick="clearCart()">Clear</button>
+						{% if not open_order %}<button type="button" class="btn-clear-cart" onclick="clearCart()">Clear</button>{% endif %}
 					</div>
 
 					<div class="cart-meta-bar">
@@ -132,6 +133,15 @@
 				</aside>
 			</div>
 		</main>
+	</div>
+
+	<div id="pos-cart-backdrop" aria-hidden="true"></div>
+	<div id="mobile-pos-bar">
+		<button type="button" id="mobile-cart-toggle" aria-controls="pos-cart-panel" aria-expanded="false">
+			<span id="mobile-cart-count">0</span>
+			<span id="mobile-cart-label">{% if is_staff_role %}Review KOT{% elif open_order %}Review bill{% else %}View order{% endif %}</span>
+			<strong id="mobile-cart-total">₹0.00</strong>
+		</button>
 	</div>
 
 	{% include "components/payment_modal.html" %}

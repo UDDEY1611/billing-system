@@ -1,0 +1,89 @@
+/* Shared desktop frame and responsive dashboard sizing. */
+.dashboard-page {
+  min-width: 0;
+  font-family: var(--font-body, "DM Sans", sans-serif);
+  background: var(--bg-app, #0b0f19);
+}
+
+.dashboard-page .sidebar {
+  width: 240px !important;
+  padding: 20px 14px !important;
+  gap: 0 !important;
+  backdrop-filter: none;
+}
+
+.dashboard-page .main-wrapper {
+  width: calc(100% - 240px);
+  min-width: 0;
+  margin-left: 240px !important;
+}
+
+.dashboard-page .content-body {
+  width: 100%;
+  max-width: 1680px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: clamp(18px, 2.2vw, 36px) clamp(16px, 2.5vw, 40px);
+}
+
+.dashboard-page .content-card,
+.dashboard-page .stat-card,
+.dashboard-page .dashboard-grid > * {
+  min-width: 0;
+}
+
+.dashboard-page .stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: clamp(12px, 1.4vw, 20px);
+  margin-bottom: 24px;
+}
+
+.dashboard-page .stat-card {
+  padding: clamp(16px, 1.5vw, 22px);
+  border-radius: 16px;
+}
+
+.dashboard-page .stat-value {
+  max-width: 100%;
+  font-size: clamp(22px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page .dashboard-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, .85fr);
+  gap: clamp(14px, 1.5vw, 22px);
+}
+
+.dashboard-page .dashboard-grid--split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+
+.dashboard-page .quick-actions-grid {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+
+.dashboard-page .chart-container { min-width: 0; }
+
+@media (max-width: 1100px) {
+  .dashboard-page .dashboard-grid,
+  .dashboard-page .dashboard-grid--split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-page .main-wrapper {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+  .dashboard-page .content-body {
+    padding: 16px 12px 28px !important;
+  }
+  .dashboard-page .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-page .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
