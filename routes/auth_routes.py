@@ -1179,6 +1179,8 @@ def api_delete_staff(
         raise HTTPException(status_code=404, detail="Staff account not found")
     if target.id == user.id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
+    if (target.role or "").strip().lower() not in _STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Only staff, cashier, kitchen, and manager accounts can be removed here")
 
     target.is_active = False
     target.token_version = (getattr(target, "token_version", 1) or 1) + 1
