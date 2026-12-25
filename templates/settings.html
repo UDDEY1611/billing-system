@@ -369,7 +369,7 @@
     }
   };
   window.removeStaff = async function(id, username) {
-    if (!confirm('Remove ' + username + '? This disables login and keeps their sales and audit history.')) return;
+    if (!confirm('Permanently remove ' + username + '? They will no longer be able to log in. Sales and audit history will be kept.')) return;
     if (st) st.textContent = 'Removing staff account...';
     try {
       var r = await fetch('/api/staff/' + id, {method:'DELETE'});

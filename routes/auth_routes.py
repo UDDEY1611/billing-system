@@ -1182,11 +1182,34 @@ def api_delete_staff(
     if (target.role or "").strip().lower() not in _STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Only staff, cashier, kitchen, and manager accounts can be removed here")
 
-    target.is_active = False
-    target.token_version = (getattr(target, "token_version", 1) or 1) + 1
+    removed_id = target.id
+    removed_name = target.username
+
+    # Keep historical business and audit rows while removing the login account.
+    # These attribution columns are nullable and do not carry the user's login data.
+    for table_name, column_name in (
+        ("orders", "created_by"),
+        ("payments", "processed_by"),
+        ("stock_movements", "recorded_by"),
+        ("expenses", "voided_by"),
+        ("bills", "cancelled_by"),
+        ("audit_logs", "user_id"),
+    ):
+        db.execute(
+            text(
+                f"UPDATE {table_name} SET {column_name} = NULL "
+                f"WHERE {column_name} = :staff_id AND tenant_id = :tenant_id"
+            ),
+            {"staff_id": removed_id, "tenant_id": tid},
+        )
+
+    db.delete(target)
     db.commit()
-    log_audit(db, "STAFF_DEACTIVATED", user=user, resource="user", resource_id=target.id, request=request)
-    return {"status": "success", "message": "Staff account deactivated"}
+    log_audit(
+        db, "STAFF_REMOVED", user=user, resource="user", resource_id=removed_id,
+        details=f"username={removed_name}", request=request,
+    )
+    return {"status": "success", "message": "Staff account permanently removed"}
 
 
 @router.get("/api/auth/audit-logs")
