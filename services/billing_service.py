@@ -141,6 +141,12 @@ def create_bill(
     order.total_amount = rounded_total
     order.bill_id = bill.id
     order.billed_at = now
+    order.handover_status = "billed"
+    if order.is_paid:
+        if order.order_type == "dine-in" and order.handed_over_by is not None:
+            order.status = "completed"
+        if order.table:
+            order.table.status = "free"
 
     if commit:
         db.commit()

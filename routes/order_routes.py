@@ -1,5 +1,7 @@
 import html as _html
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from datetime import datetime, timezone
+from decimal import Decimal
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -9,6 +11,10 @@ from dependencies.auth import get_tenant_id, require_login, require_role, requir
 from models.order import Order
 from models.restaurant import Restaurant
 from models.user import User
+from models.table import DiningTable
+from models.menu_item import MenuItem
+from models.order_item import OrderItem
+from models.staff_workflow import TableAssignment, OrderActivity, StaffShift, CancellationRequest
 from schemas.order import OrderCreate, OrderUpdateStatus
 from services import category_service, menu_service, order_service, table_service
 from utils.audit import log_audit
@@ -55,6 +61,11 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
     items = menu_service.list_items(db, tenant_id=tid)
     cats = category_service.list_categories(db, tenant_id=tid)
     tables = table_service.list_tables(db, tenant_id=tid)
+    if role == "staff":
+        assigned_ids = [a.table_id for a in db.query(TableAssignment).filter(
+            TableAssignment.tenant_id == tid, TableAssignment.staff_user_id == user.id,
+            TableAssignment.released_at.is_(None)).all()]
+        tables = [t for t in tables if t.id in assigned_ids]
     restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
     tax_percent = float(restaurant.tax_percent) if restaurant and restaurant.tax_percent is not None else 5.0
 
@@ -70,6 +81,8 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
             existing_order = None
         if not existing_order or existing_order.order_type != "dine-in" or existing_order.is_paid or existing_order.bill_id or existing_order.status == "cancelled":
             raise HTTPException(status_code=404, detail="Open dine-in order not found")
+        if role == "cashier" and existing_order.handover_status != "cashier_queue":
+            raise HTTPException(status_code=404, detail="Order is not waiting for cashier review")
         open_order = {
             "id": existing_order.id,
             "order_number": existing_order.order_number,
@@ -79,7 +92,7 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
             "customer_name": existing_order.customer.name if existing_order.customer else "",
             "customer_phone": existing_order.customer.phone if existing_order.customer else "",
             "items": [
-                {"id": line.menu_item_id, "name": line.item_name, "price": float(line.unit_price), "qty": line.quantity}
+                {"id": line.menu_item_id, "name": line.item_name, "price": float(line.unit_price), "qty": line.quantity, "notes": line.notes}
                 for line in existing_order.items
             ],
         }
@@ -108,7 +121,7 @@ def running_orders_page(
     return templates.TemplateResponse(
         request=request,
         name="order_status.html",
-        context={"user": user, "is_staff_view": role == "staff", "can_bill_orders": role != "staff"},
+        context={"user": user, "is_staff_view": role == "staff", "can_bill_orders": role != "staff", "is_manager_view": role in ("manager", "owner", "admin")},
     )
 
 
@@ -125,8 +138,12 @@ def api_running_orders(
         Order.status != "cancelled",
     )
     if role == "staff":
-        query = query.filter(Order.created_by == user.id)
+        query = query.filter(Order.created_by == user.id, Order.handover_status.in_(("staff_working", "returned")))
+    elif role == "cashier":
+        query = query.filter(Order.handover_status == "cashier_queue")
     orders = query.order_by(Order.created_at.asc(), Order.id.asc()).limit(200).all()
+    actor_ids = {item.added_by for order in orders for item in order.items if item.added_by}
+    actor_names = {u.id: (u.full_name or u.username) for u in db.query(User).filter(User.id.in_(actor_ids)).all()} if actor_ids else {}
     return [
         {
             "id": order.id,
@@ -136,7 +153,15 @@ def api_running_orders(
             "table_number": order.table.table_number if order.table else None,
             "created_at": format_local_datetime(order.created_at, "%d %b %Y, %I:%M %p") if order.created_at else "",
             "customer_name": order.customer.name if order.customer else "",
-            "items": [{"name": item.item_name, "quantity": item.quantity} for item in order.items],
+            "handover_status": order.handover_status,
+            "return_reason": order.return_reason,
+            "total_amount": float(order.total_amount),
+            "handed_over_at": order.handed_over_at.isoformat() if order.handed_over_at else None,
+            "items": [{"id": item.id, "name": item.item_name, "quantity": item.quantity, "status": item.status,
+                       "notes": item.notes, "unit_price": float(item.unit_price),
+                       "added_at": item.added_at.isoformat() if item.added_at else None,
+                       "added_by": item.added_by,
+                       "added_by_name": actor_names.get(item.added_by)} for item in order.items],
         }
         for order in orders
     ]
@@ -187,7 +212,7 @@ def api_kitchen_orders(
             "notes": order.notes,
             "created_at": format_local_datetime(order.created_at, "%d %b %Y, %I:%M %p") if order.created_at else "",
             "items": [
-                {"name": item.item_name, "quantity": item.quantity}
+                {"id": item.id, "name": item.item_name, "quantity": item.quantity, "status": item.status, "notes": item.notes}
                 for item in order.items
             ],
         }
@@ -207,6 +232,36 @@ def api_create_order(
             raise HTTPException(status_code=403, detail="Staff accounts can create dine-in KOT orders only")
         if not payload.table_id:
             raise HTTPException(status_code=400, detail="Select a table before sending a KOT")
+        table = db.query(DiningTable).filter(DiningTable.id == payload.table_id,
+            DiningTable.tenant_id == tid, DiningTable.is_active.is_(True)).with_for_update().first()
+        if not table:
+            raise HTTPException(status_code=404, detail="Table not found")
+        if not _assignment(db, tid, payload.table_id, user.id):
+            raise HTTPException(status_code=403, detail="This table is not assigned to you")
+        handed_over = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == payload.table_id,
+            Order.is_paid.is_(False), Order.status != "cancelled", Order.handover_status == "cashier_queue").first()
+        if handed_over:
+            raise HTTPException(status_code=409, detail="This table order is already with the cashier")
+        existing = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == payload.table_id,
+            Order.is_paid.is_(False), Order.status != "cancelled",
+            Order.handover_status.in_(("staff_working", "returned"))).with_for_update().first()
+        if existing:
+            for entry in payload.items:
+                menu = db.query(MenuItem).filter(MenuItem.id == entry.menu_item_id,
+                    MenuItem.tenant_id == tid, MenuItem.is_available.is_(True)).first()
+                if not menu: raise HTTPException(status_code=400, detail="Menu item is unavailable")
+                line = OrderItem(tenant_id=tid, restaurant_id=existing.restaurant_id, order_id=existing.id,
+                    menu_item_id=menu.id, item_name=menu.name, quantity=entry.quantity,
+                    unit_price=menu.price, subtotal=Decimal(str(menu.price)) * entry.quantity,
+                    notes=(payload.notes or "")[:500], status="pending", added_by=user.id)
+                db.add(line); db.flush()
+                _activity(db, tid, existing.id, user.id, "item_added", f"{menu.name} x{entry.quantity}; {line.notes}", line.id)
+            existing.subtotal = sum((Decimal(str(i.subtotal)) for i in existing.items), Decimal("0.00"))
+            existing.total_amount = existing.subtotal; existing.status = "pending"; existing.handover_status = "staff_working"
+            existing.return_reason = None
+            db.commit()
+            return {"id": existing.id, "order_number": existing.order_number, "kot_number": existing.kot_number,
+                    "total_amount": float(existing.total_amount), "status": existing.status, "additional_items": True}
     items_payload = [
         {"menu_item_id": item.menu_item_id, "quantity": item.quantity}
         for item in payload.items
@@ -223,9 +278,19 @@ def api_create_order(
             customer_phone=payload.customer_phone,
             created_by=user.id if hasattr(user, "id") else None,
             tenant_id=tid,
+            commit=(user.role or "").lower() != "staff",
         )
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
+    if (user.role or "").lower() == "staff":
+        order.handover_status = "staff_working"
+        for line in order.items:
+            line.added_by = user.id
+            line.notes = (payload.notes or "")[:500]
+        if order.table: order.table.status = "occupied"
+        _activity(db, tid, order.id, user.id, "order_started", f"table={order.table.table_number if order.table else ''}")
+        db.commit()
     return {
         "id": order.id,
         "order_number": order.order_number,
@@ -269,6 +334,8 @@ def api_patch_order_status(
     db: Session = Depends(get_db),
     user: User = Depends(require_work_role("kitchen", "manager", "owner", "admin")),
 ):
+    if payload.status == "cancelled":
+        raise HTTPException(status_code=409, detail="Order cancellation requires a reason and manager approval")
     tid = get_tenant_id(user)
     try:
         o = order_service.update_status(db, order_id, payload.status, tenant_id=tid)
@@ -329,6 +396,8 @@ def api_get_kot(order_id: int, db: Session = Depends(get_db), user: User = Depen
     o = order_service.get_order(db, order_id, tenant_id=get_tenant_id(user))
     if not o:
         raise HTTPException(404, "Order not found")
+    if (user.role or "").lower() == "staff" and (o.created_by != user.id or not _assignment(db, get_tenant_id(user), o.table_id, user.id)):
+        raise HTTPException(403, "You cannot access this table order")
     return {
         "order_id": o.id,
         "order_number": o.order_number,
@@ -360,6 +429,8 @@ def kot_page_html(
     o = order_service.get_order(db, order_id, tenant_id=tid)
     if not o:
         raise HTTPException(status_code=404, detail="Order not found")
+    if (user.role or "").lower() == "staff" and (o.created_by != user.id or not _assignment(db, tid, o.table_id, user.id)):
+        raise HTTPException(status_code=403, detail="You cannot access this table order")
     if width not in (58, 80):
         raise HTTPException(status_code=400, detail="Paper width must be 58 or 80 mm")
 
@@ -484,3 +555,302 @@ def api_delete_order(
     except Exception:
         db.rollback()
         raise HTTPException(status_code=500, detail="Failed to delete order")
+
+
+def _activity(db, tid, order_id, actor_id, action, details=None, item_id=None):
+    db.add(OrderActivity(tenant_id=tid, order_id=order_id, actor_id=actor_id,
+                         action=action, details=details, item_id=item_id))
+
+
+def _assignment(db, tid, table_id, staff_id=None):
+    q = db.query(TableAssignment).filter(TableAssignment.tenant_id == tid,
+        TableAssignment.table_id == table_id, TableAssignment.released_at.is_(None))
+    if staff_id is not None: q = q.filter(TableAssignment.staff_user_id == staff_id)
+    return q.first()
+
+
+@router.get("/staff", response_class=HTMLResponse)
+def staff_dashboard(request: Request, user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin"))):
+    role = (user.role or "staff").lower()
+    return templates.TemplateResponse(request, "order_status.html", {"user": user,
+        "is_staff_view": role == "staff", "can_bill_orders": role != "staff", "is_manager_view": role in ("manager", "owner", "admin")})
+
+
+@router.get("/api/staff/tables")
+def staff_tables(db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    q = db.query(DiningTable).filter(DiningTable.tenant_id == tid, DiningTable.is_active.is_(True))
+    if (user.role or "").lower() == "staff":
+        ids = [a.table_id for a in db.query(TableAssignment).filter(TableAssignment.tenant_id == tid,
+            TableAssignment.staff_user_id == user.id, TableAssignment.released_at.is_(None)).all()]
+        q = q.filter(DiningTable.id.in_(ids)) if ids else q.filter(DiningTable.id == -1)
+    rows = []
+    for t in q.order_by(DiningTable.table_number).all():
+        a = _assignment(db, tid, t.id)
+        rows.append({"id": t.id, "table_number": t.table_number, "status": t.status,
+                     "staff_user_id": a.staff_user_id if a else None})
+    return rows
+
+
+@router.put("/api/staff/tables/{table_id}/assignment")
+def assign_table(table_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                 user: User = Depends(require_work_role("manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    table = db.query(DiningTable).filter(DiningTable.id == table_id, DiningTable.tenant_id == tid).with_for_update().first()
+    target_id = payload.get("staff_user_id")
+    target = db.query(User).filter(User.id == target_id, User.tenant_id == tid, User.is_active.is_(True)).first() if target_id else None
+    if not table or (target_id and (not target or (target.role or "").lower() != "staff")):
+        raise HTTPException(404, "Table or active staff account not found")
+    current = _assignment(db, tid, table_id)
+    if current and target and current.staff_user_id == target.id: return {"ok": True, "staff_user_id": target.id}
+    if current:
+        current.released_at = datetime.utcnow(); current.released_by_id = user.id
+        order = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == table_id,
+            Order.is_paid.is_(False), Order.handover_status.in_(("staff_working", "returned"))).first()
+        if order: _activity(db, tid, order.id, user.id, "table_transferred", f"from={current.staff_user_id};to={target.id if target else 'unassigned'}")
+    if target:
+        db.add(TableAssignment(tenant_id=tid, restaurant_id=user.restaurant_id, table_id=table_id,
+            staff_user_id=target.id, assigned_by_id=user.id))
+    db.commit(); return {"ok": True, "staff_user_id": target.id if target else None}
+
+
+@router.post("/api/staff/tables/{table_id}/order")
+def start_table_order(table_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                      user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    table = db.query(DiningTable).filter(DiningTable.id == table_id, DiningTable.tenant_id == tid,
+        DiningTable.is_active.is_(True)).with_for_update().first()
+    if not table: raise HTTPException(404, "Table not found")
+    if (user.role or "").lower() == "staff" and not _assignment(db, tid, table_id, user.id):
+        raise HTTPException(403, "This table is not assigned to you")
+    order = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == table_id,
+        Order.is_paid.is_(False), Order.status != "cancelled",
+        Order.handover_status.in_(("staff_working", "returned"))).with_for_update().first()
+    if order:
+        if order.handover_status == "returned": order.handover_status = "staff_working"
+        if order.handover_status == "staff_working": order.return_reason = None
+        db.commit(); return {"id": order.id, "order_number": order.order_number, "reused": True}
+    items = payload.get("items") or []
+    if not items: raise HTTPException(400, "Add at least one menu item")
+    try:
+        order = order_service.create_order(db, items=items, table_id=table_id, order_type="dine-in",
+            created_by=user.id, tenant_id=tid, commit=False)
+    except ValueError as exc:
+        db.rollback(); raise HTTPException(400, str(exc))
+    order.handover_status = "staff_working"
+    order.return_reason = None
+    for item in order.items: item.added_by = user.id
+    table.status = "occupied"; _activity(db, tid, order.id, user.id, "order_started", f"table={table.table_number}")
+    db.commit(); return {"id": order.id, "order_number": order.order_number, "reused": False}
+
+
+@router.post("/api/{order_id}/items")
+def add_order_items(order_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                    user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid).with_for_update().first()
+    role = (user.role or "").lower()
+    if not order or order.is_paid or order.status == "cancelled": raise HTTPException(404, "Open order not found")
+    if order.handover_status not in ("staff_working", "returned"): raise HTTPException(409, "Order is already with cashier")
+    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+        raise HTTPException(403, "You cannot change this table order")
+    added = []
+    for row in payload.get("items", []):
+        menu = db.query(MenuItem).filter(MenuItem.id == row.get("menu_item_id"), MenuItem.tenant_id == tid, MenuItem.is_available.is_(True)).first()
+        qty = int(row.get("quantity", 1))
+        if not menu or not 1 <= qty <= 1000:
+            db.rollback(); raise HTTPException(400, "Menu item is unavailable or quantity is invalid")
+        line = OrderItem(tenant_id=tid, restaurant_id=order.restaurant_id, order_id=order.id,
+            menu_item_id=menu.id, item_name=menu.name, quantity=qty, unit_price=menu.price,
+            subtotal=Decimal(str(menu.price)) * qty, notes=str(row.get("notes") or "")[:500],
+            status="pending", added_by=user.id)
+        db.add(line); db.flush(); added.append(line)
+        _activity(db, tid, order.id, user.id, "item_added", f"{menu.name} x{qty}; {line.notes}", line.id)
+    if not added: raise HTTPException(400, "Add at least one menu item")
+    order.subtotal = sum((Decimal(str(i.subtotal)) for i in order.items), Decimal("0.00"))
+    order.total_amount = order.subtotal; order.status = "pending"; order.handover_status = "staff_working"
+    db.commit(); return {"id": order.id, "total_amount": float(order.total_amount), "added": len(added)}
+
+
+@router.patch("/api/items/{item_id}/status")
+def update_item_status(item_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                       user: User = Depends(require_work_role("kitchen", "staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user); role = (user.role or "").lower()
+    item = db.query(OrderItem).filter(OrderItem.id == item_id, OrderItem.tenant_id == tid).with_for_update().first()
+    if not item: raise HTTPException(404, "Order item not found")
+    allowed = {"pending": "preparing", "preparing": "ready", "ready": "served"}
+    status = str(payload.get("status", "")).lower()
+    if allowed.get(item.status) != status: raise HTTPException(409, "Invalid item status transition")
+    if status == "served" and role not in ("staff", "manager", "owner", "admin"): raise HTTPException(403, "Only floor staff can mark items served")
+    order = db.query(Order).filter(Order.id == item.order_id, Order.tenant_id == tid).with_for_update().first()
+    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+        raise HTTPException(403, "You cannot update this order")
+    item.status = status
+    if status == "served": item.served_by = user.id; item.served_at = datetime.utcnow()
+    states = [i.status for i in order.items]
+    order.status = "completed" if states and all(s == "served" for s in states) else ("ready" if states and all(s in ("ready", "served") for s in states) else ("preparing" if "preparing" in states else "pending"))
+    _activity(db, tid, order.id, user.id, "item_status", f"{item.item_name}: {status}", item.id)
+    db.commit(); return {"item_id": item.id, "status": item.status, "order_status": order.status}
+
+
+@router.patch("/api/items/{item_id}")
+def correct_order_item(item_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                       user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user); role = (user.role or "").lower()
+    item = db.query(OrderItem).filter(OrderItem.id == item_id, OrderItem.tenant_id == tid).with_for_update().first()
+    if not item: raise HTTPException(404, "Order item not found")
+    order = db.query(Order).filter(Order.id == item.order_id, Order.tenant_id == tid).with_for_update().first()
+    if order.is_paid or order.handover_status not in ("staff_working", "returned"):
+        raise HTTPException(409, "Order is locked after cashier handover")
+    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+        raise HTTPException(403, "You cannot correct this table order")
+    before = f"quantity={item.quantity}; notes={item.notes or ''}"
+    try: qty = int(payload.get("quantity", item.quantity))
+    except (TypeError, ValueError): raise HTTPException(400, "Quantity must be a whole number")
+    if qty < 1 or qty > 1000: raise HTTPException(400, "Quantity must be between 1 and 1000")
+    item.quantity = qty; item.subtotal = Decimal(str(item.unit_price)) * qty
+    if "notes" in payload: item.notes = str(payload.get("notes") or "")[:500]
+    item.status = "pending"; item.served_by = None; item.served_at = None
+    item.updated_by = user.id
+    order.subtotal = sum((Decimal(str(i.subtotal)) for i in order.items), Decimal("0.00")); order.total_amount = order.subtotal
+    _activity(db, tid, order.id, user.id, "item_corrected", f"before {before}; after quantity={item.quantity}; notes={item.notes or ''}", item.id)
+    db.commit(); return {"item_id": item.id, "quantity": item.quantity, "notes": item.notes, "total_amount": float(order.total_amount)}
+
+
+@router.post("/api/{order_id}/handover")
+def handover_order(order_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user); role = (user.role or "").lower()
+    order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid).with_for_update().first()
+    if not order or order.is_paid: raise HTTPException(404, "Open order not found")
+    if role == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+        raise HTTPException(403, "You cannot hand over this order")
+    if order.handover_status == "cashier_queue": return {"ok": True, "status": order.handover_status}
+    if any(i.status != "served" for i in order.items): raise HTTPException(409, "Serve every item before handover")
+    order.handover_status = "cashier_queue"; order.handed_over_at = datetime.utcnow(); order.handed_over_by = user.id
+    _activity(db, tid, order.id, user.id, "sent_to_cashier")
+    db.commit(); return {"ok": True, "status": order.handover_status}
+
+
+@router.post("/api/{order_id}/return")
+def return_order(order_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_work_role("cashier", "manager", "owner", "admin"))):
+    reason = str(payload.get("reason", "")).strip()
+    if not reason: raise HTTPException(400, "A return reason is required")
+    tid = get_tenant_id(user); order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid).with_for_update().first()
+    if not order or order.handover_status != "cashier_queue" or order.is_paid: raise HTTPException(409, "Order is not awaiting cashier review")
+    order.handover_status = "returned"; order.returned_at = datetime.utcnow(); order.return_reason = reason[:500]
+    _activity(db, tid, order.id, user.id, "returned_to_staff", reason[:500]); db.commit()
+    return {"ok": True, "status": "returned"}
+
+
+@router.post("/api/{order_id}/cancellation-request")
+def request_cancellation(order_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "cashier", "kitchen", "manager", "owner", "admin"))):
+    reason = str(payload.get("reason", "")).strip()
+    if not reason: raise HTTPException(400, "A cancellation reason is required")
+    tid = get_tenant_id(user); order = db.query(Order).filter(Order.id == order_id, Order.tenant_id == tid, Order.is_paid.is_(False)).first()
+    if not order: raise HTTPException(404, "Open order not found")
+    if (user.role or "").lower() == "staff" and (order.created_by != user.id or not _assignment(db, tid, order.table_id, user.id)):
+        raise HTTPException(403, "You cannot request cancellation for this order")
+    row = CancellationRequest(tenant_id=tid, restaurant_id=user.restaurant_id, order_id=order.id, requested_by_id=user.id, reason=reason[:500])
+    db.add(row); _activity(db, tid, order.id, user.id, "cancellation_requested", reason[:500]); db.commit()
+    return {"id": row.id, "status": row.status}
+
+
+@router.get("/api/cancellation-requests")
+def list_cancellation_requests(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    rows = db.query(CancellationRequest).filter(CancellationRequest.tenant_id == tid,
+        CancellationRequest.status == "pending").order_by(CancellationRequest.id.asc()).all()
+    return [{"id": r.id, "order_id": r.order_id, "order_number": r.order.order_number if r.order else None,
+             "reason": r.reason, "requested_by": r.requested_by_id} for r in rows]
+
+
+@router.post("/api/cancellation-requests/{request_id}/review")
+def review_cancellation(request_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
+    tid = get_tenant_id(user); row = db.query(CancellationRequest).filter(CancellationRequest.id == request_id, CancellationRequest.tenant_id == tid).with_for_update().first()
+    decision = str(payload.get("decision", "")).lower()
+    if not row or row.status != "pending": raise HTTPException(404, "Pending request not found")
+    if decision not in ("approve", "reject"): raise HTTPException(400, "Decision must be approve or reject")
+    row.status = "approved" if decision == "approve" else "rejected"; row.reviewed_by_id = user.id; row.reviewed_at = datetime.utcnow()
+    order = db.query(Order).filter(Order.id == row.order_id, Order.tenant_id == tid).with_for_update().first()
+    if decision == "approve" and order:
+        order.status = "cancelled"; order.handover_status = "cancelled"
+        if order.table: order.table.status = "free"
+    _activity(db, tid, row.order_id, user.id, "cancellation_" + row.status, row.reason); db.commit()
+    return {"id": row.id, "status": row.status}
+
+
+@router.post("/api/staff/shift/start")
+def start_shift(db: Session = Depends(get_db), user: User = Depends(require_work_role("staff"))):
+    tid = get_tenant_id(user); row = db.query(StaffShift).filter(StaffShift.tenant_id == tid, StaffShift.user_id == user.id, StaffShift.ended_at.is_(None)).first()
+    if row: return {"id": row.id, "started_at": row.started_at.isoformat(), "already_open": True}
+    row = StaffShift(tenant_id=tid, restaurant_id=user.restaurant_id, user_id=user.id)
+    db.add(row); db.commit(); return {"id": row.id, "started_at": row.started_at.isoformat()}
+
+
+@router.post("/api/staff/shift/end")
+def end_shift(db: Session = Depends(get_db), user: User = Depends(require_work_role("staff"))):
+    tid = get_tenant_id(user); row = db.query(StaffShift).filter(StaffShift.tenant_id == tid, StaffShift.user_id == user.id, StaffShift.ended_at.is_(None)).with_for_update().first()
+    if not row: raise HTTPException(409, "No active shift")
+    row.ended_at = datetime.utcnow()
+    summary = db.query(Order.table_id).filter(Order.tenant_id == tid, Order.created_by == user.id,
+        Order.created_at >= row.started_at, Order.created_at <= row.ended_at, Order.table_id.isnot(None)).distinct().count()
+    completed = db.query(Order.id).filter(Order.tenant_id == tid, Order.created_by == user.id,
+        Order.created_at >= row.started_at, Order.created_at <= row.ended_at, Order.is_paid.is_(True)).count()
+    db.commit(); return {"id": row.id, "ended_at": row.ended_at.isoformat(), "tables_handled": summary, "orders_completed": completed}
+
+
+@router.get("/api/staff/history")
+def staff_history(date_from: str | None = None, date_to: str | None = None, staff_id: int | None = None,
+                  db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "cashier", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user); role = (user.role or "").lower()
+    q = db.query(Order).filter(Order.tenant_id == tid, Order.order_type == "dine-in")
+    if role == "staff": q = q.filter(Order.created_by == user.id)
+    elif staff_id: q = q.filter(Order.created_by == staff_id)
+    if date_from:
+        try: q = q.filter(Order.created_at >= datetime.fromisoformat(date_from))
+        except ValueError: raise HTTPException(400, "date_from must be YYYY-MM-DD")
+    if date_to:
+        try: q = q.filter(Order.created_at < datetime.fromisoformat(date_to) + timedelta(days=1))
+        except ValueError: raise HTTPException(400, "date_to must be YYYY-MM-DD")
+    return [{"id": o.id, "order_number": o.order_number, "staff_name": ((o.created_by_user.full_name or o.created_by_user.username) if o.created_by_user else "—"),
+        "staff_id": o.created_by, "table_number": o.table.table_number if o.table else None,
+        "items": [{"name": i.item_name, "quantity": i.quantity, "notes": i.notes,
+                   "added_at": i.added_at.isoformat() if i.added_at else None,
+                   "added_by": i.added_by, "status": i.status} for i in o.items],
+        "total_amount": float(o.total_amount), "created_at": o.created_at.isoformat() if o.created_at else None,
+        "handover_at": o.handed_over_at.isoformat() if o.handed_over_at else None,
+        "billing_status": o.handover_status,
+        "payment_status": (o.bill.payment_status if o.bill else ("paid" if o.is_paid else "unpaid"))}
+        for o in q.order_by(Order.created_at.desc()).limit(500).all()]
+
+
+@router.get("/api/staff/list")
+def staff_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
+    tid = get_tenant_id(user)
+    users = db.query(User).filter(User.tenant_id == tid, User.is_active.is_(True), User.role == "staff").order_by(User.full_name, User.username).all()
+    return [{"id": u.id, "name": u.full_name or u.username} for u in users]
+
+
+@router.get("/api/staff/shifts")
+def staff_shifts(date_from: str | None = None, date_to: str | None = None, staff_id: int | None = None,
+                 db: Session = Depends(get_db), user: User = Depends(require_work_role("staff", "manager", "owner", "admin"))):
+    tid = get_tenant_id(user); role = (user.role or "").lower()
+    q = db.query(StaffShift).filter(StaffShift.tenant_id == tid)
+    if role == "staff": q = q.filter(StaffShift.user_id == user.id)
+    elif staff_id: q = q.filter(StaffShift.user_id == staff_id)
+    if date_from:
+        try: q = q.filter(StaffShift.started_at >= datetime.fromisoformat(date_from))
+        except ValueError: raise HTTPException(400, "date_from must be YYYY-MM-DD")
+    if date_to:
+        try: q = q.filter(StaffShift.started_at < datetime.fromisoformat(date_to) + timedelta(days=1))
+        except ValueError: raise HTTPException(400, "date_to must be YYYY-MM-DD")
+    output = []
+    for shift in q.order_by(StaffShift.started_at.desc()).limit(300).all():
+        orders = db.query(Order).filter(Order.tenant_id == tid, Order.created_by == shift.user_id,
+            Order.created_at >= shift.started_at, Order.created_at <= (shift.ended_at or datetime.utcnow())).all()
+        output.append({"id": shift.id, "staff_id": shift.user_id,
+            "staff_name": (db.query(User).filter(User.id == shift.user_id).first().full_name or db.query(User).filter(User.id == shift.user_id).first().username),
+            "started_at": shift.started_at.isoformat(), "ended_at": shift.ended_at.isoformat() if shift.ended_at else None,
+            "tables_handled": len({o.table_id for o in orders if o.table_id is not None}),
+            "orders_completed": sum(1 for o in orders if o.is_paid)})
+    return output

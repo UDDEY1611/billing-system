@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from config.database import get_db
 from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
+from models.menu_image import MenuImage
 from schemas.menu import MenuItemCreate
 from services import category_service, menu_service
 from utils.audit import log_audit
@@ -57,7 +58,7 @@ def api_list(
     category_id: Optional[int] = None,
     available_only: bool = False,
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "owner", "admin")),
+    user: User = Depends(require_work_role("manager", "owner", "admin", "cashier", "staff", "kitchen")),
 ):
     tid = get_tenant_id(user)
     items = menu_service.list_items(db, category_id=category_id, available_only=available_only, tenant_id=tid)
@@ -90,17 +91,31 @@ async def upload_menu_image(
 ):
     tid = get_tenant_id(user)
     content, ext = await validate_image_upload(file)
-    upload_dir = BASE_DIR / "static" / "uploads" / "menu" / tid
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"item_{uuid.uuid4().hex[:12]}{ext}"
-    dest = upload_dir / filename
-    dest.write_bytes(content)
-    log_audit(db, "MENU_IMAGE_UPLOADED", user=user, resource="menu", details=filename, request=request)
-    return {"image_url": f"/static/uploads/menu/{tid}/{filename}"}
+    content_type = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                    ".webp": "image/webp", ".gif": "image/gif"}[ext]
+    image = MenuImage(tenant_id=tid, restaurant_id=user.restaurant_id,
+                      content_type=content_type, content=content, created_by=user.id)
+    db.add(image)
+    db.commit()
+    db.refresh(image)
+    image_url = f"/menu/api/images/{image.id}"
+    log_audit(db, "MENU_IMAGE_UPLOADED", user=user, resource="menu", resource_id=image.id, request=request)
+    return {"image_url": image_url}
+
+
+@router.get("/api/images/{image_id}")
+def get_menu_image(image_id: int, db: Session = Depends(get_db),
+                   user: User = Depends(require_login)):
+    tid = get_tenant_id(user)
+    image = db.query(MenuImage).filter(MenuImage.id == image_id, MenuImage.tenant_id == tid).first()
+    if not image:
+        raise HTTPException(status_code=404, detail="Menu image not found")
+    return Response(content=image.content, media_type=image.content_type,
+                    headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/api/{item_id}")
-def api_get_item(item_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
+def api_get_item(item_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin", "cashier", "staff", "kitchen"))):
     tid = get_tenant_id(user)
     item = menu_service.get_item(db, item_id, tenant_id=tid)
     if not item:

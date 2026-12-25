@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from config.database import get_db
 from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.restaurant import Restaurant
+from models.order import Order
 from models.user import User
 from schemas.bill import BillCreate, CheckoutCreate
 from services import billing_service, inventory_service, order_service, payment_service
@@ -191,9 +192,10 @@ def api_checkout(
             for attempt in range(3):
                 try:
                     if payload.existing_order_id:
-                        order = order_service.get_order(
-                            db, payload.existing_order_id, tenant_id=tid
-                        )
+                        order = db.query(Order).filter(
+                            Order.id == payload.existing_order_id,
+                            Order.tenant_id == tid,
+                        ).with_for_update().first()
                         if not order:
                             raise HTTPException(status_code=404, detail="Open order not found")
                         if order.is_paid or order.bill_id:
@@ -202,6 +204,8 @@ def api_checkout(
                             raise HTTPException(status_code=409, detail="Cancelled orders cannot be billed")
                         if order.order_type != "dine-in":
                             raise HTTPException(status_code=400, detail="Only dine-in orders can be settled from the running table board")
+                        if order.handover_status != "cashier_queue":
+                            raise HTTPException(status_code=409, detail="Staff has not handed this order to the cashier")
                     else:
                         order = order_service.create_order(
                             db=db,
@@ -283,7 +287,7 @@ def api_checkout(
 
 
 @router.get("/bills/receipt/{bill_id}", response_class=PlainTextResponse)
-def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin"))):
+def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "owner", "admin"))):
     tid = get_tenant_id(user)
     bill = billing_service.get_bill(db, bill_id, tenant_id=tid)
     if not bill:
@@ -301,7 +305,7 @@ def receipt_page_html(
     request: Request,
     width: int = Query(80),
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "cashier", "staff", "owner", "admin")),
+    user: User = Depends(require_work_role("manager", "cashier", "owner", "admin")),
 ):
     """Render high-fidelity 80mm/58mm thermal receipt strictly for the caller's restaurant."""
     tid = get_tenant_id(user)

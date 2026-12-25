@@ -65,7 +65,7 @@ def create_payment(
     q = db.query(Order).filter(Order.id == order_id)
     if tenant_id is not None:
         q = q.filter(Order.tenant_id == tenant_id)
-    order = q.first()
+    order = q.with_for_update().first()
     if not order:
         raise ValueError("Order not found")
 
@@ -90,6 +90,10 @@ def create_payment(
     db.add(p)
     if (already + amount) >= order.total_amount:
         order.is_paid = True
+        if order.order_type == "dine-in" and order.handed_over_by is not None:
+            order.status = "completed"
+        if order.table:
+            order.table.status = "free"
     if order.bill_id:
         bill = db.query(Bill).filter(Bill.id == order.bill_id, Bill.tenant_id == eff_tenant).first()
         if bill:

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from config.database import get_db
 from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.user import User
+from models.order import Order
 from services import payment_service
 from schemas.payment import PaymentCreate, RefundCreate
 from utils.audit import log_audit
@@ -65,9 +66,12 @@ def api_by_method(db: Session = Depends(get_db), user: User = Depends(require_wo
 def api_create(
     payload: PaymentCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("admin", "manager", "cashier", "staff", "owner")),
+    user: User = Depends(require_work_role("admin", "manager", "cashier", "owner")),
 ):
     tid = get_tenant_id(user)
+    order = db.query(Order).filter(Order.id == payload.order_id, Order.tenant_id == tid).first()
+    if not order or not order.bill_id or order.handover_status != "billed":
+        raise HTTPException(status_code=409, detail="Payments can be recorded only against a cashier-created bill")
     try:
         user_id = getattr(user, "id", None) if not isinstance(user, dict) else user.get("id")
         return payment_service.create_payment(
