@@ -36,11 +36,17 @@
             <h1 class="card-title">{% if is_staff_view %}My dine-in order status{% else %}Running table orders{% endif %}</h1>
             <p style="color:var(--text-muted);margin-top:6px">Kitchen updates appear automatically. The board refreshes every few seconds.</p>
           </div>
-          {% if can_bill_orders %}<a href="/orders/pos" class="btn btn-secondary">Open POS</a>{% endif %}
+          {% if is_staff_view %}<a href="/orders/pos" class="btn btn-primary">Start / Add Table Order</a>{% elif can_bill_orders %}<a href="/orders/pos" class="btn btn-secondary">Open POS</a>{% endif %}
         </div>
+        {% if is_staff_view %}<h2 style="margin:18px 0 8px">My assigned tables</h2><div id="assigned-tables" class="running-orders-grid"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-secondary" id="shift-start">Start shift</button><button class="btn btn-secondary" id="shift-end">End shift</button><a class="btn btn-secondary" href="/orders/pos">POS terminal</a></div>{% endif %}
         <p id="running-orders-message" role="status" aria-live="polite">Loading orders…</p>
         <div id="running-orders-list" class="running-orders-grid" style="margin-top:14px"></div>
       </section>
+      <section class="content-card" style="margin-top:18px">
+        <div class="card-header-bar"><div><h2 class="card-title">{% if is_staff_view %}My order history{% else %}Staff order history{% endif %}</h2><p style="color:var(--text-muted);margin-top:6px">Completed table service and billing records.</p></div>{% if is_manager_view %}<label>Staff <select id="history-staff"><option value="">All staff</option></select></label>{% endif %}<label>From <input id="history-from" type="date"></label><label>To <input id="history-to" type="date"></label><button class="btn btn-secondary" id="history-load">Filter</button></div>
+        <div id="staff-history" class="running-orders-grid" style="margin-top:14px"></div>
+      </section>
+      {% if is_manager_view %}<section class="content-card" style="margin-top:18px"><h2 class="card-title">Cancellation approvals</h2><div id="cancellation-queue" class="running-orders-grid" style="margin-top:14px"></div></section>{% endif %}
     </main>
   </div>
   <script src="/static/js/app.js?v=43"></script>

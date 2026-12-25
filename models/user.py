@@ -24,7 +24,7 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    orders = relationship("Order", back_populates="created_by_user")
+    orders = relationship("Order", back_populates="created_by_user", foreign_keys="Order.created_by")
     payments = relationship("Payment", back_populates="processed_by_user")
 
     @hybrid_property

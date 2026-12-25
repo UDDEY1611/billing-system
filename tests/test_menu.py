@@ -14,7 +14,7 @@ from models.payment import Payment
 from schemas.menu import MenuItemCreate
 from routes.menu_routes import api_update
 from services.dashboard_service import get_sales_details
-from services.menu_service import delete_item
+from services.menu_service import create_item, delete_item, get_item, list_items
 
 
 @pytest.fixture
@@ -39,7 +39,11 @@ def test_delete_menu_item_with_order_history_archives_it(db):
 
 	assert archived is True
 	assert deleted_item.is_available is False
+	assert deleted_item.is_deleted is True
 	assert db.get(MenuItem, item.id) is not None
+	assert get_item(db, item.id) is None
+	create_item(db, {"name": "New item", "price": 12.0})
+	assert [row.name for row in list_items(db)] == ["New item"]
 
 
 def test_delete_unused_menu_item_and_unlink_inventory(db):

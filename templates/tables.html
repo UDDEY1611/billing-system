@@ -64,6 +64,7 @@
             {% else %}<span class="badge badge-success">🟢 Free</span>{% endif %}
           </div>
           <div class="table-card-meta">👥 {{ t.capacity }} seats · 📍 {{ t.location or 'Main Hall' }}</div>
+          <div style="margin:8px 0"><label class="form-label" for="assign-{{ t.id }}">Assigned staff</label><select id="assign-{{ t.id }}" class="status-select" onchange="assignTableStaff({{ t.id }}, this.value)"><option value="">Unassigned</option>{% for s in staff_users %}<option value="{{ s.id }}" {% if assignments.get(t.id) == s.id %}selected{% endif %}>{{ s.full_name or s.username }}</option>{% endfor %}</select></div>
 
           <div style="margin-bottom:8px;">
             <select class="status-select" onchange="setTableStatus({{ t.id }}, this.value)">
