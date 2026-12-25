@@ -72,6 +72,21 @@ function safeCloseModal(id) {
   if (m) { m.classList.remove('active'); m.style.display = 'none'; }
 }
 
+function toggleMobileCart(open) {
+  if (!window.matchMedia('(max-width: 900px)').matches) return;
+  var shouldOpen = typeof open === 'boolean' ? open : !document.body.classList.contains('pos-cart-open');
+  document.body.classList.toggle('pos-cart-open', shouldOpen);
+  var trigger = document.getElementById('mobile-cart-toggle');
+  if (trigger) trigger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+}
+
+function updateMobileCartSummary(totalMinor, quantity) {
+  var count = document.getElementById('mobile-cart-count');
+  var total = document.getElementById('mobile-cart-total');
+  if (count) count.textContent = String(quantity || 0);
+  if (total) total.textContent = rupeeMinor(totalMinor || 0);
+}
+
 /* ==================== cart ==================== */
 function addToCart(id, name, price, isVeg) {
   currentCheckoutKey = null;
@@ -122,6 +137,7 @@ function renderCart() {
     setText('cart-tax',      rupee(0));
     setText('cart-parcel',   rupee(0));
     setText('cart-total',    rupee(0));
+    updateMobileCartSummary(0, 0);
     return;
   }
 
@@ -157,6 +173,7 @@ function renderCart() {
   setText('cart-tax',      rupeeMinor(taxMinor));
   setText('cart-parcel',   rupeeMinor(parcelMinor));
   setText('cart-total',    rupeeMinor(totalMinor));
+  updateMobileCartSummary(totalMinor, qty);
 }
 
 /* ==================== filters ==================== */
@@ -217,12 +234,14 @@ async function printKOT() {
     safeToast('Order ' + order.order_number + ' created', 'success');
     window.open('/orders/kot-html/' + order.id, '_blank', 'width=380,height=500');
     clearCart();
+    toggleMobileCart(false);
   } catch (e) { safeToast(e.message, 'error'); }
 }
 
 /* ==================== checkout modal ==================== */
 function openCheckoutModal() {
   if (!cart.length) { safeToast('Your cart is empty!', 'warning'); return; }
+  toggleMobileCart(false);
 
   var kotCb = document.getElementById('kitchen-kot-print');
   if (kotCb) kotCb.checked = true;
@@ -447,6 +466,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (table) table.value = String(window.POS_EXISTING_ORDER.table_id || '');
   }
   renderCart();
+
+  var mobileCartToggle = document.getElementById('mobile-cart-toggle');
+  var cartBackdrop = document.getElementById('pos-cart-backdrop');
+  if (mobileCartToggle) mobileCartToggle.addEventListener('click', function () { toggleMobileCart(); });
+  if (cartBackdrop) cartBackdrop.addEventListener('click', function () { toggleMobileCart(false); });
+  if (window.POS_EXISTING_ORDER) toggleMobileCart(true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') toggleMobileCart(false);
+  });
 
   document.querySelectorAll('.pos-item-card').forEach(function (card) {
     card.addEventListener('click', function () {

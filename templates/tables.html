@@ -27,22 +27,24 @@
     .status-select{width:100%;padding:6px 8px;border:1px solid var(--border-subtle);border-radius:6px;
                    background:var(--bg-surface);color:var(--text);font-family:inherit;font-size:12px;cursor:pointer}
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
+  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=2">
+  <link rel="stylesheet" href="/static/css/tables-layout.css?v=1">
 </head>
-<body>
+<body class="tables-page">
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
   <div class="content-body">
 
     <div class="content-card">
-      <div class="card-header-bar">
+      <div class="card-header-bar table-toolbar">
         <span class="card-title">🪑 Dining Tables</span>
-        <div style="display:flex;gap:12px;align-items:center;">
-          <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);">
-            <span style="width:10px;height:10px;background:var(--success);border-radius:50%;display:inline-block;"></span> Free
-            <span style="width:10px;height:10px;background:var(--danger);border-radius:50%;display:inline-block;margin-left:8px;"></span> Occupied
-            <span style="width:10px;height:10px;background:var(--warning);border-radius:50%;display:inline-block;margin-left:8px;"></span> Reserved
+        <div class="table-toolbar-actions">
+          <span class="table-legend">
+            <span>🟢 Free</span>
+            <span>🔴 Occupied</span>
+            <span>🟡 Reserved</span>
           </span>
           <button class="btn btn-primary" type="button" onclick="openAddTableModal()">+ Add Table</button>
         </div>
