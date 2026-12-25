@@ -43,3 +43,28 @@
   .staff-inline-edit summary { min-height: 44px; }
   .staff-edit-actions .btn { min-height: 44px; }
 }
+
+/* Staff service board: thumb sized controls and legible status cards. */
+.running-order-card .running-order-heading > div { min-width: 0; }
+.running-order-card .running-order-heading h2 { overflow-wrap: anywhere; }
+.running-order-card .badge { display: inline-flex; align-items: center; max-width: 55%; white-space: normal; }
+.running-order-card .running-order-actions .btn,
+.staff-toolbar .btn { min-height: 44px; }
+.running-order-card .running-order-items li > div:first-child { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.running-order-card .staff-inline-edit { margin-top: 12px; }
+
+@media (max-width: 600px) {
+  .running-orders-grid { grid-template-columns: minmax(0, 1fr); }
+  .running-order-card { padding: 14px; border-radius: 12px; }
+  .running-order-card .running-order-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .running-order-card .running-order-actions .btn { width: 100%; }
+  .running-order-card .running-order-heading { gap: 8px; }
+  .running-order-card .running-order-heading h2 { font-size: 17px; }
+  .running-order-card .badge { max-width: 48%; text-align: center; }
+  .staff-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-toolbar .btn { min-width: 0; width: 100%; }
+  .staff-toolbar .btn:last-child { grid-column: 1 / -1; }
+  .staff-edit-actions { display: grid; grid-template-columns: 1fr; }
+  .staff-edit-actions .btn { min-height: 46px; }
+  .history-filters { gap: 10px; }
+}

@@ -274,6 +274,8 @@ def role_home(user: User) -> str:
     role = (getattr(user, "role", "") or "staff").lower()
     if role == "kitchen":
         return "/orders/kitchen"
-    if role in {"cashier", "staff"}:
+    if role == "staff":
+        return "/orders/running"
+    if role == "cashier":
         return "/orders/pos"
     return "/dashboard"

@@ -10,9 +10,9 @@
     </div>
   </a>
   {% else %}
-  <a href="{% if role == 'kitchen' %}/orders/kitchen{% else %}/orders/pos{% endif %}" class="sidebar-brand">
+  <a href="{% if role == 'kitchen' %}/orders/kitchen{% elif role == 'staff' %}/orders/running{% else %}/orders/pos{% endif %}" class="sidebar-brand">
     <div class="brand-icon">🍔</div>
-    <div class="brand-info"><h2>UH Billing System</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else 'POS & Billing' }}</span></div>
+    <div class="brand-info"><h2>UH Billing System</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else ('Staff Service' if role == 'staff' else 'POS & Billing') }}</span></div>
   </a>
   {% endif %}
   {% if role != 'kitchen' %}
