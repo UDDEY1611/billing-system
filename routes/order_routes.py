@@ -65,7 +65,7 @@ def pos_page(request: Request, db: Session = Depends(get_db), user: User = Depen
         assigned_ids = [a.table_id for a in db.query(TableAssignment).filter(
             TableAssignment.tenant_id == tid, TableAssignment.staff_user_id == user.id,
             TableAssignment.released_at.is_(None)).all()]
-        tables = [t for t in tables if t.id in assigned_ids]
+        tables = [t for t in tables if (a := _assignment(db, tid, t.id)) is None or a.staff_user_id == user.id]
     restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
     tax_percent = float(restaurant.tax_percent) if restaurant and restaurant.tax_percent is not None else 5.0
 
@@ -145,7 +145,7 @@ def api_running_orders(
             TableAssignment.released_at.is_(None),
         ).all()]
         query = query.filter(
-            Order.table_id.in_(assigned_table_ids) if assigned_table_ids else Order.id == -1,
+            Order.table_id.in_(assigned_table_ids + [t.id for t in db.query(DiningTable).filter(DiningTable.tenant_id == get_tenant_id(user), DiningTable.is_active.is_(True)).all() if _assignment(db, get_tenant_id(user), t.id) is None]),
             Order.handover_status.in_(("staff_working", "returned")),
         )
     elif role == "cashier":
@@ -245,7 +245,7 @@ def api_create_order(
             DiningTable.tenant_id == tid, DiningTable.is_active.is_(True)).with_for_update().first()
         if not table:
             raise HTTPException(status_code=404, detail="Table not found")
-        if not _assignment(db, tid, payload.table_id, user.id):
+        if not (lambda a: a is None or a.staff_user_id == user.id)(_assignment(db, tid, payload.table_id)):
             raise HTTPException(status_code=403, detail="This table is not assigned to you")
         handed_over = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == payload.table_id,
             Order.is_paid.is_(False), Order.status != "cancelled", Order.handover_status == "cashier_queue").first()
@@ -581,7 +581,7 @@ def _assignment(db, tid, table_id, staff_id=None):
 
 def _staff_has_table_access(db, tid, order, staff_id):
     """Current table assignment controls access, including after a transfer."""
-    return bool(order and order.table_id and _assignment(db, tid, order.table_id, staff_id))
+    return bool(order and order.table_id and ((a := _assignment(db, tid, order.table_id)) is None or a.staff_user_id == staff_id))
 
 
 @router.get("/staff", response_class=HTMLResponse)
@@ -598,7 +598,7 @@ def staff_tables(db: Session = Depends(get_db), user: User = Depends(require_wor
     if (user.role or "").lower() == "staff":
         ids = [a.table_id for a in db.query(TableAssignment).filter(TableAssignment.tenant_id == tid,
             TableAssignment.staff_user_id == user.id, TableAssignment.released_at.is_(None)).all()]
-        q = q.filter(DiningTable.id.in_(ids)) if ids else q.filter(DiningTable.id == -1)
+        q = q.filter(DiningTable.id.notin_([a.table_id for a in db.query(TableAssignment).filter(TableAssignment.tenant_id == tid, TableAssignment.released_at.is_(None), TableAssignment.staff_user_id != user.id).all()]))
     rows = []
     for t in q.order_by(DiningTable.table_number).all():
         a = _assignment(db, tid, t.id)
@@ -636,7 +636,7 @@ def start_table_order(table_id: int, payload: dict = Body(...), db: Session = De
     table = db.query(DiningTable).filter(DiningTable.id == table_id, DiningTable.tenant_id == tid,
         DiningTable.is_active.is_(True)).with_for_update().first()
     if not table: raise HTTPException(404, "Table not found")
-    if (user.role or "").lower() == "staff" and not _assignment(db, tid, table_id, user.id):
+    if (user.role or "").lower() == "staff" and not (lambda a: a is None or a.staff_user_id == user.id)(_assignment(db, tid, table_id)):
         raise HTTPException(403, "This table is not assigned to you")
     order = db.query(Order).filter(Order.tenant_id == tid, Order.table_id == table_id,
         Order.is_paid.is_(False), Order.status != "cancelled",
