@@ -251,11 +251,12 @@
 })();
 </script>
 
-{% if user and (user.is_admin or user.role in ('owner', 'admin')) %}
+{% if user and (user.is_admin or user.role in ('owner', 'admin', 'manager')) %}
 <div class="content-card settings-card" id="staff-accounts-card">
   <div class="card-header-bar">
-    <span class="card-title">👥 Staff Accounts</span>
+    <span class="card-title">👥 Staff Accounts &amp; Roles</span>
   </div>
+  {% if user.role == 'manager' %}<p style="padding:0 20px;color:var(--text-dim);">Your account and role changes are sent to an admin for approval before they take effect.</p>{% endif %}
   <div style="padding:20px;">
     <form id="staff-create-form" style="margin-bottom:20px;">
       <div class="form-row">
@@ -304,7 +305,16 @@
           <tr>
             <td><strong>{{ s.username }}</strong></td>
             <td>{{ s.email or '—' }}</td>
-            <td style="text-transform:capitalize;">{{ s.role }}</td>
+            <td>
+              {% if s.id != user.id and s.role in ('manager', 'cashier', 'staff', 'kitchen') %}
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="staff-role-{{ s.id }}" class="form-control" aria-label="Role for {{ s.username }}" style="width:auto;min-width:120px;">
+                  {% for role_name in ('manager', 'cashier', 'staff', 'kitchen') %}<option value="{{ role_name }}" {% if s.role == role_name %}selected{% endif %}>{{ role_name|title }}</option>{% endfor %}
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setStaffRole({{ s.id }}, {{ s.username|tojson }})">Update role</button>
+              </div>
+              {% else %}<span style="text-transform:capitalize;">{{ s.role }}</span>{% endif %}
+            </td>
             <td>{{ 'Active' if s.is_active else 'Disabled' }}</td>
             <td>
               {% if s.id != user.id %}
@@ -348,13 +358,29 @@
         });
         var d = await r.json().catch(function(){ return {}; });
         if (!r.ok) throw new Error(d.detail || 'Failed to add staff');
-        if (st) st.textContent = 'Staff account created.';
+        if (st) st.textContent = d.status === 'pending_approval' ? 'Staff account request sent for admin approval.' : 'Staff account created.';
         setTimeout(function(){ window.location.reload(); }, 400);
       } catch (err) {
         if (st) st.textContent = err.message;
       }
     });
   }
+  window.setStaffRole = async function(id, username) {
+    var role = document.getElementById('staff-role-' + id).value;
+    if (!confirm('Update ' + username + ' to the ' + role + ' role?')) return;
+    if (st) st.textContent = 'Submitting role change...';
+    try {
+      var r = await fetch('/api/staff/' + id, {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({role: role})
+      });
+      var d = await r.json().catch(function(){ return {}; });
+      if (!r.ok) throw new Error(d.detail || 'Could not update role');
+      if (st) st.textContent = d.status === 'pending_approval' ? 'Role change sent for admin approval.' : 'Role updated.';
+      setTimeout(function(){ window.location.reload(); }, 500);
+    } catch (err) { if (st) st.textContent = err.message; }
+  };
   window.setStaffActive = async function(id, isActive) {
     var action = isActive ? 'enable' : 'disable';
     if (!confirm((isActive ? 'Enable' : 'Disable') + ' this staff account?')) return;

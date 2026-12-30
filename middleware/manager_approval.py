@@ -1,6 +1,7 @@
 """Stage manager edits to restaurant master data for owner/admin review."""
 
 import base64
+import json
 
 from fastapi.responses import JSONResponse
 
@@ -8,11 +9,11 @@ from config.database import SessionLocal, clear_pg_tenant_context, set_pg_auth_l
 from dependencies.auth import resolve_authorized_membership
 from models.approval import ApprovalRequest
 from models.user import User
-from utils.security import decode_token
+from utils.security import decode_token, get_password_hash
 
 MANAGED_PREFIXES = (
     "/menu", "/categories", "/inventory", "/tables", "/customers",
-    "/settings", "/devices", "/orders", "/bills", "/payments",
+    "/settings", "/devices", "/orders", "/bills", "/payments", "/api/staff",
 )
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 MAX_APPROVAL_BODY = 2 * 1024 * 1024
@@ -22,10 +23,12 @@ async def manager_approval_gate(request, call_next):
     if request.method not in WRITE_METHODS or not request.url.path.startswith(MANAGED_PREFIXES):
         return await call_next(request)
 
-    token = request.cookies.get("access_token")
     auth_header = request.headers.get("authorization", "")
-    if not token and auth_header.lower().startswith("bearer "):
+    token = None
+    if auth_header.lower().startswith("bearer "):
         token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        token = request.cookies.get("access_token")
     payload = decode_token(token) if token else None
     if not payload or payload.get("type", "access") != "access":
         return await call_next(request)
@@ -55,13 +58,23 @@ async def manager_approval_gate(request, call_next):
         content_type = request.headers.get("content-type", "application/json")
         body_text = raw_body.decode("utf-8", errors="strict")
         encoded = False
+        # Staff creation includes a password. Keep only its one-way hash in the
+        # approval record; the admin-only replay endpoint accepts that hash.
+        if request.url.path == "/api/staff" and request.method == "POST" and "application/json" in content_type:
+            try:
+                staff_payload = json.loads(body_text)
+            except (TypeError, ValueError):
+                return JSONResponse({"detail": "Invalid staff account request."}, status_code=400)
+            if isinstance(staff_payload, dict) and staff_payload.get("password"):
+                staff_payload["password_hash"] = get_password_hash(str(staff_payload.pop("password")))
+                body_text = json.dumps(staff_payload, separators=(",", ":"))
         if "multipart/form-data" in content_type:
             body_text = base64.b64encode(raw_body).decode("ascii")
             encoded = True
         item = ApprovalRequest(
             tenant_id=tenant_id,
             submitted_by_id=actor.id,
-            submitted_by_name=actor.username,
+            submitted_by_name=actor.full_name or actor.username,
             method=request.method,
             path=request.url.path + (f"?{request.url.query}" if request.url.query else ""),
             content_type=("base64:" if encoded else "") + content_type,

@@ -41,6 +41,31 @@
     <div class="content-card" style="margin-bottom:18px"><div class="card-header-bar"><span class="card-title">Admin workbench</span></div><p>{{ pending_approvals }} manager change{{ '' if pending_approvals == 1 else 's' }} awaiting review. <a href="/approvals">Review manager approvals</a></p></div>
     {% endif %}
 
+    {% if user and user.role|lower in ('owner', 'admin') %}
+    <section class="content-card" style="margin-bottom:18px;">
+      <div class="card-header-bar"><span class="card-title">Pending Approvals</span><a href="/approvals">View all requests</a></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Submitted</th><th>Manager</th><th>Requested change</th><th>Details</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for approval in pending_approval_requests %}
+            <tr>
+              <td>{{ approval.created_at }}</td>
+              <td>{{ approval.submitted_by }}</td>
+              <td><code>{{ approval.method }}</code> {{ approval.path }}</td>
+              <td><pre style="max-width:360px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;">{{ approval.body }}</pre></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-primary btn-sm" type="button" onclick="decideDashboardApproval({{ approval.id }}, true)">Approve</button>
+                <button class="btn btn-danger btn-sm" type="button" onclick="decideDashboardApproval({{ approval.id }}, false)">Reject</button>
+              </td>
+            </tr>
+          {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-dim);">No pending manager requests.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
     <!-- Welcome Banner -->
     <div class="welcome-banner">
       <div class="welcome-text">
@@ -595,6 +620,23 @@
     const element = document.createElement('span');
     element.textContent = value ?? '';
     return element.innerHTML;
+  }
+
+  async function decideDashboardApproval(id, approve) {
+    const action = approve ? 'approve and apply' : 'reject';
+    if (!confirm(`Are you sure you want to ${action} this manager request?`)) return;
+    try {
+      const response = await fetch(`/api/approvals/${id}/decision`, {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({approve})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Could not review request');
+      window.location.reload();
+    } catch (error) {
+      window.alert(error.message || 'Could not review request');
+    }
   }
 
   function closeDashboardSalesDetails() {

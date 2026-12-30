@@ -8,7 +8,7 @@ from config.database import Base, get_db
 from main import app
 from models.menu_item import MenuItem
 from models.category import Category
-from models.restaurant import Restaurant
+from models.restaurant import Restaurant, RestaurantMembership
 
 
 # Set up isolated in-memory test database for the entire API test
@@ -401,3 +401,154 @@ def test_ai_live_retrieval_is_tenant_scoped():
         assert "Visible menu item" in names
         assert "Hidden tenant item" not in names
         assert "Menu and products" in sources
+
+
+def test_manager_staff_role_changes_wait_for_admin_approval(monkeypatch):
+    import json
+
+    import middleware.manager_approval as approval_middleware
+    from models.approval import ApprovalRequest
+    from models.user import User
+    from utils.security import verify_password
+
+    monkeypatch.setattr(approval_middleware, "SessionLocal", TestingSession)
+    client = TestClient(app)
+    owner_headers = _register_headers(client, "staff_approval_owner")
+    manager_response = client.post(
+        "/api/staff",
+        json={
+            "username": "staff_approval_manager",
+            "email": "staff_approval_manager@example.test",
+            "password": "ManagerPassword123!",
+            "role": "manager",
+        },
+        headers=owner_headers,
+    )
+    assert manager_response.status_code == 200, manager_response.text
+    manager_login = client.post(
+        "/api/auth/login",
+        json={"email": "staff_approval_manager@example.test", "password": "ManagerPassword123!"},
+    )
+    assert manager_login.status_code == 200, manager_login.text
+    manager_headers = {"Authorization": "Bearer " + manager_login.json()["access_token"]}
+
+    create_response = client.post(
+        "/api/staff",
+        json={
+            "username": "pending_cashier_approval",
+            "email": "pending_cashier_approval@example.test",
+            "password": "PendingPassword123!",
+            "role": "cashier",
+        },
+        headers=manager_headers,
+    )
+    assert create_response.status_code == 202, create_response.text
+    approval_id = create_response.json()["approval_id"]
+
+    with TestingSession() as db:
+        pending_user = db.query(User).filter(User.username == "pending_cashier_approval").first()
+        request_row = db.query(ApprovalRequest).filter(ApprovalRequest.id == approval_id).one()
+        assert pending_user is None
+        assert "PendingPassword123!" not in request_row.body
+        assert "password_hash" in request_row.body
+
+    manager_decision = client.post(
+        f"/api/approvals/{approval_id}/decision",
+        json={"approve": True},
+        headers=manager_headers,
+    )
+    assert manager_decision.status_code == 403
+
+    visible_request = client.get("/api/approvals", headers=owner_headers)
+    visible = next(item for item in visible_request.json() if item["id"] == approval_id)
+    assert "PendingPassword123!" not in visible["body"]
+    assert "[protected]" in visible["body"]
+    admin_dashboard = client.get("/dashboard", headers=owner_headers)
+    assert admin_dashboard.status_code == 200
+    assert "Pending Approvals" in admin_dashboard.text
+    assert "pending_cashier_approval" in admin_dashboard.text
+    assert "PendingPassword123!" not in admin_dashboard.text
+    manager_dashboard = client.get("/dashboard", headers=manager_headers)
+    assert manager_dashboard.status_code == 200
+    assert "Pending Approvals" not in manager_dashboard.text
+
+    approved = client.post(
+        f"/api/approvals/{approval_id}/decision",
+        json={"approve": True},
+        headers=owner_headers,
+    )
+    assert approved.status_code == 200, approved.text
+    with TestingSession() as db:
+        created = db.query(User).filter(User.username == "pending_cashier_approval").one()
+        assert created.role == "cashier"
+        assert verify_password("PendingPassword123!", created.hashed_password)
+        assert db.query(ApprovalRequest).filter_by(id=approval_id).one().status == "approved"
+
+    update_response = client.patch(
+        f"/api/staff/{created.id}", json={"role": "kitchen"}, headers=manager_headers
+    )
+    assert update_response.status_code == 202, update_response.text
+    update_id = update_response.json()["approval_id"]
+    with TestingSession() as db:
+        assert db.query(User).filter(User.id == created.id).one().role == "cashier"
+
+    rejected = client.post(
+        f"/api/approvals/{update_id}/decision",
+        json={"approve": False, "note": "Keep current role"},
+        headers=owner_headers,
+    )
+    assert rejected.status_code == 200, rejected.text
+    with TestingSession() as db:
+        target = db.query(User).filter(User.id == created.id).one()
+        request_row = db.query(ApprovalRequest).filter_by(id=update_id).one()
+        assert target.role == "cashier"
+        assert request_row.status == "rejected"
+        assert request_row.reviewed_by_id is not None
+        assert request_row.reviewed_at is not None
+
+    approved_role_change = client.patch(
+        f"/api/staff/{created.id}", json={"role": "kitchen"}, headers=manager_headers
+    )
+    assert approved_role_change.status_code == 202, approved_role_change.text
+    approved_role_id = approved_role_change.json()["approval_id"]
+    applied_role_change = client.post(
+        f"/api/approvals/{approved_role_id}/decision",
+        json={"approve": True},
+        headers=owner_headers,
+    )
+    assert applied_role_change.status_code == 200, applied_role_change.text
+    with TestingSession() as db:
+        target = db.query(User).filter(User.id == created.id).one()
+        membership = db.query(RestaurantMembership).filter(
+            RestaurantMembership.user_id == created.id,
+            RestaurantMembership.tenant_id == target.tenant_id,
+        ).one()
+        assert target.role == "kitchen"
+        assert membership.role == "kitchen"
+
+    delete_response = client.delete(f"/api/staff/{created.id}", headers=manager_headers)
+    assert delete_response.status_code == 202, delete_response.text
+    delete_id = delete_response.json()["approval_id"]
+    with TestingSession() as db:
+        assert db.query(User).filter(User.id == created.id).one().is_active is True
+    delete_rejected = client.post(
+        f"/api/approvals/{delete_id}/decision",
+        json={"approve": False},
+        headers=owner_headers,
+    )
+    assert delete_rejected.status_code == 200, delete_rejected.text
+    with TestingSession() as db:
+        assert db.query(User).filter(User.id == created.id).one().role == "kitchen"
+
+    direct_admin_role_update = client.patch(
+        f"/api/staff/{created.id}", json={"role": "staff"}, headers=owner_headers
+    )
+    assert direct_admin_role_update.status_code == 200, direct_admin_role_update.text
+    with TestingSession() as db:
+        target = db.query(User).filter(User.id == created.id).one()
+        membership = db.query(RestaurantMembership).filter(
+            RestaurantMembership.user_id == created.id,
+            RestaurantMembership.tenant_id == target.tenant_id,
+        ).one()
+        assert target.role == "staff"
+        assert membership.role == "staff"
