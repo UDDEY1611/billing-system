@@ -491,7 +491,23 @@ def upgrade():
 
     app = roles["app"]
     migration = roles["migration"]
-    op.execute(f'REVOKE CREATE ON SCHEMA public FROM "{app}"')
+    op.execute(
+        f"""
+        DO $$
+        BEGIN
+            REVOKE CREATE ON SCHEMA public FROM "{app}";
+        EXCEPTION
+            WHEN insufficient_privilege THEN
+                IF has_schema_privilege('{app}', 'public', 'CREATE') THEN
+                    RAISE EXCEPTION 'Insufficient privilege to revoke CREATE on schema public from %; a database owner must run: REVOKE CREATE ON SCHEMA public FROM "%";', '{app}', '{app}'
+                        USING ERRCODE = '42501';
+                ELSE
+                    RAISE NOTICE 'CREATE on schema public already not held by % (managed PostgreSQL).', '{app}';
+                END IF;
+        END
+        $$;
+        """
+    )
     op.execute(f'GRANT USAGE ON SCHEMA public TO "{app}"')
     op.execute(
         f'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "{app}"'

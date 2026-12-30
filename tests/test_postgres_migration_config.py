@@ -19,7 +19,7 @@ def test_migration_database_url_prefers_environment_then_runtime_settings():
         "postgres://env/db",
         "sqlite:///./runtime.db",
         "sqlite:///./saas_pos.db",
-    ) == "postgresql+psycopg2://env/db"
+    ) == "postgresql://env/db"
     assert resolve_migration_database_url(
         None,
         "sqlite:///./runtime.db",
