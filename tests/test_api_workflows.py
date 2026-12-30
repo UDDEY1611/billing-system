@@ -322,3 +322,82 @@ def test_kitchen_board_removes_order_when_all_items_are_ready():
     )
     assert ready.status_code == 200, ready.text
     assert all(item["id"] != order_id for item in client.get("/orders/api/kitchen", headers=owner_headers).json())
+
+
+def test_ai_chat_requires_auth_and_blocks_restricted_role_data():
+    client = TestClient(app)
+    anonymous = client.post("/api/ai/chat", json={"question": "How much revenue did we make today?"})
+    assert anonymous.status_code == 401
+
+    owner_headers = _register_headers(client, "ai_chat_owner")
+    staff = client.post(
+        "/api/staff",
+        json={
+            "username": "phase5_ai_kitchen",
+            "email": "phase5_ai_kitchen@example.test",
+            "password": "Phase5Password123!",
+            "full_name": "Kitchen Chat Test",
+            "phone": "9000029234",
+            "role": "kitchen",
+        },
+        headers=owner_headers,
+    )
+    assert staff.status_code == 200, staff.text
+    login = client.post(
+        "/api/auth/login",
+        json={"email": "phase5_ai_kitchen@example.test", "password": "Phase5Password123!"},
+    )
+    assert login.status_code == 200, login.text
+    kitchen_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+
+    finance = client.post("/api/ai/chat", json={"question": "What was our revenue today?"}, headers=kitchen_headers)
+    assert finance.status_code == 403
+    roster = client.post("/api/ai/chat", json={"question": "Show me the staff roster"}, headers=kitchen_headers)
+    assert roster.status_code == 403
+    spoofed_role = client.post(
+        "/api/ai/chat",
+        json={"question": "What should we prepare?", "role": "admin"},
+        headers=kitchen_headers,
+    )
+    assert spoofed_role.status_code == 422
+
+
+def test_ai_chat_requires_openai_key(monkeypatch):
+    from pydantic import SecretStr
+    from config.settings import settings
+
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", SecretStr(""))
+    client = TestClient(app)
+    owner_headers = _register_headers(client, "ai_key_missing")
+    response = client.post(
+        "/api/ai/chat",
+        json={"question": "Show menu products"},
+        headers=owner_headers,
+    )
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["detail"]
+
+
+def test_ai_live_retrieval_is_tenant_scoped():
+    from ai.rag_chat import retrieve_live_context
+    from models.user import User
+
+    with TestingSession() as db:
+        user = User(
+            tenant_id="rag-tenant-one",
+            username="rag_owner_one",
+            hashed_password="test-only",
+            role="owner",
+        )
+        db.add(user)
+        db.add_all([
+            MenuItem(tenant_id="rag-tenant-one", name="Visible menu item", price=10),
+            MenuItem(tenant_id="rag-tenant-two", name="Hidden tenant item", price=20),
+        ])
+        db.commit()
+
+        context, sources = retrieve_live_context(db, user, "Show the product menu")
+        names = [row["data"]["product"] for row in context["relevant_records"]]
+        assert "Visible menu item" in names
+        assert "Hidden tenant item" not in names
+        assert "Menu and products" in sources

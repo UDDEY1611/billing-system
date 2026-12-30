@@ -1,0 +1,21 @@
+<div id="bizflow-ai" class="bizflow-ai" data-role="{{ (user.role or 'staff')|lower }}">
+  <button id="bizflow-ai-launcher" class="bizflow-ai-launcher" type="button" aria-label="Open Bizflow AI assistant" aria-expanded="false" aria-controls="bizflow-ai-panel">🤖</button>
+  <section id="bizflow-ai-panel" class="bizflow-ai-panel" aria-label="Bizflow AI assistant" aria-hidden="true" hidden>
+    <header class="bizflow-ai-header">
+      <div class="bizflow-ai-avatar" aria-hidden="true">🤖</div>
+      <div class="bizflow-ai-heading"><strong>Bizflow AI</strong><span>Live business assistant · {{ (user.role or 'staff')|title }} access</span></div>
+      <button id="bizflow-ai-close" class="bizflow-ai-close" type="button" aria-label="Close assistant">×</button>
+    </header>
+    <div id="bizflow-ai-messages" class="bizflow-ai-messages" role="log" aria-live="polite" aria-relevant="additions text">
+      <div class="bizflow-ai-message bizflow-ai-message--assistant">Hi {{ user.full_name or user.username }}. Ask about business information available to your role. Answers use live Bizflow data.</div>
+      <div id="bizflow-ai-prompts" class="bizflow-ai-prompts"></div>
+    </div>
+    <form id="bizflow-ai-form" class="bizflow-ai-form">
+      <label class="bizflow-ai-sr-only" for="bizflow-ai-question">Ask Bizflow AI</label>
+      <textarea id="bizflow-ai-question" rows="1" maxlength="1200" placeholder="Ask about your work…" required></textarea>
+      <button id="bizflow-ai-send" type="submit" aria-label="Send question">➤</button>
+    </form>
+    <div class="bizflow-ai-footnote">Business data is filtered by your account permissions.</div>
+  </section>
+</div>
+<script src="/static/js/ai-chat.js?v=1" defer></script>

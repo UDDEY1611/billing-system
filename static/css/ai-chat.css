@@ -1,0 +1,36 @@
+.bizflow-ai,
+.bizflow-ai * { box-sizing: border-box; }
+.bizflow-ai { position: fixed; right: 22px; bottom: 22px; z-index: 3000; font-family: inherit; }
+.bizflow-ai-launcher { display: grid; place-items: center; width: 60px; height: 60px; border: 2px solid rgba(255,255,255,.72); border-radius: 50%; background: linear-gradient(140deg,#ffad24,#f15a24); color: #fff; font-size: 30px; cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.38),0 0 22px rgba(241,90,36,.24); transition: transform .18s ease,filter .18s ease; }
+.bizflow-ai-launcher:hover { transform: translateY(-2px) scale(1.04); filter: brightness(1.06); }
+.bizflow-ai-launcher:focus-visible,.bizflow-ai-close:focus-visible,.bizflow-ai-form button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+.bizflow-ai-panel { position: absolute; right: 0; bottom: 74px; display: flex; flex-direction: column; width: min(390px,calc(100vw - 28px)); height: min(600px,calc(100dvh - 112px)); min-height: 360px; overflow: hidden; border: 1px solid rgba(148,163,184,.28); border-radius: 18px; background: #0f172a; color: #e8edf6; box-shadow: 0 20px 65px rgba(0,0,0,.48); }
+.bizflow-ai-panel[hidden] { display: none; }
+.bizflow-ai-header { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; padding: 14px 15px; border-bottom: 1px solid rgba(148,163,184,.2); background: linear-gradient(115deg,rgba(210,105,30,.18),rgba(15,23,42,.2)); }
+.bizflow-ai-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(140deg,#ffad24,#f15a24); font-size: 22px; }
+.bizflow-ai-heading { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.bizflow-ai-heading strong { color: #fff; font-size: 15px; }
+.bizflow-ai-heading span { overflow: hidden; color: #aebbd0; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bizflow-ai-close { width: 36px; height: 36px; border: 0; border-radius: 10px; background: rgba(255,255,255,.07); color: #e8edf6; font-size: 25px; line-height: 1; cursor: pointer; }
+.bizflow-ai-messages { display: flex; flex: 1; flex-direction: column; gap: 12px; overflow-y: auto; padding: 15px; overscroll-behavior: contain; }
+.bizflow-ai-message { max-width: 92%; padding: 11px 13px; border: 1px solid rgba(148,163,184,.17); border-radius: 14px; background: #172235; color: #e7edf7; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bizflow-ai-message--user { align-self: flex-end; border-color: rgba(241,125,41,.4); background: rgba(210,105,30,.2); }
+.bizflow-ai-message--error { border-color: rgba(248,113,113,.35); background: rgba(127,29,29,.22); }
+.bizflow-ai-sources { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.bizflow-ai-source { padding: 3px 7px; border: 1px solid rgba(148,163,184,.18); border-radius: 999px; color: #aebbd0; font-size: 10px; }
+.bizflow-ai-prompts { display: flex; flex-wrap: wrap; gap: 7px; }
+.bizflow-ai-prompt { padding: 7px 10px; border: 1px solid rgba(210,105,30,.38); border-radius: 999px; background: rgba(210,105,30,.09); color: #f2c08a; font: inherit; font-size: 11px; cursor: pointer; }
+.bizflow-ai-form { display: flex; align-items: flex-end; gap: 8px; flex: 0 0 auto; padding: 11px 13px; border-top: 1px solid rgba(148,163,184,.2); background: rgba(6,12,22,.55); }
+.bizflow-ai-form textarea { flex: 1; min-width: 0; max-height: 110px; resize: none; padding: 11px 12px; border: 1px solid rgba(148,163,184,.26); border-radius: 12px; outline: none; background: #111c2e; color: #f8fafc; font: inherit; font-size: 14px; line-height: 1.4; }
+.bizflow-ai-form textarea:focus { border-color: #d2691e; box-shadow: 0 0 0 3px rgba(210,105,30,.14); }
+.bizflow-ai-form textarea::placeholder { color: #8290a5; }
+.bizflow-ai-form button { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 12px; background: linear-gradient(135deg,#d2691e,#f15a24); color: #fff; font-size: 21px; cursor: pointer; }
+.bizflow-ai-form button:disabled { cursor: wait; opacity: .55; }
+.bizflow-ai-footnote { flex: 0 0 auto; padding: 0 14px 10px; background: rgba(6,12,22,.55); color: #8290a5; font-size: 10px; text-align: center; }
+.bizflow-ai-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 600px) {
+  .bizflow-ai { right: 12px; bottom: max(12px,env(safe-area-inset-bottom)); }
+  .bizflow-ai-launcher { width: 54px; height: 54px; font-size: 27px; }
+  .bizflow-ai-panel { position: fixed; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); left: 12px; width: auto; height: min(600px,calc(100dvh - 100px - env(safe-area-inset-bottom))); min-height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { .bizflow-ai-launcher { transition: none; } }

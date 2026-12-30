@@ -6,7 +6,7 @@ import secrets as _secrets
 from functools import lru_cache
 from typing import List, Optional
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("snack_city.settings")
@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     APP_NAME: str = "Bizflow"
     APP_VERSION: str = "2.0.0"
     DEBUG: bool = False
+
+    OPENAI_API_KEY: SecretStr = SecretStr("")
+    OPENAI_MODEL: str = "gpt-6.1-terra"
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    AI_CHAT_TIMEOUT_SECONDS: int = Field(default=30, ge=5, le=90)
 
     SECRET_KEY: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
