@@ -7,6 +7,33 @@
 #mob-overlay { display: none; }
 
 @media (max-width: 900px) {
+  /* Keep the original navbar and color system; place controls inside it. */
+  .main-wrapper { padding-top: 0 !important; }
+  .top-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 8px 12px !important;
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+  }
+  .top-navbar .navbar-left { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; }
+  .top-navbar .navbar-right { display: flex; align-items: center; flex: 0 0 auto; }
+  .top-navbar #uh-menu-btn, .top-navbar #uh-theme-btn { position: static !important; }
+  .top-navbar #uh-menu-btn { box-shadow: none !important; }
+  .top-navbar #uh-theme-btn { box-shadow: none !important; }
+  .page-title { min-width: 0; overflow-wrap: anywhere; }
+  .content-body { padding-bottom: max(28px, env(safe-area-inset-bottom)) !important; }
+  .table-responsive {
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-responsive:focus-visible { outline: 2px solid #d2691e; outline-offset: 2px; }
+  #uh-drawer { padding-bottom: max(24px, env(safe-area-inset-bottom)) !important; }
+  #uh-drawer a, #uh-drawer button { touch-action: manipulation; }
+}
+
+@media (max-width: 900px) {
 
   /* ---------- Base ---------- */
   html, body { width: 100%; overflow-x: hidden; }
@@ -120,7 +147,7 @@
   .top-navbar {
     min-height: 58px;
     gap: 8px;
-    padding: 8px 58px !important;
+    padding: 8px 12px !important;
   }
   .navbar-left, .navbar-right { min-width: 0; }
   .page-title { font-size: clamp(15px, 4vw, 19px) !important; line-height: 1.2; }
@@ -173,6 +200,9 @@
   .stats-grid { gap: 8px !important; }
   .pos-items-grid { gap: 6px !important; }
   .navbar-right .notif-btn:nth-last-child(n+3) { display: none !important; }
+  .top-navbar .navbar-left { gap: 7px; }
+  .top-navbar #uh-menu-btn { width: 38px !important; height: 38px !important; flex-basis: 38px !important; }
+  .top-navbar #uh-theme-btn { width: 34px !important; height: 34px !important; flex-basis: 34px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
