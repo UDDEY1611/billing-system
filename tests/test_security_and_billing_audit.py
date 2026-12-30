@@ -290,7 +290,18 @@ def test_upload_rejects_fake_png_and_oversized_file():
 
 def test_billing_price_tampering_negative_totals_and_idempotency():
     client = TestClient(app)
+    admin_headers = _login_headers(client, "admin@test.com", "AdminPass123!")
     staff_headers = _login_headers(client, "staff@test.com", "StaffPass123!")
+
+    # Create a valid active dining table for staff dine-in KOT order (96c212b rule)
+    tbl_resp = client.post(
+        "/tables/api",
+        json={"table_number": "T-AUDIT-1", "capacity": 4},
+        headers=admin_headers,
+    )
+    assert tbl_resp.status_code in (200, 201)
+    table_id = tbl_resp.json()["id"]
+
     items = client.get("/menu/api", headers=staff_headers).json()
     fries = [i for i in items if i["name"] == "Fries"][0]
     xss_item = [i for i in items if "Crispy Wings" in i["name"]][0]
@@ -301,20 +312,20 @@ def test_billing_price_tampering_negative_totals_and_idempotency():
     # Order API must ignore client unit_price and reject quantity <= 0
     bad_qty = client.post(
         "/orders/api",
-        json={"items": [{"menu_item_id": fries["id"], "quantity": -2}]},
+        json={"table_id": table_id, "items": [{"menu_item_id": fries["id"], "quantity": -2}]},
         headers=staff_headers,
     )
     assert bad_qty.status_code == 422
 
     tampered = client.post(
         "/orders/api",
-        json={"items": [{"menu_item_id": fries["id"], "quantity": 2, "unit_price": 0.01}]},
+        json={"table_id": table_id, "items": [{"menu_item_id": fries["id"], "quantity": 2, "unit_price": 0.01}]},
         headers=staff_headers,
     )
     assert tampered.status_code == 200
     assert tampered.json()["total_amount"] == 200.0  # 2 * 100.0, NOT 0.02
 
-    # Checkout rejects discount > total
+    # Checkout rejects discount > total (cashier/manager/owner/admin)
     bad_disc = client.post(
         "/bills/api/checkout",
         json={
@@ -323,7 +334,7 @@ def test_billing_price_tampering_negative_totals_and_idempotency():
             "parcel_charge": 0.0,
             "payment_method": "cash",
         },
-        headers=staff_headers,
+        headers=admin_headers,
     )
     assert bad_disc.status_code == 400
 
@@ -339,8 +350,8 @@ def test_billing_price_tampering_negative_totals_and_idempotency():
         "payment_method": "upi",
         "idempotency_key": "idem-key-12345",
     }
-    c1 = client.post("/bills/api/checkout", json=payload, headers=staff_headers)
-    c2 = client.post("/bills/api/checkout", json=payload, headers=staff_headers)
+    c1 = client.post("/bills/api/checkout", json=payload, headers=admin_headers)
+    c2 = client.post("/bills/api/checkout", json=payload, headers=admin_headers)
     assert c1.status_code == 200
     assert c2.status_code == 200
     assert c1.json()["bill_number"] == c2.json()["bill_number"]
@@ -349,18 +360,18 @@ def test_billing_price_tampering_negative_totals_and_idempotency():
     # Receipt HTML & KOT HTML escape XSS payloads
     bill_id = c1.json()["bill_id"]
     order_id = c1.json()["order_id"]
-    rec_html = client.get(f"/bills/receipt-html/{bill_id}", headers=staff_headers)
+    rec_html = client.get(f"/bills/receipt-html/{bill_id}", headers=admin_headers)
     assert rec_html.status_code == 200
     assert "<script>alert(1)</script>" not in rec_html.text
     assert "<img src=x onerror=alert(1)>" not in rec_html.text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rec_html.text
 
-    kot_html = client.get(f"/orders/kot-html/{order_id}", headers=staff_headers)
+    kot_html = client.get(f"/orders/kot-html/{order_id}", headers=admin_headers)
     assert kot_html.status_code == 200
     assert "<img src=x onerror=alert(1)>" not in kot_html.text
 
     # Dashboard sales endpoint works for today & all
-    sales_today = client.get("/api/dashboard/sales/today", headers=staff_headers)
+    sales_today = client.get("/api/dashboard/sales/today", headers=admin_headers)
     assert sales_today.status_code == 200
     assert len(sales_today.json()) == 1
     assert sales_today.json()[0]["bill_number"] == c1.json()["bill_number"]
