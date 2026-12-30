@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 (() => {
   'use strict';
@@ -24,14 +25,21 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, canvas.clientWidth / Math.max(canvas.clientHeight, 1), .1, 30);
-  camera.position.set(0, .34, 7.6);
-  camera.lookAt(0, .08, 0);
+  camera.position.set(.12, .28, 8.55);
+  camera.lookAt(0, -.015, 0);
 
-  scene.add(new THREE.HemisphereLight(0xd8e9ff, 0x161640, 2.15));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 3.6);
+  // Studio reflections give the polished shell readable highlights and depth.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const studio = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(studio, .035).texture;
+  scene.environmentIntensity = .72;
+  pmrem.dispose();
+
+  scene.add(new THREE.HemisphereLight(0xd8e9ff, 0x161640, 1.45));
+  const keyLight = new THREE.DirectionalLight(0xfff7f0, 2.55);
   keyLight.position.set(-3.5, 5, 5);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x4bdcff, 3.2);
+  const rimLight = new THREE.DirectionalLight(0x4bdcff, 2.25);
   rimLight.position.set(3.6, 2.2, -2.5);
   scene.add(rimLight);
   const violetLight = new THREE.PointLight(0x815cff, 24, 7);
@@ -282,6 +290,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 
     body.position.y = movement * Math.sin(time * 1.35) * .026;
     body.rotation.z = movement * Math.sin(time * .72) * .018;
+    body.rotation.y = speaking ? Math.sin(time * 2.6) * .035 : Math.sin(time * .5) * .012;
     head.rotation.y = pointerX * .22 + (reacting ? Math.sin(time * 11) * .035 : Math.sin(time * .62) * .025);
     head.rotation.x = -pointerY * .08 + Math.sin(time * .74) * .018;
     head.rotation.z = movement * Math.sin(time * .9) * .014;
@@ -301,8 +310,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
     mouth.scale.y = speaking ? .8 + Math.abs(Math.sin(time * 17)) * .85 : 1;
     gestureArms.forEach(({side, shoulder}) => {
       if (speaking) {
-        shoulder.rotation.z = side * (.13 + Math.sin(time * 4.5 + side) * .085);
-        shoulder.rotation.x = -.12 + Math.sin(time * 3.4 + side) * .045;
+        shoulder.rotation.z = side * (.2 + Math.sin(time * 4.5 + side) * .13);
+        shoulder.rotation.x = -.16 + Math.sin(time * 3.4 + side) * .075;
       } else if (reacting) {
         shoulder.rotation.z = side * (.22 + Math.sin(time * 8) * .045);
         shoulder.rotation.x = -.08;
