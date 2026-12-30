@@ -285,3 +285,40 @@ def test_kitchen_role_status_flow_and_thermal_preview_sizes():
         assert preview.status_code == 200
         assert f"@page {{ size: {width}mm auto" in preview.text
     assert client.get(f"/orders/kot-html/{order_id}?width=57", headers=owner_headers).status_code == 400
+
+
+def test_kitchen_board_removes_order_when_all_items_are_ready():
+    client = TestClient(app)
+    owner_headers = _register_headers(client, "owner")
+    menu = client.post(
+        "/menu/api",
+        json={"name": "Kitchen Ready Queue Item", "price": "10.00"},
+        headers=owner_headers,
+    )
+    assert menu.status_code == 200, menu.text
+    order = client.post(
+        "/orders/api",
+        json={"order_type": "takeaway", "items": [{"menu_item_id": menu.json()["id"], "quantity": 1}]},
+        headers=owner_headers,
+    )
+    assert order.status_code == 200, order.text
+    order_id = order.json()["id"]
+    initial = client.get("/orders/api/kitchen", headers=owner_headers)
+    row = next(item for item in initial.json() if item["id"] == order_id)
+    item_id = row["items"][0]["id"]
+
+    preparing = client.patch(
+        f"/orders/api/items/{item_id}/status",
+        json={"status": "preparing"},
+        headers=owner_headers,
+    )
+    assert preparing.status_code == 200, preparing.text
+    assert any(item["id"] == order_id for item in client.get("/orders/api/kitchen", headers=owner_headers).json())
+
+    ready = client.patch(
+        f"/orders/api/items/{item_id}/status",
+        json={"status": "ready"},
+        headers=owner_headers,
+    )
+    assert ready.status_code == 200, ready.text
+    assert all(item["id"] != order_id for item in client.get("/orders/api/kitchen", headers=owner_headers).json())

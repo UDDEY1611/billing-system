@@ -204,7 +204,8 @@ def api_kitchen_orders(
         db.query(Order)
         .filter(
             Order.tenant_id == tid,
-            Order.status.in_(("pending", "preparing", "ready")),
+            Order.status.notin_(("cancelled", "completed")),
+            Order.items.any(OrderItem.status.in_(("pending", "preparing"))),
         )
         .order_by(Order.created_at.asc(), Order.id.asc())
         .all()
@@ -222,7 +223,7 @@ def api_kitchen_orders(
             "created_at": format_local_datetime(order.created_at, "%d %b %Y, %I:%M %p") if order.created_at else "",
             "items": [
                 {"id": item.id, "name": item.item_name, "quantity": item.quantity, "status": item.status, "notes": item.notes}
-                for item in order.items
+                for item in order.items if item.status in ("pending", "preparing")
             ],
         }
         for order in orders
