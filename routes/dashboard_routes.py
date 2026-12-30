@@ -6,6 +6,7 @@ from config.database import get_db
 from dependencies.auth import get_tenant_id, require_login, require_work_role
 from models.user import User
 from models.approval import ApprovalRequest
+from routes.approval_routes import _serialize
 from services import dashboard_service
 
 router = APIRouter(tags=["dashboard"])
@@ -25,6 +26,16 @@ def dashboard_page(
         ApprovalRequest.tenant_id == tid,
         ApprovalRequest.status == "pending",
     ).count() if (user.role or "").lower() in ("owner", "admin") else 0
+    pending_requests = []
+    if (user.role or "").lower() in ("owner", "admin"):
+        rows = (
+            db.query(ApprovalRequest)
+            .filter(ApprovalRequest.tenant_id == tid, ApprovalRequest.status == "pending")
+            .order_by(ApprovalRequest.created_at.asc(), ApprovalRequest.id.asc())
+            .limit(20)
+            .all()
+        )
+        pending_requests = [_serialize(row) for row in rows]
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
@@ -33,6 +44,7 @@ def dashboard_page(
             "user": user,
             "today_sales": sales,
             "pending_approvals": pending_approvals,
+            "pending_approval_requests": pending_requests,
         },
     )
 

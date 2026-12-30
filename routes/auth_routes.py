@@ -1055,13 +1055,18 @@ def api_create_staff(
     if clean_role not in _STAFF_ROLES:
         raise HTTPException(status_code=400, detail=f"Staff role must be one of: {', '.join(sorted(_STAFF_ROLES))}")
 
+    if bool(payload.password) == bool(payload.password_hash):
+        raise HTTPException(status_code=400, detail="Provide exactly one password credential.")
+    if payload.password_hash and (user.role or "").strip().lower() not in ("admin", "owner"):
+        raise HTTPException(status_code=403, detail="Pre-hashed credentials are only accepted for approved admin requests.")
+
     clean_email = payload.email.strip().lower()
     clean_username = payload.username.strip()
     if not _EMAIL_RE.match(clean_email):
         raise HTTPException(status_code=400, detail="Invalid email address")
     if not _USERNAME_RE.match(clean_username):
         raise HTTPException(status_code=400, detail="Invalid username format")
-    if len(payload.password.strip()) < 6:
+    if payload.password is not None and len(payload.password.strip()) < 6:
         raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
 
     if db.query(User).filter(User.email.ilike(clean_email)).first():
@@ -1076,7 +1081,7 @@ def api_create_staff(
         email=clean_email,
         full_name=payload.full_name.strip() if payload.full_name else None,
         phone=payload.phone.strip() if payload.phone else None,
-        hashed_password=get_password_hash(payload.password),
+        hashed_password=payload.password_hash or get_password_hash(payload.password),
         role=clean_role,
         is_active=True,
         is_verified=True,
@@ -1152,6 +1157,25 @@ def api_update_staff(
             raise HTTPException(status_code=400, detail="Invalid staff role")
         if target.id == user.id:
             raise HTTPException(status_code=400, detail="Cannot downgrade your own owner role")
+        if db.get_bind() is not None and db.get_bind().dialect.name == "postgresql":
+            try:
+                db.execute(
+                    text("SELECT app_private.update_staff_membership_role(:user_id, :role)"),
+                    {"user_id": target.id, "role": clean_role},
+                )
+            except DBAPIError as exc:
+                db.rollback()
+                sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
+                if sqlstate == "42501":
+                    raise HTTPException(status_code=403, detail="The database blocked this role change.") from exc
+                raise HTTPException(status_code=409, detail="Could not update the staff membership role.") from exc
+        else:
+            memberships = db.query(RestaurantMembership).filter(
+                RestaurantMembership.user_id == target.id,
+                RestaurantMembership.tenant_id == tid,
+            ).all()
+            for membership in memberships:
+                membership.role = clean_role
         target.role = clean_role
     if payload.is_active is not None:
         target.is_active = bool(payload.is_active)

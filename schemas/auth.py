@@ -79,7 +79,8 @@ class VerifyAccountRequest(BaseModel):
 class StaffCreate(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
     email: str = Field(..., min_length=5, max_length=120)
-    password: str = Field(..., min_length=6, max_length=128)
+    password: Optional[str] = Field(default=None, min_length=6, max_length=128)
+    password_hash: Optional[str] = Field(default=None, min_length=20, max_length=512)
     full_name: Optional[str] = Field(default=None, max_length=100)
     phone: Optional[str] = Field(default=None, max_length=20)
     role: str = "cashier"

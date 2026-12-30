@@ -1,4 +1,5 @@
 import base64
+import json
 from datetime import datetime
 
 import httpx
@@ -17,15 +18,32 @@ templates = Jinja2Templates(directory="templates")
 
 
 def _serialize(item: ApprovalRequest) -> dict:
+    if item.content_type.startswith("base64:"):
+        details = "[file attachment]"
+    else:
+        details = item.body
+        # Never show submitted credentials in the admin approval UI or API.
+        try:
+            parsed = json.loads(details)
+            if isinstance(parsed, dict):
+                for key in ("password", "password_hash", "hashed_password"):
+                    if key in parsed:
+                        parsed[key] = "[protected]"
+                details = json.dumps(parsed, ensure_ascii=False, indent=2)
+        except (TypeError, ValueError):
+            pass
     return {
         "id": item.id,
+        "submitted_by_id": item.submitted_by_id,
         "submitted_by": item.submitted_by_name,
         "method": item.method,
         "path": item.path,
         "content_type": item.content_type.removeprefix("base64:"),
-        "body": "[file attachment]" if item.content_type.startswith("base64:") else item.body,
+        "body": details,
         "status": item.status,
         "created_at": item.created_at.isoformat() if item.created_at else None,
+        "reviewed_by_id": item.reviewed_by_id,
+        "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
         "reviewer_note": item.reviewer_note,
     }
 
