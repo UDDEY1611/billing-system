@@ -87,6 +87,15 @@ async function setTableStatus(tableId, status){
   }
 }
 
+async function assignTableStaff(tableId, staffId){
+  try{
+    var res=await fetch('/orders/api/staff/tables/'+tableId+'/assignment',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({staff_user_id:staffId?parseInt(staffId,10):null})});
+    var data=await res.json().catch(function(){return {};});
+    if(!res.ok)throw new Error(data.detail||'Table assignment failed');
+    if(typeof showToast==='function')showToast('Table assigned to staff','success');
+  }catch(err){if(typeof showToast==='function')showToast(err.message,'error');else alert(err.message);}
+}
+
 /* deleteTable now only needs the id — reads the number from the DOM */
 async function deleteTable(id){
   id = parseInt(id, 10);

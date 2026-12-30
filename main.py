@@ -70,6 +70,7 @@ from models import (
     customer, restaurant, subscription, table,
     order, order_item, payment, bill,
     tax, inventory, admin_chat,
+    staff_workflow, menu_image, approval,
 )
 
 from routes import (
