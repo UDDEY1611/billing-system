@@ -1,15 +1,42 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from ai.forecasting import daily_revenue_forecast
 from ai.inventory import low_stock_and_reorder
 from ai.reports import ai_sales_report
 from ai.sales_assistant import sales_assistant
+from ai.rag_chat import ChatAccessDenied, ChatProviderUnavailable, generate_answer, retrieve_live_context
 from config.database import get_db
 from dependencies.auth import get_tenant_id, require_work_role
 from models.user import User
+from utils.rate_limit import rate_limiter
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    question: str = Field(min_length=2, max_length=1200)
+
+
+@router.post("/chat")
+async def chat_endpoint(
+    payload: ChatRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_work_role("admin", "owner", "manager", "cashier", "staff", "kitchen")),
+):
+    role = (user.role or "staff").casefold().strip()
+    tenant_id = get_tenant_id(user)
+    try:
+        rate_limiter.check(f"ai-chat:{tenant_id}:{user.id}", max_requests=20, window_seconds=60)
+        context, sources = retrieve_live_context(db, user, payload.question)
+        answer = await generate_answer(payload.question, role, context)
+    except ChatAccessDenied as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ChatProviderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {"answer": answer, "sources": sources, "role": role}
 
 
 @router.get("/sales-assistant")
