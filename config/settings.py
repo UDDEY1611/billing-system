@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: SecretStr = SecretStr("")
     OPENAI_MODEL: str = "gpt-6.1-terra"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_API_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
     AI_CHAT_TIMEOUT_SECONDS: int = Field(default=30, ge=5, le=90)
 
     SECRET_KEY: str = ""

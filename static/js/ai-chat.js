@@ -5,32 +5,73 @@
   var launcher = document.getElementById('bizflow-ai-launcher');
   var panel = document.getElementById('bizflow-ai-panel');
   var closeButton = document.getElementById('bizflow-ai-close');
+  var clearButton = document.getElementById('bizflow-ai-clear');
   var messages = document.getElementById('bizflow-ai-messages');
+  var welcome = messages.querySelector('[data-welcome="true"]');
   var prompts = document.getElementById('bizflow-ai-prompts');
   var form = document.getElementById('bizflow-ai-form');
   var input = document.getElementById('bizflow-ai-question');
   var sendButton = document.getElementById('bizflow-ai-send');
-  var role = String(root.dataset.role || 'staff').toLowerCase();
+  var role = String(root.dataset.role || 'guest').toLowerCase();
+  var authenticated = root.dataset.authenticated === 'true';
+  var page = String(root.dataset.page || window.location.pathname || '');
+  var historyKey = authenticated ? 'bizflow-ai:' + root.dataset.userId + ':' + role : '';
+  var chatEntries = [];
+  var path = page.toLowerCase();
 
-  var examples = {
-    owner: ['How did sales do today?', 'What is low in stock?', 'Summarize open orders'],
-    admin: ['How did sales do today?', 'What is low in stock?', 'Summarize open orders'],
-    manager: ['How did sales do today?', 'What is low in stock?', 'Summarize open orders'],
-    cashier: ['Which orders need billing?', 'Show my recent payments'],
-    staff: ['What orders are assigned to me?', 'What needs attention?'],
-    kitchen: ['What should the kitchen prepare?']
-  };
+  var examples = path.indexOf('/login') === 0 || path.indexOf('/register') === 0
+    ? ['What can Bizflow AI help with?', 'How does role-based access work?']
+    : path.indexOf('/dashboard') === 0
+      ? ['Explain today’s sales', 'What needs attention today?', 'Summarize open orders']
+      : path.indexOf('/reports') === 0
+        ? ['Summarize this report', 'Explain the sales trend', 'What changed this week?']
+        : path.indexOf('/inventory/expenses') === 0
+          ? ['Summarize this week’s expenses', 'How much was spent today?', 'Explain expense trends']
+        : path.indexOf('/inventory') === 0
+          ? ['Which stock is low?', 'What should I reorder?', 'Summarize inventory']
+          : path.indexOf('/customers') === 0
+            ? ['Summarize customer activity', 'Who are the top customers?', 'Explain loyalty activity']
+            : path.indexOf('/staff') === 0 || path.indexOf('/settings') === 0
+              ? (role === 'manager' || role === 'admin' || role === 'owner'
+                ? ['Summarize staff shifts', 'Show active table assignments', 'What approvals are pending?']
+                : ['What work is assigned to me?', 'Summarize my recent activity'])
+              : path.indexOf('/orders/staff') === 0
+                ? ['What orders are assigned to me?', 'What needs attention?', 'Summarize my recent activity']
+              : path.indexOf('/bills') === 0 || path.indexOf('/payments') === 0
+                ? ['Summarize recent billing activity', 'Which orders need billing?', 'Show my recent payments']
+                : path.indexOf('/orders/kitchen') === 0 || role === 'kitchen'
+                  ? ['What should the kitchen prepare?', 'Which items are still preparing?']
+                  : path.indexOf('/orders') === 0
+                    ? ['Summarize open orders', 'Which orders need attention?', 'Explain this order queue']
+                    : role === 'staff'
+                      ? ['What orders are assigned to me?', 'What needs attention?']
+                      : ['What can I ask about this page?', 'Summarize today’s activity'];
 
   function scrollToBottom() { messages.scrollTop = messages.scrollHeight; }
 
-  function addMessage(text, kind, sources) {
+  function saveHistory() {
+    if (!authenticated || !historyKey) return;
+    try { sessionStorage.setItem(historyKey, JSON.stringify(chatEntries.slice(-30))); }
+    catch (_) { /* Keep chat usable when browser storage is unavailable. */ }
+  }
+
+  function renderMessage(entry, isTyping) {
     var bubble = document.createElement('div');
-    bubble.className = 'bizflow-ai-message bizflow-ai-message--' + kind;
-    bubble.textContent = text;
-    if (sources && sources.length) {
+    bubble.className = 'bizflow-ai-message bizflow-ai-message--' + entry.kind;
+    bubble.dataset.chatMessage = 'true';
+    bubble.dataset.kind = entry.kind;
+    bubble.appendChild(document.createTextNode(entry.text));
+    if (isTyping) {
+      var dots = document.createElement('span');
+      dots.className = 'bizflow-ai-typing';
+      dots.setAttribute('aria-label', 'AI is typing');
+      dots.innerHTML = '<i></i><i></i><i></i>';
+      bubble.appendChild(dots);
+    }
+    if (entry.sources && entry.sources.length) {
       var tags = document.createElement('div');
       tags.className = 'bizflow-ai-sources';
-      sources.forEach(function (source) {
+      entry.sources.forEach(function (source) {
         var tag = document.createElement('span');
         tag.className = 'bizflow-ai-source';
         tag.textContent = source;
@@ -43,15 +84,42 @@
     return bubble;
   }
 
+  function addMessage(text, kind, sources, options) {
+    var entry = {text: String(text || ''), kind: kind, sources: sources || []};
+    var bubble = renderMessage(entry, options && options.typing);
+    if (!(options && options.transient)) {
+      chatEntries.push(entry);
+      saveHistory();
+      welcome.hidden = true;
+    }
+    return bubble;
+  }
+
+  function restoreHistory() {
+    if (!authenticated || !historyKey) return;
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(historyKey) || '[]');
+      if (!Array.isArray(saved)) return;
+      chatEntries = saved.filter(function (entry) {
+        return entry && typeof entry.text === 'string' && ['user', 'assistant', 'error'].indexOf(entry.kind) !== -1;
+      }).slice(-30);
+      if (chatEntries.length) {
+        welcome.hidden = true;
+        chatEntries.forEach(function (entry) { renderMessage(entry, false); });
+      }
+    } catch (_) { chatEntries = []; }
+  }
+
   function setOpen(open) {
     panel.hidden = !open;
     panel.setAttribute('aria-hidden', String(!open));
+    panel.classList.toggle('is-open', open);
     launcher.setAttribute('aria-expanded', String(open));
     if (open) input.focus();
     else launcher.focus();
   }
 
-  (examples[role] || examples.staff).forEach(function (example) {
+  examples.forEach(function (example) {
     var button = document.createElement('button');
     button.className = 'bizflow-ai-prompt';
     button.type = 'button';
@@ -65,6 +133,14 @@
 
   launcher.addEventListener('click', function () { setOpen(panel.hidden); });
   closeButton.addEventListener('click', function () { setOpen(false); });
+  clearButton.addEventListener('click', function () {
+    if (!chatEntries.length) return;
+    chatEntries = [];
+    if (authenticated && historyKey) sessionStorage.removeItem(historyKey);
+    messages.querySelectorAll('[data-chat-message="true"]').forEach(function (message) { message.remove(); });
+    welcome.hidden = false;
+    input.focus();
+  });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && !panel.hidden) setOpen(false);
   });
@@ -77,17 +153,24 @@
     event.preventDefault();
     var question = input.value.trim();
     if (!question || sendButton.disabled) return;
+    var recentHistory = chatEntries.filter(function (entry) { return entry.kind === 'user'; })
+      .slice(-4).map(function (entry) { return entry.text.slice(0, 300); });
     addMessage(question, 'user');
     input.value = '';
     input.style.height = 'auto';
     sendButton.disabled = true;
-    var loading = addMessage('Checking permitted live data…', 'assistant');
+    if (!authenticated) {
+      addMessage('Please sign in first. Bizflow AI uses your account role to answer questions from permitted business data.', 'assistant');
+      sendButton.disabled = false;
+      return;
+    }
+    var loading = addMessage('Looking at this page', 'assistant', [], {typing: true, transient: true});
     try {
       var response = await fetch('/api/ai/chat', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ question: question })
+        body: JSON.stringify({question: question, page_context: page, history: recentHistory})
       });
       var body;
       try { body = await response.json(); }
@@ -103,4 +186,6 @@
       input.focus();
     }
   });
+
+  restoreHistory();
 }());

@@ -362,11 +362,12 @@ def test_ai_chat_requires_auth_and_blocks_restricted_role_data():
     assert spoofed_role.status_code == 422
 
 
-def test_ai_chat_requires_openai_key(monkeypatch):
+def test_ai_chat_requires_provider_key(monkeypatch):
     from pydantic import SecretStr
     from config.settings import settings
 
     monkeypatch.setattr(settings, "OPENAI_API_KEY", SecretStr(""))
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", SecretStr(""))
     client = TestClient(app)
     owner_headers = _register_headers(client, "ai_key_missing")
     response = client.post(
@@ -376,6 +377,95 @@ def test_ai_chat_requires_openai_key(monkeypatch):
     )
     assert response.status_code == 503
     assert "OPENAI_API_KEY" in response.json()["detail"]
+
+
+def test_gemini_provider_uses_server_key_and_role_scoped_context(monkeypatch):
+    import asyncio
+
+    from pydantic import SecretStr
+    from config.settings import settings
+    import ai.rag_chat as rag_chat
+
+    sent = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "Live page answer."}]}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, endpoint, headers, json):
+            sent.update({"endpoint": endpoint, "headers": headers, "payload": json})
+            return FakeResponse()
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", SecretStr("test-gemini-key"))
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", SecretStr(""))
+    monkeypatch.setattr(rag_chat.httpx, "AsyncClient", FakeAsyncClient)
+    answer = asyncio.run(rag_chat.generate_answer(
+        "Explain this", "manager", {"current_page": "Inventory", "retrieved_live_data": {"low_stock_count": 2}}
+    ))
+
+    assert answer == "Live page answer."
+    assert sent["endpoint"].endswith("/models/gemini-3.8-flash:generateContent")
+    assert sent["headers"]["x-goog-api-key"] == "test-gemini-key"
+    assert "Authorization" not in sent["headers"]
+    assert sent["payload"]["systemInstruction"]["parts"]
+    assert "Inventory" in sent["payload"]["contents"][0]["parts"][0]["text"]
+
+
+def test_page_context_selects_retrieval_scope_without_granting_permissions():
+    from ai.rag_chat import ChatAccessDenied, _requested_domains
+
+    assert _requested_domains("Explain this page", "manager", "/reports/") == {"finance"}
+    assert _requested_domains("Explain this page", "cashier", "/bills/") == {"billing"}
+    with pytest.raises(ChatAccessDenied):
+        _requested_domains("How much revenue did we make?", "staff", "/orders/running")
+
+
+def test_ai_widget_is_shared_on_login_and_application_pages():
+    from pathlib import Path
+
+    client = TestClient(app)
+    template_root = Path(__file__).resolve().parents[1] / "templates"
+    navbar_source = (template_root / "components" / "navbar.html").read_text(encoding="utf-8")
+    assert 'components/ai_chat_widget.html' in navbar_source
+    for template_path in template_root.glob("*.html"):
+        source = template_path.read_text(encoding="utf-8")
+        assert "/static/css/ai-chat.css?v=2" in source, template_path.name
+        if 'components/navbar.html' not in source:
+            assert 'components/ai_chat_widget.html' in source, template_path.name
+
+    for guest_page in ("/", "/login", "/register", "/forgot-password", "/reset-password", "/logout"):
+        guest_response = client.get(guest_page, follow_redirects=True)
+        assert guest_response.status_code == 200, guest_page
+        assert guest_response.text.count('id="bizflow-ai-launcher"') == 1, guest_page
+        assert 'data-authenticated="false"' in guest_response.text, guest_page
+        assert "/static/css/ai-chat.css" in guest_response.text, guest_page
+
+    owner_headers = _register_headers(client, "ai_widget_pages")
+    pages = [
+        "/dashboard", "/approvals", "/bills", "/categories", "/customers", "/devices/",
+        "/inventory/", "/inventory/operations", "/inventory/expenses", "/orders/",
+        "/orders/pos", "/orders/running", "/orders/kitchen", "/menu/", "/payments/",
+        "/orders/staff", "/reports/", "/settings/", "/tables/", "/setup",
+    ]
+    for page in pages:
+        response = client.get(page, headers=owner_headers, follow_redirects=True)
+        assert response.status_code == 200, f"{page}: {response.status_code} {response.text[:200]}"
+        assert response.text.count('id="bizflow-ai-launcher"') == 1, page
+        assert "/static/css/ai-chat.css" in response.text, page
+        assert 'data-authenticated="true"' in response.text, page
 
 
 def test_ai_live_retrieval_is_tenant_scoped():
