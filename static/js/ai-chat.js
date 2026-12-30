@@ -20,7 +20,7 @@
   var path = page.toLowerCase();
 
   var examples = path.indexOf('/login') === 0 || path.indexOf('/register') === 0
-    ? ['What can Bizflow AI help with?', 'How does role-based access work?']
+    ? ['How does Bizflow work?', 'What is Bizflow useful for?', 'How do roles and access work?']
     : path.indexOf('/dashboard') === 0
       ? ['Explain today’s sales', 'What needs attention today?', 'Summarize open orders']
       : path.indexOf('/reports') === 0
@@ -48,6 +48,32 @@
                       : ['What can I ask about this page?', 'Summarize today’s activity'];
 
   function scrollToBottom() { messages.scrollTop = messages.scrollHeight; }
+
+  function publicGuideAnswer(question) {
+    var q = String(question || '').toLowerCase();
+    if (/\b(role|permission|access|admin|manager|staff|cashier|kitchen)\b/.test(q)) {
+      return 'Bizflow changes what you can see and do based on your signed-in role. Admins and owners manage the business; managers handle permitted day-to-day operations; staff and kitchen users see the workflows assigned to them. Business answers are checked on the server against your account permissions.';
+    }
+    if (/\b(register|sign up|create.*account|new account|setup|onboard)\b/.test(q)) {
+      return 'Choose “Create an account” to register a restaurant owner account. Enter the restaurant details and create your login, then complete the setup steps to add your menu and start using Bizflow. Team members can be added and assigned roles after setup.';
+    }
+    if (/\b(login|log in|sign in|password|username)\b/.test(q)) {
+      return 'On the login page, sign in with your email address or username and password. After sign-in, Bizflow opens the workspace available to your role. If you are new, use “Create an account” to register a restaurant.';
+    }
+    if (/\b(order|kitchen|table|takeaway|delivery)\b/.test(q)) {
+      return 'Orders can be created and followed through Bizflow’s order and kitchen workflows. Staff see the tasks their role permits, while managers and owners can access broader operational views. The Kitchen Display keeps preparation work visible to kitchen users.';
+    }
+    if (/\b(bill|billing|payment|pos|sale|checkout|receipt)\b/.test(q)) {
+      return 'Bizflow POS brings checkout, billing and payment records into one workflow. Staff can use the POS actions allowed for their role, and permitted managers or owners can review wider sales and billing activity.';
+    }
+    if (/\b(inventory|stock|product|menu|item)\b/.test(q)) {
+      return 'Bizflow keeps menu and inventory tools alongside orders and billing. You can review products and stock according to your role; authorized managers and owners can handle broader inventory work.';
+    }
+    if (/\b(report|revenue|performance|customer|staff|useful|benefit|help|work|what can|how does|how do i use)\b/.test(q)) {
+      return 'Bizflow brings restaurant POS billing, orders, kitchen workflows, inventory, customers, staff tools and reports into one workspace. It helps reduce manual handoffs and makes day-to-day activity easier to follow. Sign in to get answers using the data and pages your role is permitted to access.';
+    }
+    return 'I can explain how Bizflow works, the login and restaurant registration steps, role-based access, and the POS, orders, kitchen, inventory and reporting features. For live business details, sign in so I can use the information your role is permitted to access.';
+  }
 
   function saveHistory() {
     if (!authenticated || !historyKey) return;
@@ -165,7 +191,7 @@
     input.style.height = 'auto';
     sendButton.disabled = true;
     if (!authenticated) {
-      addMessage('Please sign in first. Bizflow AI uses your account role to answer questions from permitted business data.', 'assistant');
+      addMessage(publicGuideAnswer(question), 'assistant');
       sendButton.disabled = false;
       return;
     }

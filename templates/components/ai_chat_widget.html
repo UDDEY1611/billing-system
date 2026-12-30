@@ -5,36 +5,12 @@
      data-user-id="{{ user.id if user else '' }}"
      data-page="{{ request.url.path if request is defined else '' }}">
   <button id="bizflow-ai-launcher" class="bizflow-ai-launcher" type="button" aria-label="Open Bizflow AI assistant" aria-expanded="false" aria-controls="bizflow-ai-panel">
-    <span class="bizflow-ai-launcher-orbit" aria-hidden="true"></span>
-    <span class="bizflow-ai-launcher-glow" aria-hidden="true"></span>
-    <svg class="bizflow-ai-robot" viewBox="0 0 96 96" role="img" aria-label="Bizflow AI robot">
-      <defs>
-        <linearGradient id="bf-bot-shell" x1="14" y1="10" x2="78" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#e5f6ff"/><stop offset=".2" stop-color="#7cbdff"/><stop offset=".48" stop-color="#4c56db"/><stop offset=".78" stop-color="#252c76"/><stop offset="1" stop-color="#151b48"/></linearGradient>
-        <linearGradient id="bf-bot-face" x1="22" y1="33" x2="75" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#111b43"/><stop offset=".48" stop-color="#101a43"/><stop offset="1" stop-color="#392b73"/></linearGradient>
-        <linearGradient id="bf-bot-eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c8fbff"/><stop offset="1" stop-color="#4ce2ff"/></linearGradient>
-        <linearGradient id="bf-bot-body" x1="30" y1="67" x2="68" y2="96" gradientUnits="userSpaceOnUse"><stop stop-color="#87dfff"/><stop offset=".55" stop-color="#5a64ed"/><stop offset="1" stop-color="#252969"/></linearGradient>
-        <filter id="bf-bot-shadow" x="3" y="3" width="90" height="94" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
-      </defs>
-      <ellipse cx="48" cy="85" rx="29" ry="6" fill="#05091b" opacity=".55" filter="url(#bf-bot-shadow)"/>
-      <path d="M48 14V8" stroke="#c3edff" stroke-width="4" stroke-linecap="round"/><path class="robot-signal" d="M48 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/>
-      <path d="M25 70c0-7.2 5.8-13 13-13h20c7.2 0 13 5.8 13 13v15H25V70Z" fill="url(#bf-bot-body)" stroke="#b7dcff" stroke-width="2"/>
-      <path d="M38 65h20" stroke="#c6f5ff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
-      <rect x="10" y="32" width="76" height="45" rx="19" fill="url(#bf-bot-shell)" stroke="#d2eeff" stroke-width="2.5"/>
-      <path d="M15 47H9m78 0h-6" stroke="#88caff" stroke-width="5" stroke-linecap="round"/><circle cx="8" cy="47" r="3.5" fill="#ff9ff5"/><circle cx="88" cy="47" r="3.5" fill="#82e8ff"/>
-      <rect x="19" y="39" width="58" height="28" rx="12" fill="url(#bf-bot-face)" stroke="#8598ff" stroke-width="1.5"/>
-      <path d="M25 43c7-5 38-5 46 0" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
-      <ellipse class="robot-eye" cx="36" cy="52" rx="4.5" ry="6"/><ellipse class="robot-eye" cx="60" cy="52" rx="4.5" ry="6"/>
-      <circle cx="34.5" cy="50" r="1.5" fill="#fff"/><circle cx="58.5" cy="50" r="1.5" fill="#fff"/>
-      <path class="robot-smile" d="M42 59c3.4 3 8.6 3 12 0" fill="none" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M20 35c8-7 46-9 57 0" fill="none" stroke="#fff" stroke-opacity=".47" stroke-width="2" stroke-linecap="round"/>
-    </svg>
-    <span class="bizflow-ai-launcher-label">AI</span><span class="bizflow-ai-launcher-status" aria-hidden="true"></span>
+    <canvas id="bizflow-ai-robot-canvas" class="bizflow-ai-robot-canvas" aria-label="3D Bizflow AI robot assistant" role="img"></canvas>
+    <span class="bizflow-ai-launcher-label">BIZFLOW AI</span>
+    <span class="bizflow-ai-launcher-status" aria-hidden="true"></span>
   </button>
   <section id="bizflow-ai-panel" class="bizflow-ai-panel" aria-label="Bizflow AI assistant" aria-hidden="true" hidden>
     <header class="bizflow-ai-header">
-      <div class="bizflow-ai-avatar" aria-hidden="true">
-        <svg class="bizflow-ai-avatar-robot" viewBox="0 0 96 96"><path d="M48 14V8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="7" r="5"/><path d="M25 70c0-7.2 5.8-13 13-13h20c7.2 0 13 5.8 13 13v15H25V70Z"/><rect x="10" y="32" width="76" height="45" rx="19"/><rect class="robot-avatar-face" x="19" y="39" width="58" height="28" rx="12"/><ellipse class="robot-eye" cx="36" cy="52" rx="4.5" ry="6"/><ellipse class="robot-eye" cx="60" cy="52" rx="4.5" ry="6"/><path class="robot-smile" d="M42 59c3.4 3 8.6 3 12 0"/></svg>
-      </div>
       <div class="bizflow-ai-heading"><strong>Bizflow AI <span class="bizflow-ai-live-dot"></span></strong><span>{% if user %}Your page-aware business assistant · {{ (user.role or 'staff')|title }} access{% else %}Your Bizflow guide · Sign in for business data{% endif %}</span></div>
       <button id="bizflow-ai-clear" class="bizflow-ai-clear" type="button" aria-label="Clear chat history" title="Clear chat">Clear</button>
       <button id="bizflow-ai-close" class="bizflow-ai-close" type="button" aria-label="Close assistant">×</button>
@@ -51,4 +27,5 @@
     <div class="bizflow-ai-footnote">{% if user %}Answers use live data permitted for your role.{% else %}Sign in to unlock role-based business answers.{% endif %}</div>
   </section>
 </div>
-<script src="/static/js/ai-chat.js?v=3" defer></script>
+<script src="/static/js/ai-chat.js?v=4" defer></script>
+<script type="module" src="/static/js/ai-robot-3d.js?v=1"></script>
