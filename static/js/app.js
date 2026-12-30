@@ -84,9 +84,9 @@
     // -------- header --------
     var head = el('div', 'display:flex;align-items:center;gap:12px;padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08);');
     head.innerHTML =
-      '<div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#d2691e,#b85614);display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0;">SC</div>'
+      '<img src="/static/images/bizflow-logo.png" alt="Bizflow logo" style="width:54px;height:44px;object-fit:contain;border-radius:8px;flex-shrink:0;">'
       + '<div style="display:flex;flex-direction:column;flex:1;min-width:0;">'
-        + '<div style="font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;">UH Billing System</div>'
+        + '<div style="font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;">Bizflow</div>'
         + '<div style="font-size:11px;color:rgba(255,255,255,.55);">POS &amp; Billing</div>'
       + '</div>'
       + '<button id="uh-drawer-close" type="button" style="width:34px;height:34px;border:none;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;cursor:pointer;font-size:16px;display:grid;place-items:center;">&#10005;</button>';

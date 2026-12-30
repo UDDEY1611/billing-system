@@ -1,10 +1,11 @@
-const CACHE_NAME = "snack-city-static-v2";
+const CACHE_NAME = "bizflow-static-v3";
 const STATIC_ASSETS = [
   "/static/manifest.webmanifest",
   "/static/css/login.css?v=8",
   "/static/js/pwa-install.js?v=2",
   "/static/icons/app-icon-192.png",
   "/static/icons/app-icon-512.png",
+  "/static/images/bizflow-logo.png",
   "/static/images/food/burger.jpg",
   "/static/images/food/pizza.jpg",
   "/static/images/food/fries.jpg",
@@ -23,7 +24,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("snack-city-static-") && key !== CACHE_NAME)
+        keys.filter(key => (key.startsWith("snack-city-static-") || key.startsWith("bizflow-static-")) && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())

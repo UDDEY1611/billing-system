@@ -1,5 +1,5 @@
-﻿/**
- * UH Billing System — Menu Controller (clean v1)
+/**
+ * Bizflow — Menu Controller (clean v1)
  */
 console.log('[menu.js] loaded');
 

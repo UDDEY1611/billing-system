@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Bluetooth (Web Bluetooth API)
+ * Bizflow — Bluetooth (Web Bluetooth API)
  *
  * Works in Chrome / Edge on Windows, macOS, Android, Linux.
  * Requires HTTPS or localhost. Only talks to BLE (Low Energy) devices.
@@ -176,7 +176,7 @@ console.log('[bluetooth.js] loaded');
       ESC + '@' +                                // init
       ESC + 'a' + String.fromCharCode(1) +       // center
       GS  + '!' + String.fromCharCode(0x11) +    // double size
-      'UH BILLING SYSTEM\n' +
+      'BIZFLOW\n' +
       GS  + '!' + String.fromCharCode(0) +       // normal
       'Printer test\n' +
       new Date().toLocaleString() + '\n' +

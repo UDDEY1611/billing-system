@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Login Page Controller
+ * Bizflow — Login Page Controller
  */
 
 function fillDemo(username, password) {

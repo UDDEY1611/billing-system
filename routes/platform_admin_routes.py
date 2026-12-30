@@ -18,6 +18,7 @@ from models.restaurant import Restaurant
 from models.subscription import RestaurantSubscription, SubscriptionPlan
 from models.user import User
 from utils.audit import log_audit
+from utils.branding import restaurant_display_name
 from utils.rate_limit import rate_limiter
 
 router = APIRouter(tags=["platform-admin"])
@@ -179,7 +180,7 @@ def api_admin_restaurants(
             {
                 "id": r.id,
                 "tenant_id": r.tenant_id,
-                "name": r.name,
+                "name": restaurant_display_name(r.name),
                 "email": r.email,
                 "phone": r.phone,
                 "status": r.status,

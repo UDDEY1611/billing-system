@@ -18,6 +18,7 @@ from models.staff_workflow import TableAssignment, OrderActivity, StaffShift, Ca
 from schemas.order import OrderCreate, OrderUpdateStatus
 from services import category_service, menu_service, order_service, table_service
 from utils.audit import log_audit
+from utils.branding import restaurant_display_name
 from utils.timezone import format_local_datetime, to_local_datetime
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -447,7 +448,7 @@ def kot_page_html(
 
     esc = _html.escape
     restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
-    rest_name = esc(restaurant.name if restaurant and restaurant.name else "UH Billing System")
+    rest_name = esc(restaurant_display_name(restaurant.name if restaurant else None))
     table_num = esc(str(getattr(o.table, "table_number", "") or "")) if o.table else ""
     created_time = esc(format_local_datetime(o.created_at, "%d-%b-%Y %I:%M %p") if o.created_at else "")
     safe_order_num = esc(str(o.order_number or f"#{o.id}"))

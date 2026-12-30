@@ -13,6 +13,7 @@ from models.restaurant import Restaurant
 from models.user import User
 from schemas.settings import RestaurantSettings
 from utils.audit import log_audit
+from utils.branding import restaurant_display_name
 from utils.uploads import validate_image_upload
 
 logger = logging.getLogger("snack_city.settings")
@@ -25,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 def _get_or_create_restaurant(db: Session, tenant_id: str) -> Restaurant:
     r = db.query(Restaurant).filter(Restaurant.tenant_id == tenant_id).first()
     if not r:
-        r = Restaurant(tenant_id=tenant_id, name="UH Billing System", tax_percent=5.0)
+        r = Restaurant(tenant_id=tenant_id, name="Bizflow", tax_percent=5.0)
         db.add(r)
         db.flush()
     return r
@@ -47,6 +48,7 @@ def settings_page(
         name="settings.html",
         context={
             "restaurant": restaurant,
+            "restaurant_name": restaurant_display_name(restaurant.name if restaurant else None),
             "staff_members": staff_members,
             "user": user,
             "saved": saved,
@@ -91,7 +93,7 @@ def api_get(db: Session = Depends(get_db), user: User = Depends(require_work_rol
     if not r:
         return {
             "tenant_id": tid,
-            "name": "UH Billing System",
+            "name": "Bizflow",
             "phone": "",
             "address": "",
             "gst_number": "",
@@ -101,7 +103,7 @@ def api_get(db: Session = Depends(get_db), user: User = Depends(require_work_rol
     return {
         "id": r.id,
         "tenant_id": r.tenant_id,
-        "name": r.name,
+        "name": restaurant_display_name(r.name),
         "phone": r.phone,
         "address": r.address,
         "gst_number": r.gst_number,
@@ -180,7 +182,7 @@ def api_delete_logo(
 def api_upi_info(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin", "cashier", "staff"))):
     tid = get_tenant_id(user)
     r = db.query(Restaurant).filter(Restaurant.tenant_id == tid).first()
-    name = (r.name if r and r.name else "UH Billing System")
+    name = restaurant_display_name(r.name if r else None)
     upi_id = (getattr(r, "upi_id", None) or "") if r else ""
     qr_url = (getattr(r, "upi_qr_url", None) or "") if r else ""
     if qr_url:

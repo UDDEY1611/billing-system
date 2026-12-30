@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Dashboard controller
+ * Bizflow — Dashboard controller
  * Loads: Revenue chart, Payment donut, Recent orders, Printer status.
  * Every loader is independent — one failure doesn't break the others.
  */

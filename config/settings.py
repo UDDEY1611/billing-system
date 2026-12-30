@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     ENV: str = "dev"
     HOST: str = "127.0.0.1"
     PORT: int = 8080
-    APP_NAME: str = "UH Billing System"
+    APP_NAME: str = "Bizflow"
     APP_VERSION: str = "2.0.0"
     DEBUG: bool = False
 

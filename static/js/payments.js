@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Payments Controller
+ * Bizflow — Payments Controller
  */
 
 function openRefundModal(paymentId, maxAmount) {

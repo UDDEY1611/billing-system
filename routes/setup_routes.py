@@ -16,6 +16,7 @@ from models.restaurant import Restaurant
 from models.table import DiningTable
 from models.user import User
 from utils.audit import log_audit
+from utils.branding import restaurant_display_name
 
 router = APIRouter(tags=["setup-wizard"])
 templates = Jinja2Templates(directory="templates")
@@ -39,7 +40,7 @@ def _setup_summary(db: Session, rest: Restaurant, tid: str) -> dict:
         "setup_completed": bool(getattr(rest, "setup_completed", False)),
         "setup_step": int(getattr(rest, "setup_step", 1) or 1),
         "restaurant": {
-            "name": rest.name,
+            "name": restaurant_display_name(rest.name),
             "tagline": rest.tagline,
             "address": rest.address,
             "phone": rest.phone,

@@ -10,7 +10,7 @@ class Restaurant(Base):
     id = Column(Integer, primary_key=True, index=True)
     tenant_id = Column(String(64), unique=True, default="default", nullable=False, index=True)
     owner_id = Column(Integer, nullable=True)
-    name = Column(String(100), default="UH Billing System", nullable=False)
+    name = Column(String(100), default="Bizflow", nullable=False)
     tagline = Column(String(150))
     address = Column(Text)
     phone = Column(String(20))
