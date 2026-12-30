@@ -18,7 +18,7 @@
     @media(max-width:740px){.auth-shell{display:block;padding:12px;min-height:100vh}.food-panel{display:none}.form-panel{min-height:calc(100vh - 24px);padding:22px 14px;border-radius:22px}.form-card{padding:30px 23px;width:min(100%,460px)}.form-card h2{font-size:29px}.form-footer{margin-top:18px}}
   </style>
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/css/ai-chat.css?v=1">
+  <link rel="stylesheet" href="/static/css/ai-chat.css?v=2">
   <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
   <style>.brand-logo{width:64px;height:52px;object-fit:contain;flex:none}.mobile-brand{display:none;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:0 0 18px}.mobile-brand img{width:58px;height:44px;object-fit:contain}@media(max-width:740px){.mobile-brand{display:flex}}</style>
 </head>
@@ -59,4 +59,5 @@
       <footer class="form-footer">© 2026 Bizflow <span>•</span> Built for better service</footer>
     </section>
   </main>
+{% include "components/ai_chat_widget.html" %}
 </body></html>

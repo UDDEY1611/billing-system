@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, constr
 from sqlalchemy.orm import Session
 
 from ai.forecasting import daily_revenue_forecast
@@ -18,6 +18,8 @@ router = APIRouter(prefix="/api/ai", tags=["ai"])
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=2, max_length=1200)
+    page_context: str | None = Field(default=None, max_length=200)
+    history: list[constr(max_length=300)] = Field(default_factory=list, max_length=6)
 
 
 @router.post("/chat")
@@ -30,8 +32,9 @@ async def chat_endpoint(
     tenant_id = get_tenant_id(user)
     try:
         rate_limiter.check(f"ai-chat:{tenant_id}:{user.id}", max_requests=20, window_seconds=60)
-        context, sources = retrieve_live_context(db, user, payload.question)
-        answer = await generate_answer(payload.question, role, context)
+        context, sources = retrieve_live_context(db, user, payload.question, payload.page_context)
+        history = [str(item).strip()[:300] for item in payload.history if str(item).strip()]
+        answer = await generate_answer(payload.question, role, context, history[-4:])
     except ChatAccessDenied as exc:
         raise HTTPException(status_code=403, detail=str(exc))
     except ChatProviderUnavailable as exc:
