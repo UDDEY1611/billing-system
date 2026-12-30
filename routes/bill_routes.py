@@ -10,8 +10,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_login, require_role
+from dependencies.auth import get_tenant_id, require_login, require_role, require_work_role
 from models.restaurant import Restaurant
+from models.order import Order
 from models.user import User
 from schemas.bill import BillCreate, CheckoutCreate
 from services import billing_service, inventory_service, order_service, payment_service
@@ -27,7 +28,7 @@ _checkout_lock = threading.Lock()
 
 @router.get("/bills", response_class=HTMLResponse)
 @router.get("/bills/", response_class=HTMLResponse)
-def bills_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def bills_page(request: Request, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bills = billing_service.list_bills(db, tenant_id=tid)
     for b in bills:
@@ -41,7 +42,7 @@ def bills_page(request: Request, db: Session = Depends(get_db), user: User = Dep
 
 @router.get("/bills/api")
 @router.get("/api/bills")
-def api_list(db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_list(db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bills = billing_service.list_bills(db, tenant_id=tid)
     return [
@@ -73,7 +74,7 @@ def api_list(db: Session = Depends(get_db), user: User = Depends(require_login))
 def api_create_bill(
     payload: BillCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "owner", "admin")),
 ):
     tid = get_tenant_id(user)
     try:
@@ -99,7 +100,7 @@ def api_create_bill(
 
 @router.get("/bills/api/{bill_id}")
 @router.get("/api/bills/{bill_id}")
-def api_get_bill(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def api_get_bill(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
     tid = get_tenant_id(user)
     bill = billing_service.get_bill(db, bill_id, tenant_id=tid)
     if not bill:
@@ -165,7 +166,7 @@ def api_checkout(
     payload: CheckoutCreate,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "cashier", "owner", "admin")),
 ):
     """Atomic tenant-isolated settlement of POS order."""
     tid = get_tenant_id(user)
@@ -190,19 +191,35 @@ def api_checkout(
         with _checkout_lock:
             for attempt in range(3):
                 try:
-                    order = order_service.create_order(
-                        db=db,
-                        customer_id=order_data.customer_id,
-                        items=items_payload,
-                        table_id=order_data.table_id,
-                        order_type=order_data.order_type,
-                        created_by=user_id,
-                        notes=order_data.notes,
-                        customer_name=order_data.customer_name,
-                        customer_phone=order_data.customer_phone,
-                        tenant_id=tid,
-                        commit=False,
-                    )
+                    if payload.existing_order_id:
+                        order = db.query(Order).filter(
+                            Order.id == payload.existing_order_id,
+                            Order.tenant_id == tid,
+                        ).with_for_update().first()
+                        if not order:
+                            raise HTTPException(status_code=404, detail="Open order not found")
+                        if order.is_paid or order.bill_id:
+                            raise HTTPException(status_code=409, detail="This order has already been billed")
+                        if order.status == "cancelled":
+                            raise HTTPException(status_code=409, detail="Cancelled orders cannot be billed")
+                        if order.order_type != "dine-in":
+                            raise HTTPException(status_code=400, detail="Only dine-in orders can be settled from the running table board")
+                        if order.handover_status != "cashier_queue":
+                            raise HTTPException(status_code=409, detail="Staff has not handed this order to the cashier")
+                    else:
+                        order = order_service.create_order(
+                            db=db,
+                            customer_id=order_data.customer_id,
+                            items=items_payload,
+                            table_id=order_data.table_id,
+                            order_type=order_data.order_type,
+                            created_by=user_id,
+                            notes=order_data.notes,
+                            customer_name=order_data.customer_name,
+                            customer_phone=order_data.customer_phone,
+                            tenant_id=tid,
+                            commit=False,
+                        )
 
                     bill = billing_service.create_bill(
                         db=db,
@@ -270,7 +287,7 @@ def api_checkout(
 
 
 @router.get("/bills/receipt/{bill_id}", response_class=PlainTextResponse)
-def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_login)):
+def print_receipt_plain(bill_id: int, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "cashier", "owner", "admin"))):
     tid = get_tenant_id(user)
     bill = billing_service.get_bill(db, bill_id, tenant_id=tid)
     if not bill:
@@ -288,7 +305,7 @@ def receipt_page_html(
     request: Request,
     width: int = Query(80),
     db: Session = Depends(get_db),
-    user: User = Depends(require_login),
+    user: User = Depends(require_work_role("manager", "cashier", "owner", "admin")),
 ):
     """Render high-fidelity 80mm/58mm thermal receipt strictly for the caller's restaurant."""
     tid = get_tenant_id(user)
@@ -396,7 +413,7 @@ def receipt_page_html(
     .meta-grid {{ font-size: 12px; line-height: 1.5; }}
     .meta-row {{ display: flex; justify-content: space-between; }}
 
-    table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }}
+    table {{ width: 100%; border-collapse: collapse; table-layout: fixed; font-size: {9 if width == 58 else 11}px; margin: 8px 0; }}
     th {{ border-bottom: 1px dashed #666; padding: 4px 0; text-align: left; font-size: 11px; color: #333; }}
 
     .totals-area {{ font-size: 13px; line-height: 1.6; }}
@@ -454,10 +471,10 @@ def receipt_page_html(
     <table>
       <thead>
         <tr>
-          <th style="width: 45%;">Item</th>
-          <th style="width: 15%; text-align: center;">Qty</th>
-          <th style="width: 20%; text-align: right;">Rate</th>
-          <th style="width: 20%; text-align: right;">Amount</th>
+          <th style="width: 35%;">Item</th>
+          <th style="width: 12%; text-align: center;">Qty</th>
+          <th style="width: 26.5%; text-align: right;">Rate</th>
+          <th style="width: 26.5%; text-align: right;">Amount</th>
         </tr>
       </thead>
       <tbody>

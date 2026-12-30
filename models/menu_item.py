@@ -22,6 +22,7 @@ class MenuItem(Base):
     tax_id = Column(Integer, ForeignKey("taxes.id"), nullable=True)
     image_url = Column(String(255))
     is_available = Column(Boolean, default=True, nullable=False)
+    is_deleted = Column(Boolean, default=False, nullable=False, index=True)
     is_veg = Column(Boolean, default=True, nullable=False)
     preparation_time = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

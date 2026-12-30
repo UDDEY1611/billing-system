@@ -272,12 +272,11 @@ def test_upload_rejects_fake_png_and_oversized_file():
     )
     assert r2.status_code == 200
     img_url = r2.json()["image_url"]
-    assert img_url.startswith("/static/uploads/menu/")
-    # Clean up test artifact
-    from pathlib import Path
-    uploaded = Path(__file__).resolve().parent.parent / img_url.lstrip("/")
-    if uploaded.exists():
-        uploaded.unlink()
+    assert img_url.startswith("/menu/api/images/")
+    served = client.get(img_url, headers=admin_headers)
+    assert served.status_code == 200
+    assert served.headers["content-type"] == "image/png"
+    assert served.content.startswith(b"\x89PNG\r\n\x1a\n")
 
     # Oversized > 2MB rejected
     big_png = io.BytesIO(b"\x89PNG\r\n\x1a\n" + (b"A" * (2 * 1024 * 1024 + 100)))

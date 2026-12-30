@@ -33,10 +33,15 @@ class Order(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)
+    handover_status = Column(String(20), default="cashier_queue", nullable=False, index=True)
+    handed_over_at = Column(DateTime, nullable=True)
+    handed_over_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    returned_at = Column(DateTime, nullable=True)
+    return_reason = Column(String(500), nullable=True)
 
     customer = relationship("Customer", back_populates="orders")
     table = relationship("DiningTable", back_populates="orders")
-    created_by_user = relationship("User", back_populates="orders")
+    created_by_user = relationship("User", back_populates="orders", foreign_keys=[created_by])
     items = relationship("OrderItem", back_populates="order",
                          cascade="all, delete-orphan", order_by="OrderItem.id")
     bill = relationship("Bill", back_populates="order", uselist=False)

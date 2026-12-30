@@ -12,7 +12,7 @@ async function uploadMenuImage() {
   }
   var fd = new FormData();
   fd.append('file', fileEl.files[0]);
-  var r = await fetch('/menu/api/upload-image', { method: 'POST', body: fd });
+    var r = await fetch('/menu/api/upload-image', { method: 'POST', body: fd, credentials: 'same-origin' });
   var d = await r.json().catch(function () { return {}; });
   if (!r.ok) throw new Error(d.detail || 'Image upload failed');
   if (urlEl) urlEl.value = d.image_url;
@@ -125,13 +125,13 @@ async function saveMenuItem(e) {
 
   try {
     // 1) upload image first (optional)
-    var imageUrl = null;
-    try {
-      if (typeof uploadMenuImage === 'function') imageUrl = await uploadMenuImage();
-    } catch (imgErr) {
-      console.warn('[menu] image upload failed:', imgErr);
+    var imageUrl;
+    try { imageUrl = await uploadMenuImage(); }
+    catch (imgErr) {
+      console.error('[menu] image upload failed:', imgErr);
       if (typeof showToast === 'function') showToast('Image upload failed: ' + imgErr.message, 'error');
-      // continue and save without image
+      else alert('Image upload failed: ' + imgErr.message);
+      return;
     }
 
     // 2) gather values

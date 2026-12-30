@@ -1,4 +1,5 @@
 from typing import List, Optional
+from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 VALID_ORDER_TYPES = {"dine-in", "takeaway", "delivery"}
@@ -8,6 +9,7 @@ VALID_ORDER_STATUSES = {"pending", "preparing", "ready", "completed", "cancelled
 class OrderItemCreate(BaseModel):
     menu_item_id: int = Field(..., gt=0)
     quantity: int = Field(default=1, ge=1, le=1000)
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 
 class OrderCreate(BaseModel):
@@ -57,4 +59,3 @@ class OrderUpdateStatus(BaseModel):
         if val not in VALID_ORDER_STATUSES:
             raise ValueError(f"Invalid status '{val}'. Must be one of: {', '.join(sorted(VALID_ORDER_STATUSES))}")
         return val
-from decimal import Decimal

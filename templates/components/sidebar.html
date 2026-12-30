@@ -1,61 +1,68 @@
-<aside class="sidebar" aria-label="Main navigation">
-  <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
-    <a href="/dashboard" class="flex items-center gap-3 no-underline min-w-0">
-      <div class="brand-icon" aria-hidden="true">
-        <i data-lucide="utensils" class="w-5 h-5"></i>
-      </div>
-      <div class="brand-info min-w-0">
-        <h2 class="truncate">UH Billing</h2>
-        <span>POS &amp; Billing</span>
-      </div>
-    </a>
-    <button type="button" data-close-sidebar class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100" aria-label="Close navigation menu">
-      <i data-lucide="x" class="w-5 h-5"></i>
-    </button>
-  </div>
-
-  <a href="/orders/pos" class="btn btn-primary sidebar-pos-btn">
-    <i data-lucide="zap" class="w-4 h-4"></i>
-    <span>POS Terminal</span>
+<aside class="sidebar">
+  {% set role = (user.role or 'staff')|lower if user else 'staff' %}
+  {% set is_manager = role in ['admin', 'owner', 'manager'] or (user and user.is_super_admin) %}
+  {% if is_manager %}
+  <a href="/dashboard" class="sidebar-brand">
+    <div class="brand-icon">🍔</div>
+    <div class="brand-info">
+      <h2>UH Billing System</h2>
+      <span>POS & Billing</span>
+    </div>
   </a>
+  {% else %}
+  <a href="{% if role == 'kitchen' %}/orders/kitchen{% elif role == 'staff' %}/orders/running{% else %}/orders/pos{% endif %}" class="sidebar-brand">
+    <div class="brand-icon">🍔</div>
+    <div class="brand-info"><h2>UH Billing System</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else ('Staff Service' if role == 'staff' else 'POS & Billing') }}</span></div>
+  </a>
+  {% endif %}
+  {% if role != 'kitchen' %}
+  <a href="/orders/pos" class="btn btn-primary sidebar-pos-btn">
+    <span>⚡</span> POS Terminal
+  </a>
+  {% endif %}
 
+  {% if is_manager %}
   <div class="nav-section-title">Main Operations</div>
   <ul class="nav-menu">
     <li class="nav-item">
-      <a href="/dashboard" id="nav-dashboard">
-        <span class="icon"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
-        <span>Dashboard</span>
-      </a>
-    </li>
-    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager', 'staff', 'kitchen']) %}
-    <li class="nav-item">
       <a href="/orders/kitchen" id="nav-kitchen">
-        <span class="icon"><i data-lucide="chef-hat" class="w-4 h-4"></i></span>
+        <span class="icon">🍳</span>
         <span>Kitchen Display</span>
       </a>
     </li>
-    {% endif %}
+    <li class="nav-item">
+      <a href="/dashboard" id="nav-dashboard">
+        <span class="icon">📊</span>
+        <span>Dashboard</span>
+      </a>
+    </li>
     <li class="nav-item">
       <a href="/orders/" id="nav-orders">
-        <span class="icon"><i data-lucide="clipboard-list" class="w-4 h-4"></i></span>
+        <span class="icon">📋</span>
         <span>Orders</span>
       </a>
     </li>
     <li class="nav-item">
+      <a href="/orders/running" id="nav-running-orders">
+        <span class="icon">🪑</span>
+        <span>Open Table Orders</span>
+      </a>
+    </li>
+    <li class="nav-item">
       <a href="/bills/" id="nav-bills">
-        <span class="icon"><i data-lucide="receipt" class="w-4 h-4"></i></span>
-        <span>Bills &amp; Invoices</span>
+        <span class="icon">🧾</span>
+        <span>Bills & Receipts</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/payments/" id="nav-payments">
-        <span class="icon"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
+        <span class="icon">💳</span>
         <span>Payments</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/tables/" id="nav-tables">
-        <span class="icon"><i data-lucide="armchair" class="w-4 h-4"></i></span>
+        <span class="icon">🪑</span>
         <span>Dining Tables</span>
       </a>
     </li>
@@ -65,81 +72,91 @@
   <ul class="nav-menu">
     <li class="nav-item">
       <a href="/menu/" id="nav-menu">
-        <span class="icon"><i data-lucide="package" class="w-4 h-4"></i></span>
-        <span>Products &amp; Menu</span>
+        <span class="icon">🍔</span>
+        <span>Menu Items</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/categories/" id="nav-categories">
-        <span class="icon"><i data-lucide="tags" class="w-4 h-4"></i></span>
+        <span class="icon">🏷️</span>
         <span>Categories</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/customers/" id="nav-customers">
-        <span class="icon"><i data-lucide="users" class="w-4 h-4"></i></span>
+        <span class="icon">👥</span>
         <span>Customers</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/inventory/" id="nav-inventory">
-        <span class="icon"><i data-lucide="boxes" class="w-4 h-4"></i></span>
-        <span>Inventory &amp; Stock</span>
+        <span class="icon">📦</span>
+        <span>Inventory & Stock</span>
       </a>
     </li>
-    {% if user and (user.is_admin or user.role in ['admin', 'owner', 'manager']) %}
     <li class="nav-item">
       <a href="/inventory/operations" id="nav-inventory-operations">
-        <span class="icon"><i data-lucide="truck" class="w-4 h-4"></i></span>
-        <span>Suppliers &amp; Purchases</span>
+        <span class="icon">🚚</span>
+        <span>Suppliers & Purchases</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/inventory/expenses" id="nav-expenses">
-        <span class="icon"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+        <span class="icon">🧾</span>
         <span>Expenses</span>
       </a>
     </li>
-    {% endif %}
     <li class="nav-item">
       <a href="/reports/" id="nav-reports">
-        <span class="icon"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
-        <span>Reports</span>
+        <span class="icon">📈</span>
+        <span>Sales Reports</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/devices/" id="nav-devices">
-        <span class="icon"><i data-lucide="printer" class="w-4 h-4"></i></span>
-        <span>Devices &amp; Printers</span>
+        <span class="icon">🖨️</span>
+        <span>Devices & Printers</span>
       </a>
     </li>
     <li class="nav-item">
       <a href="/settings/" id="nav-settings">
-        <span class="icon"><i data-lucide="settings" class="w-4 h-4"></i></span>
+        <span class="icon">⚙️</span>
         <span>Settings</span>
       </a>
     </li>
+    {% if role in ['owner', 'admin'] %}
+    <li class="nav-item"><a href="/approvals" id="nav-approvals"><span class="icon">✅</span><span>Manager Approvals</span></a></li>
+    {% endif %}
     {% if user and user.is_super_admin %}
     <li class="nav-item">
       <a href="/admin" id="nav-platform-admin">
-        <span class="icon"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
+        <span class="icon">🛡️</span>
         <span>Platform Admin</span>
       </a>
     </li>
     {% endif %}
   </ul>
+  {% elif role == 'kitchen' %}
+  <div class="nav-section-title">Kitchen</div>
+  <ul class="nav-menu"><li class="nav-item"><a href="/orders/kitchen" id="nav-kitchen"><span class="icon">🍳</span><span>Kitchen Display</span></a></li></ul>
+  {% else %}
+  <div class="nav-section-title">Point of Sale</div>
+  <ul class="nav-menu">
+    <li class="nav-item"><a href="/orders/pos" id="nav-pos"><span class="icon">⚡</span><span>POS Billing Terminal</span></a></li>
+    <li class="nav-item"><a href="/orders/running" id="nav-running-orders"><span class="icon">{% if role == 'staff' %}📋{% else %}🪑{% endif %}</span><span>{% if role == 'staff' %}Staff Service{% else %}Running Table Orders{% endif %}</span></a></li>
+  </ul>
+  {% endif %}
 
   <div class="sidebar-footer">
     <div class="user-badge">
       <div class="user-avatar">{{ (user.username[0] if user and user.username else 'U')|upper }}</div>
-      <div class="user-details min-w-0">
-        <div class="user-name truncate">{{ user.username if user else 'Cashier' }}</div>
+      <div class="user-details">
+        <div class="user-name">{{ user.username if user else 'Cashier' }}</div>
         <div class="user-role">{{ user.role if user else 'Staff' }}</div>
       </div>
     </div>
     <a href="/logout" class="btn-logout" title="Log out">
-      <i data-lucide="log-out" class="w-4 h-4"></i>
-      <span>Log out</span>
+      <span aria-hidden="true">🚪</span><span>Log out</span>
     </a>
   </div>
 </aside>

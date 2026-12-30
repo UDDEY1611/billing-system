@@ -72,12 +72,27 @@ function safeCloseModal(id) {
   if (m) { m.classList.remove('active'); m.style.display = 'none'; }
 }
 
+function toggleMobileCart(open) {
+  if (!window.matchMedia('(max-width: 900px)').matches) return;
+  var shouldOpen = typeof open === 'boolean' ? open : !document.body.classList.contains('pos-cart-open');
+  document.body.classList.toggle('pos-cart-open', shouldOpen);
+  var trigger = document.getElementById('mobile-cart-toggle');
+  if (trigger) trigger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+}
+
+function updateMobileCartSummary(totalMinor, quantity) {
+  var count = document.getElementById('mobile-cart-count');
+  var total = document.getElementById('mobile-cart-total');
+  if (count) count.textContent = String(quantity || 0);
+  if (total) total.textContent = rupeeMinor(totalMinor || 0);
+}
+
 /* ==================== cart ==================== */
 function addToCart(id, name, price, isVeg) {
   currentCheckoutKey = null;
   var existing = cart.find(function (i) { return i.id === id; });
   if (existing) existing.qty += 1;
-  else cart.push({ id: id, name: name, price: parseFloat(price) || 0, qty: 1, isVeg: !!isVeg });
+  else cart.push({ id: id, name: name, price: parseFloat(price) || 0, qty: 1, isVeg: !!isVeg, notes: '' });
   renderCart();
   safeToast('Added ' + name, 'info');
 }
@@ -122,10 +137,12 @@ function renderCart() {
     setText('cart-tax',      rupee(0));
     setText('cart-parcel',   rupee(0));
     setText('cart-total',    rupee(0));
+    updateMobileCartSummary(0, 0);
     return;
   }
 
   var subtotalMinor = 0, qty = 0, html = '';
+  var readOnly = !!window.POS_EXISTING_ORDER;
   cart.forEach(function (it) {
     var unitMinor = toMinorUnits(it.price);
     var subMinor = unitMinor * it.qty;
@@ -136,14 +153,14 @@ function renderCart() {
         '<div class="cart-item-info">' +
           '<div class="cart-item-name">' + escHtml(it.name) + '</div>' +
           '<div class="cart-item-unit-price">' + rupeeMinor(unitMinor) + ' each</div>' +
+          (window.POS_STAFF_MODE ? '<label class="cart-item-note-label">Kitchen note <textarea class="cart-item-note" data-item-notes="' + parseInt(it.id, 10) + '" rows="2" maxlength="500" placeholder="No onion, less spicy…">' + escHtml(it.notes || '') + '</textarea></label>' : '') +
         '</div>' +
-        '<div class="cart-item-stepper">' +
+        (readOnly ? '<div class="cart-item-stepper"><span class="stepper-val">Qty ' + parseInt(it.qty, 10) + '</span></div>' : '<div class="cart-item-stepper">' +
           '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', -1)">-</button>' +
           '<span class="stepper-val">' + parseInt(it.qty, 10) + '</span>' +
-          '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', 1)">+</button>' +
-        '</div>' +
+        '<button type="button" class="btn-stepper" onclick="updateQty(' + parseInt(it.id, 10) + ', 1)">+</button></div>') +
         '<div class="cart-item-subtotal">' + rupeeMinor(subMinor) + '</div>' +
-        '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + parseInt(it.id, 10) + ')">&times;</button>' +
+        (readOnly ? '' : '<button type="button" class="btn-item-delete" onclick="removeFromCart(' + parseInt(it.id, 10) + ')">&times;</button>') +
       '</div>';
   });
   listEl.innerHTML = html;
@@ -157,6 +174,7 @@ function renderCart() {
   setText('cart-tax',      rupeeMinor(taxMinor));
   setText('cart-parcel',   rupeeMinor(parcelMinor));
   setText('cart-total',    rupeeMinor(totalMinor));
+  updateMobileCartSummary(totalMinor, qty);
 }
 
 /* ==================== filters ==================== */
@@ -192,12 +210,16 @@ function shouldPrintKitchenKOT() {
 }
 async function printKOT() {
   if (!cart.length) { safeToast('Add items to cart first!', 'warning'); return; }
+  if (window.POS_STAFF_MODE && !getText('pos-table-select')) {
+    safeToast('Select a table before sending the KOT.', 'warning');
+    return;
+  }
   var payload = {
     order_type: getText('pos-order-type') || 'dine-in',
     table_id: getText('pos-table-select') ? parseInt(getText('pos-table-select'), 10) : null,
     customer_name: getText('pos-cust-name') || null,
     customer_phone: getText('pos-cust-phone') || null,
-    items: cart.map(function (i) { return { menu_item_id: i.id, quantity: i.qty }; }),
+    items: cart.map(function (i) { return { menu_item_id: i.id, quantity: i.qty, notes: i.notes || null }; }),
   };
   try {
     var res = await fetch('/orders/api', {
@@ -213,12 +235,14 @@ async function printKOT() {
     safeToast('Order ' + order.order_number + ' created', 'success');
     window.open('/orders/kot-html/' + order.id, '_blank', 'width=380,height=500');
     clearCart();
+    toggleMobileCart(false);
   } catch (e) { safeToast(e.message, 'error'); }
 }
 
 /* ==================== checkout modal ==================== */
 function openCheckoutModal() {
   if (!cart.length) { safeToast('Your cart is empty!', 'warning'); return; }
+  toggleMobileCart(false);
 
   var kotCb = document.getElementById('kitchen-kot-print');
   if (kotCb) kotCb.checked = true;
@@ -377,6 +401,7 @@ async function processPaymentAndBill() {
 
     var checkoutPayload = {
       order: orderPayload,
+      existing_order_id: window.POS_EXISTING_ORDER ? window.POS_EXISTING_ORDER.id : null,
       discount: discount,
       parcel_charge: getParcelCharge(),
       payment_method: selectedPaymentMethod,
@@ -432,7 +457,33 @@ async function processPaymentAndBill() {
 /* ==================== init ==================== */
 document.addEventListener('DOMContentLoaded', function () {
   console.log('[pos.js] DOM ready');
+  if (window.POS_EXISTING_ORDER) {
+    cart = (window.POS_EXISTING_ORDER.items || []).map(function (item) {
+      return { id: Number(item.id), name: item.name, price: Number(item.price) || 0, qty: Number(item.qty) || 1, isVeg: false };
+    });
+    var orderType = document.getElementById('pos-order-type');
+    var table = document.getElementById('pos-table-select');
+    if (orderType) orderType.value = 'dine-in';
+    if (table) table.value = String(window.POS_EXISTING_ORDER.table_id || '');
+  }
   renderCart();
+
+  var cartItems = document.getElementById('cart-items-list');
+  if (cartItems) cartItems.addEventListener('input', function (event) {
+    var noteField = event.target.closest('[data-item-notes]');
+    if (!noteField) return;
+    var item = cart.find(function (entry) { return entry.id === Number(noteField.dataset.itemNotes); });
+    if (item) item.notes = noteField.value.slice(0, 500);
+  });
+
+  var mobileCartToggle = document.getElementById('mobile-cart-toggle');
+  var cartBackdrop = document.getElementById('pos-cart-backdrop');
+  if (mobileCartToggle) mobileCartToggle.addEventListener('click', function () { toggleMobileCart(); });
+  if (cartBackdrop) cartBackdrop.addEventListener('click', function () { toggleMobileCart(false); });
+  if (window.POS_EXISTING_ORDER) toggleMobileCart(true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') toggleMobileCart(false);
+  });
 
   document.querySelectorAll('.pos-item-card').forEach(function (card) {
     card.addEventListener('click', function () {

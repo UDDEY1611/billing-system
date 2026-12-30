@@ -6,7 +6,7 @@ from models.inventory import InventoryItem
 
 
 def list_items(db: Session, category_id=None, available_only=False, tenant_id: str = "default"):
-    q = db.query(MenuItem).filter(MenuItem.tenant_id == tenant_id)
+    q = db.query(MenuItem).filter(MenuItem.tenant_id == tenant_id, MenuItem.is_deleted.is_(False))
     if category_id:
         q = q.filter(MenuItem.category_id == category_id)
     if available_only:
@@ -15,7 +15,8 @@ def list_items(db: Session, category_id=None, available_only=False, tenant_id: s
 
 
 def get_item(db: Session, item_id: int, tenant_id: str = "default"):
-    return db.query(MenuItem).filter(MenuItem.id == item_id, MenuItem.tenant_id == tenant_id).first()
+    return db.query(MenuItem).filter(MenuItem.id == item_id, MenuItem.tenant_id == tenant_id,
+        MenuItem.is_deleted.is_(False)).first()
 
 
 def _verify_category_ownership(db: Session, category_id, tenant_id: str) -> None:
@@ -79,6 +80,7 @@ def delete_item(db: Session, item_id: int, tenant_id: str = "default"):
     )
     if has_orders:
         item.is_available = False
+        item.is_deleted = True
         db.commit()
         db.refresh(item)
         return item, True
