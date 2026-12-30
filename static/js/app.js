@@ -76,6 +76,10 @@
       'font-family:inherit'
     ].join(';'));
     drawer.id = 'uh-drawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-label', 'Main navigation');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-hidden', 'true');
 
     // -------- header --------
     var head = el('div', 'display:flex;align-items:center;gap:12px;padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08);');
@@ -87,6 +91,8 @@
       + '</div>'
       + '<button id="uh-drawer-close" type="button" style="width:34px;height:34px;border:none;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;cursor:pointer;font-size:16px;display:grid;place-items:center;">&#10005;</button>';
     drawer.appendChild(head);
+    head.querySelector('#uh-drawer-close').setAttribute('aria-label', 'Close menu');
+    head.querySelector('#uh-drawer-close').addEventListener('click', closeDrawer);
 
     // Only show the POS shortcut when the server-rendered role permits it.
     var posSource = sourceSidebar && sourceSidebar.querySelector('.sidebar-pos-btn');
@@ -182,28 +188,42 @@
   function openDrawer() {
     var d = document.getElementById('uh-drawer');
     var o = document.getElementById('uh-overlay');
-    if (d) d.style.transform = 'translateX(0)';
+    if (d) {
+      d.style.transform = 'translateX(0)';
+      d.setAttribute('aria-hidden', 'false');
+      d.inert = false;
+      var close = d.querySelector('#uh-drawer-close');
+      if (close) close.focus();
+    }
     if (o) o.style.display = 'block';
+    document.body.style.overflow = 'hidden';
   }
   function closeDrawer() {
     var d = document.getElementById('uh-drawer');
     var o = document.getElementById('uh-overlay');
-    if (d) d.style.transform = 'translateX(-100%)';
+    if (d) {
+      d.style.transform = 'translateX(-100%)';
+      d.setAttribute('aria-hidden', 'true');
+      d.inert = true;
+    }
     if (o) o.style.display = 'none';
+    document.body.style.removeProperty('overflow');
+    var menu = document.getElementById('uh-menu-btn');
+    if (menu) menu.focus();
   }
   window.uhOpenDrawer = openDrawer;
   window.uhCloseDrawer = closeDrawer;
 
-  /* ---- hamburger button (bottom-left, floating) ---- */
+  /* ---- mobile navigation controls ---- */
   function buildHamburger() {
     if (document.getElementById('uh-menu-btn')) return;
     var b = el('button',
-      'position:fixed;top:12px;left:12px;width:48px;height:48px;' +
+      'width:42px;height:42px;flex:0 0 42px;' +
       'background:linear-gradient(135deg,#d2691e,#b85614);' +
       'color:#fff;border:none;border-radius:12px;' +
-      'font-size:24px;cursor:pointer;z-index:1500;' +
+      'font-size:22px;cursor:pointer;' +
       'display:grid;place-items:center;' +
-      'box-shadow:0 6px 18px rgba(0,0,0,.4);'
+      'box-shadow:0 4px 12px rgba(0,0,0,.25);'
     );
     b.id = 'uh-menu-btn';
     b.type = 'button';
@@ -213,26 +233,30 @@
       e.stopPropagation();
       openDrawer();
     });
-    document.body.appendChild(b);
+    var left = document.querySelector('.top-navbar .navbar-left');
+    if (left) left.insertBefore(b, left.firstChild);
+    else document.body.appendChild(b);
   }
 
   /* ---- theme button (top-right, floating) ---- */
   function buildThemeButton() {
     if (document.getElementById('uh-theme-btn')) return;
     var b = el('button',
-      'position:fixed;top:12px;right:12px;width:48px;height:48px;' +
+      'width:38px;height:38px;flex:0 0 38px;' +
       'background:linear-gradient(135deg,#d2691e,#b85614);' +
       'color:#fff;border:none;border-radius:12px;' +
-      'font-size:22px;cursor:pointer;z-index:1500;' +
+      'font-size:19px;cursor:pointer;' +
       'display:grid;place-items:center;' +
-      'box-shadow:0 6px 18px rgba(0,0,0,.4);'
+      'box-shadow:0 4px 12px rgba(0,0,0,.25);'
     );
     b.id = 'uh-theme-btn';
     b.type = 'button';
     b.addEventListener('click', function () {
       setTheme(getTheme() === 'light' ? 'dark' : 'light');
     });
-    document.body.appendChild(b);
+    var right = document.querySelector('.top-navbar .navbar-right');
+    if (right) right.appendChild(b);
+    else document.body.appendChild(b);
     b.innerHTML = getTheme() === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
   }
 
@@ -245,14 +269,19 @@
 
   function sync() {
     if (isMobile()) {
+      // Public pages have no role-aware navigation drawer.
+      if (!document.querySelector('.sidebar')) return;
       buildDrawer();
       buildOverlay();
       buildHamburger();
       buildThemeButton();
+      var drawer = document.getElementById('uh-drawer');
+      if (drawer && drawer.getAttribute('aria-hidden') === 'true') drawer.inert = true;
       // hide the desktop sidebar entirely
       var sb = document.querySelector('.sidebar');
       if (sb) sb.style.display = 'none';
     } else {
+      closeDrawer();
       removeAll();
       var sb = document.querySelector('.sidebar');
       if (sb) sb.style.removeProperty('display');
@@ -260,6 +289,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', sync);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('uh-overlay') && document.getElementById('uh-overlay').style.display === 'block') closeDrawer();
+  });
   window.addEventListener('resize', sync);
   window.addEventListener('load', sync);
 })();

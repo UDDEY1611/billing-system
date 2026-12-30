@@ -8,11 +8,11 @@
 	<title>POS Terminal - UH Billing System</title>
 	<link rel="stylesheet" href="/static/css/style.css">
 	<link rel="stylesheet" href="/static/css/pos.css?v=26">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=1">
   <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
+  <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/pos-mobile.css?v=1">
   <link rel="stylesheet" href="/static/css/staff-workflow.css?v=2">
 </head>
@@ -146,7 +146,7 @@
 	</div>
 
 	{% include "components/payment_modal.html" %}
-	<script src="/static/js/app.js?v=44"></script>
+	<script src="/static/js/app.js?v=45"></script>
 	<script>window.POS_EXISTING_ORDER = {{ open_order|tojson }}; window.POS_STAFF_MODE = {{ 'true' if is_staff_role else 'false' }};</script>
 	<script src="/static/js/pos.js?v=22"></script>
 
