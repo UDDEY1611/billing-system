@@ -91,6 +91,11 @@
       chatEntries.push(entry);
       saveHistory();
       welcome.hidden = true;
+      if (kind === 'assistant') {
+        root.classList.add('is-speaking');
+        window.clearTimeout(root._bizflowSpeechTimer);
+        root._bizflowSpeechTimer = window.setTimeout(function () { root.classList.remove('is-speaking'); }, 1800);
+      }
     }
     return bubble;
   }
