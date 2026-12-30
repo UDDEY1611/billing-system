@@ -133,14 +133,12 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
   roundedPanel(.48, .16, .1, .07, silver, body, [0, -.58, .285]);
   ball(body, whiteArmor, [0, .03, 0], [.57, .66, .36], 32, 24);
   ball(body, silver, [0, .34, .08], [.48, .32, .31], 28, 20);
-  roundedPanel(.4, .42, .1, .1, shadowMetal, body, [0, .08, .35]);
-  roundedPanel(.3, .31, .035, .07, blue, body, [0, .08, .415]);
-  roundedPanel(.22, .22, .025, .05, visorMaterial, body, [0, .08, .44]);
+  roundedPanel(.43, .36, .075, .14, shadowMetal, body, [0, .035, .355]);
+  roundedPanel(.33, .26, .035, .11, blue, body, [0, .035, .41]);
   const chestLetters = new THREE.Group();
-  chestLetters.position.set(0, .08, .46);
+  chestLetters.position.set(0, .035, .435);
   body.add(chestLetters);
-  ball(chestLetters, cyan, [-.055, .015, .02], [.035, .075, .025]);
-  ball(chestLetters, cyan, [.055, .015, .02], [.035, .075, .025]);
+  ball(chestLetters, cyan, [0, 0, .02], [.075, .075, .025]);
   ball(body, blue, [-.43, .39, .04], [.11, .13, .25]);
   ball(body, purple, [.43, .39, .04], [.11, .13, .25]);
   segment(body, [0, .55, 0], [0, .79, 0], .16, shadowMetal);
@@ -177,7 +175,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
     const eye = new THREE.Group();
     eye.position.z = .055;
     eyeSocket.add(eye);
-    ball(eye, cyan, [0, 0, 0], [.096, .104, .048], 20, 16);
+    ball(eye, cyan, [0, 0, 0], [.13, .135, .055], 24, 18);
     ball(eye, new THREE.MeshBasicMaterial({color: 0xffffff}), [-.029, .036, .042], [.026, .026, .012], 12, 8);
     const pupil = ball(eye, new THREE.MeshBasicMaterial({color: 0x26488a}), [0, -.008, .046], [.027, .037, .015], 16, 12);
     eyeGroups.push(eye);
@@ -185,15 +183,16 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
   });
 
   const smileCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-.105, .205, .57),
-    new THREE.Vector3(-.05, .17, .585),
-    new THREE.Vector3(0, .16, .59),
-    new THREE.Vector3(.05, .17, .585),
-    new THREE.Vector3(.105, .205, .57)
+    new THREE.Vector3(-.14, .205, .57),
+    new THREE.Vector3(-.07, .155, .585),
+    new THREE.Vector3(0, .145, .59),
+    new THREE.Vector3(.07, .155, .585),
+    new THREE.Vector3(.14, .205, .57)
   ]);
-  const mouth = mesh(new THREE.TubeGeometry(smileCurve, 18, .018, 8, false), cyan, head);
-  const browLeft = mesh(new THREE.TorusGeometry(.105, .012, 6, 22, Math.PI), purple, head, [-.205, .515, .56], [1, .58, 1], [0, 0, Math.PI]);
-  const browRight = mesh(new THREE.TorusGeometry(.105, .012, 6, 22, Math.PI), blue, head, [.205, .515, .56], [1, .58, 1], [0, 0, Math.PI]);
+  const mouth = mesh(new THREE.TubeGeometry(smileCurve, 22, .022, 8, false), cyan, head);
+  const cheek = new THREE.MeshStandardMaterial({color: 0xa5caff, emissive: 0x437cff, emissiveIntensity: .75, transparent: true, opacity: .68, roughness: .3});
+  ball(head, cheek, [-.37, .235, .555], [.04, .025, .014], 16, 10);
+  ball(head, cheek, [.37, .235, .555], [.04, .025, .014], 16, 10);
 
   // Crown sensor and small lighted side vents.
   segment(head, [0, .87, -.02], [0, 1.0, -.02], .035, jointMetal);
@@ -205,7 +204,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
     }
   });
 
-  // Articulated arms and hands. The left hand presents toward the user; the right holds a tablet.
+  // Articulated arms and open hands. Both hands make a welcoming presentation gesture.
   const gestureArms = [];
   [-1, 1].forEach((side) => {
     const shoulder = new THREE.Group();
@@ -234,21 +233,6 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
     ball(hand, silver, [side * -.16, -.22, .12], [.05, .06, .05], 12, 8);
     gestureArms.push({side, shoulder, motion, hand});
   });
-
-  // A slim holographic order panel held in the robot's right hand.
-  const tablet = new THREE.Group();
-  tablet.position.set(.53, -.18, .63);
-  tablet.rotation.set(.04, -.12, -.11);
-  body.add(tablet);
-  roundedPanel(.53, .65, .075, .075, shadowMetal, tablet, [0, 0, 0]);
-  roundedPanel(.46, .57, .028, .06, new THREE.MeshPhysicalMaterial({color: 0x07162e, metalness: .24, roughness: .2, clearcoat: 1, emissive: 0x071638, emissiveIntensity: .45}), tablet, [0, .005, .056]);
-  roundedPanel(.14, .14, .018, .05, blue, tablet, [0, .12, .085]);
-  [-.12, -.21, -.30].forEach((y, index) => {
-    roundedPanel(index === 0 ? .29 : .24, .018, .012, .009, index === 0 ? cyan : blue, tablet, [index === 0 ? .01 : -.025, y, .087]);
-  });
-  ball(tablet, cyan, [0, .12, .105], [.03, .03, .016], 14, 10);
-  ball(tablet, cyan, [-.07, .12, .105], [.018, .018, .01], 12, 8);
-  ball(tablet, cyan, [.07, .12, .105], [.018, .018, .01], 12, 8);
 
   let pointerX = 0;
   let pointerY = 0;
@@ -320,7 +304,6 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
         shoulder.rotation.x = 0;
       }
     });
-    tablet.rotation.z = -.11 + (speaking ? Math.sin(time * 3.2) * .025 : 0);
     renderer.render(scene, camera);
   }
   resize();
