@@ -4,36 +4,37 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventory &amp; Stock — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+  {% include "components/head_assets.html" %}
   <style>
-    .inv-toolbar{display:flex;gap:8px;flex-wrap:wrap}
-    .stock-low{color:var(--warning);font-weight:700}
-    .stock-out{color:var(--danger);font-weight:700}
-    .stock-ok{color:var(--success);font-weight:700}
-    .badge-in{background:rgba(43,138,87,.15);color:#2b8a57}
-    .badge-out{background:rgba(201,75,75,.15);color:#c94b4b}
-    .badge-waste{background:rgba(217,155,43,.15);color:#b8860b}
-    .badge-adjust{background:rgba(99,102,241,.15);color:#6366f1}
+    .stock-low { color: #d97706; font-weight: 700; }
+    .stock-out { color: #dc2626; font-weight: 700; }
+    .stock-ok  { color: #059669; font-weight: 700; }
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body space-y-5">
 
-    <div class="content-card" style="margin-bottom:24px;">
+    <div class="content-card mb-0">
       <div class="card-header-bar">
-        <span class="card-title">📦 Inventory Items</span>
-        <div class="inv-toolbar">
-          <button class="btn btn-secondary" type="button" onclick="window.openMovementModal()">↕ Record Stock Movement</button>
-          <button class="btn btn-primary"   type="button" onclick="window.openAddItemModal()">+ Add Item</button>
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="boxes" class="w-5 h-5 text-orange-600"></i>
+            <span>Inventory Items</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">Monitor stock levels, reorder alerts, and suppliers.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button class="btn btn-secondary flex-1 sm:flex-none" type="button" onclick="window.openMovementModal()">
+            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+            <span>Stock Movement</span>
+          </button>
+          <button class="btn btn-primary flex-1 sm:flex-none" type="button" onclick="window.openAddItemModal()">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Item</span>
+          </button>
         </div>
       </div>
 
@@ -56,26 +57,28 @@
             <tr data-item-id="{{ it.id }}" id="inv-row-{{ it.id }}">
               <td>{{ loop.index }}</td>
               <td>
-                <strong class="inv-name">{{ it.name }}</strong>
-                {% if it.quantity <= 0 %}<span class="badge badge-out" style="margin-left:6px">OUT</span>
-                {% elif it.reorder_level and it.quantity <= it.reorder_level %}<span class="badge badge-waste" style="margin-left:6px">LOW</span>{% endif %}
+                <strong class="inv-name text-slate-900">{{ it.name }}</strong>
+                {% if it.quantity <= 0 %}<span class="badge badge-danger ml-1.5">OUT</span>
+                {% elif it.reorder_level and it.quantity <= it.reorder_level %}<span class="badge badge-warning ml-1.5">LOW</span>{% endif %}
               </td>
               <td class="inv-unit">{{ it.unit }}</td>
               <td class="inv-qty {% if it.quantity <= 0 %}stock-out{% elif it.reorder_level and it.quantity <= it.reorder_level %}stock-low{% else %}stock-ok{% endif %}">
                 {{ '%.2f'|format(it.quantity or 0) }}
               </td>
               <td class="inv-reorder">{{ '%.2f'|format(it.reorder_level or 0) }}</td>
-              <td class="inv-cost">{{ '%.2f'|format(it.cost_per_unit or 0) }}</td>
+              <td class="inv-cost">₹{{ '%.2f'|format(it.cost_per_unit or 0) }}</td>
               <td class="inv-supplier">{{ it.supplier or '—' }}</td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editItem({{ it.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteItem({{ it.id }})">🗑 Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="window.editItem({{ it.id }})">Edit</button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="window.deleteItem({{ it.id }})">Delete</button>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="8" style="text-align:center;padding:40px;color:var(--text-dim);">
-                No inventory items yet. Click <strong>+ Add Item</strong> to create one.
+              <td colspan="8" class="text-center py-10 text-slate-500">
+                No inventory items yet. Click <strong>Add Item</strong> to create one.
               </td>
             </tr>
             {% endfor %}
@@ -84,9 +87,12 @@
       </div>
     </div>
 
-    <div class="content-card">
+    <div class="content-card mb-0">
       <div class="card-header-bar">
-        <span class="card-title">↕ Recent Stock Movements</span>
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="arrow-up-down" class="w-5 h-5 text-orange-600"></i>
+          <span>Recent Stock Movements</span>
+        </h2>
       </div>
       <div class="table-responsive">
         <table class="data-table">
@@ -107,10 +113,10 @@
               <td>{{ loop.index }}</td>
               <td>{{ m.item.name if m.item else '—' }}</td>
               <td>
-                {% if m.movement_type == 'in' %}<span class="badge badge-in">IN</span>
-                {% elif m.movement_type == 'out' %}<span class="badge badge-out">OUT</span>
-                {% elif m.movement_type == 'waste' %}<span class="badge badge-waste">WASTE</span>
-                {% else %}<span class="badge badge-adjust">{{ (m.movement_type or 'adjust')|upper }}</span>{% endif %}
+                {% if m.movement_type == 'in' %}<span class="badge badge-success">IN</span>
+                {% elif m.movement_type == 'out' %}<span class="badge badge-danger">OUT</span>
+                {% elif m.movement_type == 'waste' %}<span class="badge badge-warning">WASTE</span>
+                {% else %}<span class="badge badge-info">{{ (m.movement_type or 'adjust')|upper }}</span>{% endif %}
               </td>
               <td>{{ '%.2f'|format(m.quantity or 0) }}</td>
               <td>{{ m.reason or '—' }}</td>
@@ -118,33 +124,33 @@
               <td>{{ m.created_at.strftime('%d %b %Y, %I:%M %p') if m.created_at else '—' }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-dim);">No movements yet.</td></tr>
+            <tr><td colspan="7" class="text-center py-8 text-slate-500">No movements yet.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 
 <!-- Add / Edit Item Modal -->
 <div class="modal-overlay" id="item-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
     <div class="modal-header">
       <span class="modal-title" id="item-modal-title">Add Inventory Item</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('item-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('item-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="item-form" onsubmit="window.saveItem(event)">
       <input type="hidden" id="item-id" value="">
       <div class="modal-body">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Item name *</label>
+            <label for="item-name" class="form-label">Item name *</label>
             <input type="text" id="item-name" class="form-control" placeholder="e.g. Chicken breast, Tomato" required maxlength="120">
           </div>
           <div class="form-group">
-            <label class="form-label">Unit *</label>
+            <label for="item-unit" class="form-label">Unit *</label>
             <select id="item-unit" class="form-control" required>
               <option value="pcs">pcs — pieces</option>
               <option value="kg">kg — kilograms</option>
@@ -160,21 +166,21 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Quantity</label>
+            <label for="item-qty" class="form-label">Quantity</label>
             <input type="number" id="item-qty" class="form-control" step="0.01" min="0" placeholder="0" value="0">
           </div>
           <div class="form-group">
-            <label class="form-label">Reorder level</label>
+            <label for="item-reorder" class="form-label">Reorder level</label>
             <input type="number" id="item-reorder" class="form-control" step="0.01" min="0" placeholder="0" value="0">
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Cost per unit (₹)</label>
+          <div class="form-group mb-0">
+            <label for="item-cost" class="form-label">Cost per unit (₹)</label>
             <input type="number" id="item-cost" class="form-control" step="0.01" min="0" placeholder="0" value="0">
           </div>
-          <div class="form-group">
-            <label class="form-label">Supplier</label>
+          <div class="form-group mb-0">
+            <label for="item-supplier" class="form-label">Supplier</label>
             <input type="text" id="item-supplier" class="form-control" placeholder="Optional" maxlength="120">
           </div>
         </div>
@@ -189,15 +195,15 @@
 
 <!-- Stock Movement Modal -->
 <div class="modal-overlay" id="movement-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title">
     <div class="modal-header">
-      <span class="modal-title">Record Stock Movement</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('movement-modal')">✕</button>
+      <span class="modal-title" id="movement-modal-title">Record Stock Movement</span>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('movement-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="movement-form" onsubmit="window.saveMovement(event)">
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Item *</label>
+          <label for="mov-item" class="form-label">Item *</label>
           <select id="mov-item" class="form-control" required>
             <option value="">— Select item —</option>
             {% for it in items %}
@@ -207,7 +213,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Movement type *</label>
+            <label for="mov-type" class="form-label">Movement type *</label>
             <select id="mov-type" class="form-control" required>
               <option value="in">In — restock / purchase</option>
               <option value="out">Out — used in kitchen</option>
@@ -216,17 +222,17 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Quantity *</label>
+            <label for="mov-qty" class="form-label">Quantity *</label>
             <input type="number" id="mov-qty" class="form-control" step="0.01" min="0.01" required placeholder="0">
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Reason</label>
+          <div class="form-group mb-0">
+            <label for="mov-reason" class="form-label">Reason</label>
             <input type="text" id="mov-reason" class="form-control" placeholder="e.g. Weekly purchase" maxlength="120">
           </div>
-          <div class="form-group">
-            <label class="form-label">Reference</label>
+          <div class="form-group mb-0">
+            <label for="mov-ref" class="form-label">Reference</label>
             <input type="text" id="mov-ref" class="form-control" placeholder="Invoice # / Order #" maxlength="80">
           </div>
         </div>
@@ -240,19 +246,10 @@
 </div>
 
 <div id="toast-container"></div>
-
-<script src="/static/js/app.js?v=42"></script>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/inventory.js?v=3"></script>
 <script>
   (function () {
-    var clock = document.getElementById('clock-display');
-    function tick () {
-      if (clock) clock.textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-    tick(); setInterval(tick, 1000);
-    document.querySelectorAll('.nav-item a').forEach(function (a) {
-      if (a.getAttribute('href') === '/inventory/') a.classList.add('active');
-    });
     ['item-modal', 'movement-modal'].forEach(function (id) {
       var ov = document.getElementById(id);
       if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) window.closeModal(id); });

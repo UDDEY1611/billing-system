@@ -1,48 +1,21 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ code }} Error — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <style>
-    .error-page {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      text-align: center;
-      padding: 40px;
-      background: var(--bg-app);
-    }
-    .error-code {
-      font-family: var(--font-heading);
-      font-size: 120px;
-      font-weight: 900;
-      background: linear-gradient(135deg, #f97316, #8b5cf6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      line-height: 1;
-      margin-bottom: 16px;
-    }
-    .error-msg {
-      font-size: 22px;
-      color: var(--text-muted);
-      margin-bottom: 32px;
-    }
-  </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
+  {% include "components/head_assets.html" %}
 </head>
-<body>
-<div class="error-page">
-  <div class="error-code">{{ code }}</div>
-  <div class="error-msg">{{ message }}</div>
-  <a href="/dashboard" class="btn btn-primary">← Back to Dashboard</a>
-</div>
+<body class="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+  <div class="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+    <div class="text-6xl font-extrabold text-orange-600 mb-3">{{ code }}</div>
+    <p class="text-base text-slate-700 mb-6">{{ message }}</p>
+    <a href="/dashboard" class="btn btn-primary w-full sm:w-auto">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      <span>Back to Dashboard</span>
+    </a>
+  </div>
+  <script src="/static/js/app.js?v=43"></script>
+{% include "components/admin_chatbot.html" %}
 </body>
 </html>

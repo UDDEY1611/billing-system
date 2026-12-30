@@ -1,68 +1,85 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FoodiePOS | Create account</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-    :root{--orange:#ff9d00;--gold:#ffd166;--red:#ff5a1f;--ink:#080a0e;--muted:#a8adb8;--line:rgba(255,255,255,.12)}
-    *{box-sizing:border-box}html{min-height:100%;background:#08090d}body{margin:0;min-height:100vh;font-family:"DM Sans",Arial,sans-serif;color:#f8f8fa;background:radial-gradient(ellipse at 15% 20%,#38200d 0,transparent 36%),radial-gradient(ellipse at 85% 80%,#351509 0,transparent 35%),#08090d;overflow-x:hidden}
-    a{color:inherit;text-decoration:none}.ambient{position:fixed;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none;animation:ambientFloat 9s ease-in-out infinite alternate}.ambient-one{width:260px;height:260px;background:#ff7a00;top:8%;left:8%}.ambient-two{width:340px;height:340px;background:#f43f18;right:2%;bottom:0;animation-delay:-4s}
-    .auth-shell{position:relative;z-index:1;max-width:1440px;min-height:100vh;margin:auto;padding:30px;display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:stretch}.food-panel,.form-panel{position:relative;overflow:hidden;border:1px solid rgba(255,180,50,.2);border-radius:28px}.food-panel{padding:34px 42px 22px;background:linear-gradient(150deg,rgba(19,20,24,.97),rgba(10,10,12,.78));display:flex;flex-direction:column;min-height:calc(100vh - 60px)}.food-panel:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,rgba(255,154,0,.05),transparent 70%);pointer-events:none}.brand{display:inline-flex;align-items:center;gap:12px;position:relative;z-index:2;font-size:28px;font-weight:800;letter-spacing:-1.2px}.brand-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffb31a;border-radius:15px;color:var(--orange);font-size:20px;box-shadow:0 0 22px #ff9d0024}.brand-accent{color:var(--orange)}.brand small{display:block;font-size:9px;font-weight:600;letter-spacing:1.7px;color:#a9abb1;margin-top:2px}.hero-copy{position:relative;z-index:2;margin-top:54px;max-width:480px}.eyebrow,.form-kicker{font-size:10px;letter-spacing:2.1px;font-weight:800;color:var(--gold)}.eyebrow i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#62e6a1;margin-right:8px;box-shadow:0 0 12px #62e6a1}.hero-copy h1{font-size:clamp(42px,4.4vw,68px);line-height:1.02;letter-spacing:-3px;margin:19px 0 16px;font-weight:800}.hero-copy h1 em{font-style:normal;background:linear-gradient(90deg,#ffd56c,#ff8b00,#ff572e);background-clip:text;-webkit-background-clip:text;color:transparent}.hero-copy p{max-width:390px;color:#b9bbc2;font-size:14px;line-height:1.8}
-    .food-stage{position:relative;flex:1;min-height:300px;margin-top:6px;isolation:isolate}.food-orbit{position:absolute;border:1px solid rgba(255,173,33,.16);border-radius:50%;left:50%;top:51%;transform:translate(-50%,-50%);aspect-ratio:1}.orbit-a{width:min(82%,440px);animation:orbit 24s linear infinite}.orbit-b{width:min(60%,320px);border-style:dashed;animation:orbit 35s linear infinite reverse}.food-img{position:absolute;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.13);box-shadow:0 22px 55px #000b,0 0 30px #ff8b0026;animation:foodFloat 5s ease-in-out infinite}.pizza{width:clamp(130px,18vw,225px);height:clamp(130px,18vw,225px);left:7%;top:12%;z-index:2}.burger{width:clamp(105px,13vw,165px);height:clamp(105px,13vw,165px);right:5%;top:5%;animation-delay:-1.7s;z-index:3}.biryani{width:clamp(150px,20vw,245px);height:clamp(150px,20vw,245px);left:34%;bottom:2%;animation-delay:-3s;z-index:4}.food-tag{position:absolute;z-index:5;padding:10px 13px;border-radius:12px;background:rgba(15,16,19,.88);border:1px solid rgba(255,176,35,.4);font-size:11px;font-weight:700;box-shadow:0 10px 25px #0006;backdrop-filter:blur(10px)}.tag-pizza{left:1%;bottom:17%}.tag-biryani{right:0;bottom:9%}
-    .form-panel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:36px 24px;background:linear-gradient(145deg,rgba(19,20,25,.96),rgba(10,11,15,.94));min-height:calc(100vh - 60px)}.form-card{width:min(100%,440px);padding:37px 35px;border:1px solid rgba(255,178,40,.3);border-radius:24px;background:linear-gradient(145deg,rgba(27,28,33,.92),rgba(11,12,16,.96));box-shadow:0 25px 80px #0007,0 0 45px #ff9d000b;animation:cardIn .7s ease both}.form-kicker{color:var(--orange)}.form-card h2{font-size:32px;letter-spacing:-1.3px;margin:12px 0 7px}.form-card h2 span{color:var(--orange)}.form-subtitle{margin:0 0 27px;color:#a6a8b1;font-size:13px}.auth-form{display:flex;flex-direction:column;gap:9px}.auth-form label{font-size:11px;font-weight:700;color:#d7d8dd;margin-top:5px}.input-wrap{display:flex;align-items:center;gap:11px;height:48px;padding:0 14px;border:1px solid #343943;border-radius:12px;background:rgba(5,8,13,.62);transition:border-color .25s,box-shadow .25s,transform .25s}.input-wrap:focus-within{border-color:#ffad22;box-shadow:0 0 0 3px #ffad0017;transform:translateY(-1px)}.input-wrap>span{color:#ffb52e;font-size:16px}.input-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:12px}.input-wrap input::placeholder{color:#777e8b}.toggle-password{border:0;background:transparent;color:#aeb3bd;cursor:pointer;font-size:17px}.remember{display:flex;align-items:center;gap:9px;margin:7px 0 10px!important;color:#b6bac3!important;font-weight:500!important}.remember input{accent-color:#ff9d00;width:14px;height:14px}.submit-btn{height:49px;display:flex;align-items:center;justify-content:center;gap:14px;border:0;border-radius:12px;background:linear-gradient(100deg,#ffc12e,#ff8b00 55%,#ff572e);color:#17100a;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 10px 25px #ff780025;transition:transform .2s,filter .2s,box-shadow .2s}.submit-btn span{font-size:19px;transition:transform .2s}.submit-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 30px #ff780044}.divider{display:flex;align-items:center;gap:12px;color:#6f747f;font-size:8px;letter-spacing:1.5px;margin:23px 0}.divider span{height:1px;flex:1;background:var(--line)}.switch-copy{text-align:center;color:#a9adb6;font-size:12px}.switch-copy a{color:var(--gold);font-weight:700;margin-left:4px}.form-footer{color:#777b84;font-size:10px;margin-top:25px;text-align:center}
-    @keyframes foodFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-13px) rotate(3deg)}}@keyframes orbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ambientFloat{to{transform:translate(35px,-25px) scale(1.15)}}@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-    @media(max-width:1000px){.auth-shell{padding:16px;gap:14px}.food-panel{padding:28px 25px}.form-panel{padding:25px 18px}.form-card{padding:30px 24px}.hero-copy{margin-top:40px}.food-stage{min-height:270px}}
-    @media(max-width:740px){.auth-shell{display:block;padding:12px;min-height:100vh}.food-panel{display:none}.form-panel{min-height:calc(100vh - 24px);padding:22px 14px;border-radius:22px}.form-card{padding:30px 23px;width:min(100%,460px)}.form-card h2{font-size:29px}.form-footer{margin-top:18px}}
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account — UH Billing System</title>
+  {% include "components/head_assets.html" %}
 </head>
-<body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <main class="auth-shell register-shell">
-    <section class="food-panel">
-      <a class="brand" href="/login"><span class="brand-icon"><i class="fa-solid fa-utensils"></i></span><span>Foodie<span class="brand-accent">POS</span><small>SMART BILLING · FASTER SERVICE</small></span></a>
-      <div class="hero-copy"><span class="eyebrow"><i></i> YOUR NEXT CHAPTER STARTS HERE</span>
-        <h1>Serve better.<br><em>Grow faster.</em></h1>
-        <p>Spend less time managing bills and more time creating memorable meals.</p>
+<body class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+  <main class="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-lg p-6 sm:p-8">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-11 h-11 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0">
+        <i data-lucide="utensils" class="w-5 h-5"></i>
       </div>
-      <div class="food-stage">
-        <div class="food-orbit orbit-a"></div><div class="food-orbit orbit-b"></div>
-        <img class="food-img pizza" src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=85" alt="Pizza">
-        <img class="food-img burger" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=85" alt="Burger">
-        <img class="food-img biryani" src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=700&q=85" alt="Biryani">
-        <span class="food-tag tag-pizza">🍕 Made with passion</span><span class="food-tag tag-biryani">🍔 Served with a smile</span>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Create Restaurant Account</h1>
+        <p class="text-sm text-slate-600 mt-0.5 mb-0">Set up your billing &amp; POS workspace in seconds.</p>
       </div>
-    </section>
-    <section class="form-panel">
-      <div class="form-card register-card">
-        <div class="form-kicker">JOIN FOODIEPOS</div><h2>Build your account<span>.</span></h2>
-        <p class="form-subtitle">Start managing your restaurant smarter.</p>
-        {% if error %}<div style="color:red; margin-bottom:15px; font-size:14px;">{{ error }}</div>{% endif %}
-        
-        <form method="POST" action="/register" class="auth-form">
-          <label>Your name</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-user"></i></span><input name="full_name" type="text" placeholder="Enter your full name" value="{{ form.full_name if form else '' }}" required></div>
-          <label>Restaurant name</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-store"></i></span><input name="restaurant_name" type="text" placeholder="Your restaurant or outlet name" value="{{ form.restaurant_name if form else '' }}" required></div>
-          <label>Business address</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-location-dot"></i></span><input name="restaurant_address" type="text" placeholder="Street, City (optional)" value="{{ form.restaurant_address if form else '' }}"></div>
-          <label>Username</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-at"></i></span><input name="username" type="text" placeholder="Choose a username" value="{{ form.username if form else '' }}" required></div>
-          <label>Email address</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="email" placeholder="you@restaurant.com" value="{{ form.email if form else '' }}" required></div>
-          <label>Phone number</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-phone"></i></span><input name="phone" type="tel" placeholder="Your contact number" required></div>
-          <label>Create password</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="password" type="password" placeholder="At least 6 characters" required></div>
-          <label>Confirm password</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="confirm_password" type="password" placeholder="Repeat your password" required></div>
-          <button class="submit-btn" type="submit">Create restaurant account <i class="fa-solid fa-arrow-right"></i></button>
-        </form>
-        <p class="switch-copy">Already have an account? <a href="/login">Sign in <i class="fa-solid fa-arrow-right"></i></a></p>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium" role="alert">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/register" class="space-y-4">
+      <div class="form-row">
+        <div class="form-group mb-0">
+          <label for="reg-fullname" class="form-label">Your Name *</label>
+          <input id="reg-fullname" name="full_name" type="text" class="form-control" placeholder="Full name" value="{{ form.full_name if form else '' }}" required>
+        </div>
+        <div class="form-group mb-0">
+          <label for="reg-restaurant" class="form-label">Restaurant / Store Name *</label>
+          <input id="reg-restaurant" name="restaurant_name" type="text" class="form-control" placeholder="Business name" value="{{ form.restaurant_name if form else '' }}" required>
+        </div>
       </div>
-      <footer class="form-footer">© 2026 FoodiePOS <span>•</span> Built for better service</footer>
-    </section>
+
+      <div class="form-group mb-0">
+        <label for="reg-address" class="form-label">Business Address</label>
+        <input id="reg-address" name="restaurant_address" type="text" class="form-control" placeholder="Street, City (optional)" value="{{ form.restaurant_address if form else '' }}">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group mb-0">
+          <label for="reg-username" class="form-label">Username *</label>
+          <input id="reg-username" name="username" type="text" class="form-control" placeholder="Choose a username" value="{{ form.username if form else '' }}" required>
+        </div>
+        <div class="form-group mb-0">
+          <label for="reg-phone" class="form-label">Phone Number *</label>
+          <input id="reg-phone" name="phone" type="tel" class="form-control" placeholder="Contact number" required>
+        </div>
+      </div>
+
+      <div class="form-group mb-0">
+        <label for="reg-email" class="form-label">Email Address *</label>
+        <input id="reg-email" name="email" type="email" class="form-control" placeholder="you@restaurant.com" value="{{ form.email if form else '' }}" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group mb-0">
+          <label for="reg-password" class="form-label">Password *</label>
+          <input id="reg-password" name="password" type="password" class="form-control" placeholder="At least 6 characters" required>
+        </div>
+        <div class="form-group mb-0">
+          <label for="reg-confirm" class="form-label">Confirm Password *</label>
+          <input id="reg-confirm" name="confirm_password" type="password" class="form-control" placeholder="Repeat password" required>
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-full mt-2" type="submit" style="min-height: 48px;">
+        <span>Create Restaurant Account</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-slate-600 mt-6 mb-0">
+      Already have an account?
+      <a href="/login" class="font-semibold text-orange-600 hover:underline">Sign in</a>
+    </p>
   </main>
-</body></html>
+  <script src="/static/js/app.js?v=43"></script>
+{% include "components/admin_chatbot.html" %}
+</body>
+</html>

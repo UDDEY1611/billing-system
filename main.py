@@ -1,5 +1,6 @@
 import html
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import sys
 import json
@@ -13,14 +14,25 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# Vercel's deployment filesystem is read-only; write logs to stdout/stderr.
+# Configure structured application logging (console + rotating file)
+_logs_dir = BASE_DIR / "logs"
+_logs_dir.mkdir(parents=True, exist_ok=True)
 _log_formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 _root_logger = logging.getLogger("snack_city")
 if not _root_logger.handlers:
     _root_logger.setLevel(logging.INFO)
+    _file_handler = RotatingFileHandler(
+        _logs_dir / "app.log",
+        maxBytes=5 * 1024 * 1024,
+        backupCount=5,
+        encoding="utf-8",
+    )
+    _file_handler.setFormatter(_log_formatter)
     _stream_handler = logging.StreamHandler()
     _stream_handler.setFormatter(_log_formatter)
+    _root_logger.addHandler(_file_handler)
     _root_logger.addHandler(_stream_handler)
+
 try:
     from dotenv import load_dotenv
     load_dotenv(BASE_DIR / ".env")
@@ -46,10 +58,9 @@ from config.database import (
     set_pg_tenant_context,
 )
 from config.settings import settings
-from dependencies.auth import resolve_authorized_membership, role_home
+from dependencies.auth import resolve_authorized_membership
 from middleware.logging_middleware import RequestLoggingMiddleware
 from middleware.security_headers import SecurityHeadersMiddleware
-from middleware.manager_approval import manager_approval_gate
 from utils.rate_limit import rate_limiter
 from utils.security import decode_token, is_token_revoked
 
@@ -58,9 +69,8 @@ from models import (
     user, category, menu_item,
     customer, restaurant, subscription, table,
     order, order_item, payment, bill,
-    tax, inventory, approval,
+    tax, inventory, admin_chat,
 )
-from models.user import User
 
 from routes import (
     auth_routes, menu_routes, category_routes,
@@ -69,8 +79,8 @@ from routes import (
     dashboard_routes, report_routes, settings_routes,
     printer_routes, bluetooth_routes, device_routes,
     setup_routes, platform_admin_routes, ai_routes,
+    admin_assistant_routes, chatbot_routes,
 )
-from routes import approval_routes
 
 # Create schema tables cleanly (no demo/sample data auto-seeding)
 if is_sqlite:
@@ -200,8 +210,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.middleware("http")(manager_approval_gate)
-
 # Middleware stack
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
@@ -242,7 +250,8 @@ app.include_router(device_routes.router)
 app.include_router(setup_routes.router)
 app.include_router(platform_admin_routes.router)
 app.include_router(ai_routes.router)
-app.include_router(approval_routes.router)
+app.include_router(admin_assistant_routes.router)
+app.include_router(chatbot_routes.router)
 
 
 # Root navigation: Serve landing page if available, or redirect to login/dashboard
@@ -255,10 +264,7 @@ def root(request: Request):
             db = SessionLocal()
             try:
                 if not is_token_revoked(db, payload.get("jti")):
-                    account = db.query(User).filter(User.id == payload.get("uid"), User.tenant_id == payload.get("tid")).first()
-                    if account:
-                        return RedirectResponse(url=role_home(account), status_code=status.HTTP_302_FOUND)
-                    return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+                    return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
             finally:
                 db.close()
     landing_template = templates_dir / "landing.html"

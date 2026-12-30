@@ -1,5 +1,4 @@
-from datetime import datetime
-from sqlalchemy import Column, Integer, Numeric, ForeignKey, String, DateTime
+from sqlalchemy import Column, Integer, Numeric, ForeignKey, String
 from sqlalchemy.orm import relationship
 from config.database import Base
 
@@ -20,11 +19,6 @@ class OrderItem(Base):
     subtotal = Column(Numeric(14, 2), default=0, nullable=False)
     notes = Column(String)
     status = Column(String(20), default="pending", nullable=False)
-    added_by = Column(Integer, ForeignKey("users.id"), nullable=True)
-    added_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_by = Column(Integer, ForeignKey("users.id"), nullable=True)
-    served_by = Column(Integer, ForeignKey("users.id"), nullable=True)
-    served_at = Column(DateTime, nullable=True)
 
     order = relationship("Order", back_populates="items")
     menu_item = relationship("MenuItem", back_populates="order_items")

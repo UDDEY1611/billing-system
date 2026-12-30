@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, text
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,6 @@ from dependencies.auth import (
     get_tenant_id,
     require_login,
     require_role,
-    role_home,
     resolve_authorized_membership,
 )
 from models.audit_log import AuditLog
@@ -326,7 +325,7 @@ def _user_out(user: User, db: Optional[Session] = None) -> UserOut:
 @router.get("/login", response_class=HTMLResponse, include_in_schema=False)
 def login_page(request: Request, current_user: Optional[User] = Depends(get_current_user)):
     if current_user:
-        return RedirectResponse(role_home(current_user), status_code=302)
+        return RedirectResponse("/dashboard", status_code=302)
 
     return templates.TemplateResponse(
         request=request,
@@ -418,7 +417,7 @@ def login_form(
     set_pg_auth_lookup(db)
     identifier = email.strip().lower()
     user = db.query(User).filter(
-        (User.email.ilike(identifier)) | (func.lower(User.username) == identifier)
+        (User.email.ilike(identifier)) | (User.username == identifier)
     ).first()
 
     if not user or not verify_password(password, getattr(user, "hashed_password", "")):
@@ -446,7 +445,7 @@ def login_form(
             status_code=403,
         )
 
-    next_url = role_home(user)
+    next_url = "/dashboard"
     if getattr(user, "is_super_admin", False):
         _establish_authenticated_user_context(db, user)
         next_url = "/admin"
@@ -648,7 +647,7 @@ def api_login(payload: UserLogin, request: Request, response: Response, db: Sess
         raise HTTPException(status_code=400, detail="Email or username is required")
 
     user = db.query(User).filter(
-        (User.email.ilike(identifier)) | (func.lower(User.username) == identifier)
+        (User.email.ilike(identifier)) | (User.username == identifier)
     ).first()
 
     if not user or not verify_password(payload.password, getattr(user, "hashed_password", "")):
@@ -1179,70 +1178,12 @@ def api_delete_staff(
         raise HTTPException(status_code=404, detail="Staff account not found")
     if target.id == user.id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
-    if (target.role or "").strip().lower() not in _STAFF_ROLES:
-        raise HTTPException(status_code=403, detail="Only staff, cashier, kitchen, and manager accounts can be removed here")
 
-    removed_id = target.id
-    removed_name = target.username
-
-    # Keep historical business and audit rows while removing the login account.
-    # These attribution columns are nullable and do not carry the user's login data.
-    try:
-        for table_name, column_name in (
-            ("orders", "created_by"),
-            ("payments", "processed_by"),
-            ("stock_movements", "recorded_by"),
-            ("expenses", "voided_by"),
-            ("bills", "cancelled_by"),
-            ("audit_logs", "user_id"),
-        ):
-            db.execute(
-                text(
-                    f"UPDATE {table_name} SET {column_name} = NULL "
-                    f"WHERE {column_name} = :staff_id AND tenant_id = :tenant_id"
-                ),
-                {"staff_id": removed_id, "tenant_id": tid},
-            )
-
-        db.delete(target)
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        logger.warning(
-            "Staff removal blocked by a database reference: user_id=%s tenant_id=%s",
-            removed_id,
-            tid,
-            exc_info=True,
-        )
-        raise HTTPException(
-            status_code=409,
-            detail="This account is still referenced by a record. No changes were saved.",
-        ) from exc
-    except DBAPIError as exc:
-        db.rollback()
-        sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
-            exc.orig, "pgcode", None
-        )
-        logger.exception(
-            "Staff removal failed: user_id=%s tenant_id=%s sqlstate=%s",
-            removed_id,
-            tid,
-            sqlstate,
-        )
-        if sqlstate == "42501":
-            raise HTTPException(
-                status_code=403,
-                detail="The database blocked this removal. No changes were saved; contact support.",
-            ) from exc
-        raise HTTPException(
-            status_code=500,
-            detail="Could not remove this account. No changes were saved; please try again.",
-        ) from exc
-    log_audit(
-        db, "STAFF_REMOVED", user=user, resource="user", resource_id=removed_id,
-        details=f"username={removed_name}", request=request,
-    )
-    return {"status": "success", "message": "Staff account permanently removed"}
+    target.is_active = False
+    target.token_version = (getattr(target, "token_version", 1) or 1) + 1
+    db.commit()
+    log_audit(db, "STAFF_DEACTIVATED", user=user, resource="user", resource_id=target.id, request=request)
+    return {"status": "success", "message": "Staff account deactivated"}
 
 
 @router.get("/api/auth/audit-logs")

@@ -1,211 +1,435 @@
 {% set categories = categories|default(cats)|default(menu_categories)|default([]) %}
 {% set item_images = item_images|default({}) %}
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>POS Terminal - UH Billing System</title>
-	<link rel="stylesheet" href="/static/css/style.css">
-	<link rel="stylesheet" href="/static/css/pos.css?v=26">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
-  <link rel="stylesheet" href="/static/css/pos-mobile.css?v=1">
-  <link rel="stylesheet" href="/static/css/staff-workflow.css?v=2">
-</head>
-<body class="pos-page{% if open_order %} pos-existing-order{% endif %}" data-tax-percent="{{ tax_percent|default(5) }}">
-	{% include "components/sidebar.html" %}
-	<div class="main-wrapper pos-main-wrapper">
-		{% include "components/navbar.html" %}
-		<main class="content-body pos-content-body">
-			<div class="pos-screen-heading">
-				<div>
-					{% if open_order %}
-					<h2>Bill Table {{ open_order.table_number or '—' }}</h2>
-					<p>{{ open_order.kot_number or open_order.order_number }} · Existing kitchen order</p>
-					{% elif is_staff_role %}
-					<h2>Create a dine-in KOT</h2>
-					<p>Choose a table and send the order to the kitchen.</p>
-					{% else %}
-					<h2>Build a bill</h2>
-					<p>Select menu products, set quantities, then settle the order.</p>
-					{% endif %}
-				</div>
-				{% if is_staff_role %}<a class="btn btn-secondary" href="/orders/running">Track my orders</a>{% endif %}
-				<span class="pos-tax-note">Tax: {{ tax_percent|default(5) }}%</span>
-			</div>
-
-			<div class="pos-container">
-				<section class="pos-catalog-panel" aria-label="Product catalog" {% if open_order %}style="display:none"{% endif %}>
-					<div class="pos-filter-bar">
-						<label class="pos-search-wrapper">
-							<span class="search-icon" aria-hidden="true">⌕</span>
-							<input id="pos-search" class="pos-search-input" type="search" placeholder="Search products or SKU" autocomplete="off">
-						</label>
-						<button type="button" class="veg-toggle-btn" onclick="toggleVegFilter(this)">
-							<span aria-hidden="true">●</span> Vegetarian
-						</button>
-					</div>
-
-					<nav class="pos-categories-nav" aria-label="Product categories">
-						<button type="button" class="cat-pill active" onclick="filterCategory('all', this)">All products</button>
-						{% for category in categories %}
-						<button type="button" class="cat-pill" onclick="filterCategory('{{ category.id }}', this)">{{ category.name }}</button>
-						{% endfor %}
-					</nav>
-
-					<div class="pos-items-grid">
-						{% for item in items if item.is_available %}
-						<button type="button" class="pos-item-card"
-							    data-item-id="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.price }}" data-sku="{{ item.sku or '' }}"
-										data-category="{{ item.category_id or '' }}" data-veg="{{ 'true' if item.is_veg else 'false' }}"
-										aria-label="Add {{ item.name }} to bill">
-							<span class="pos-item-image-wrap">
-								<img class="pos-item-image" src="{{ item_images[item.id] }}" alt="" loading="lazy" decoding="async">
-							</span>
-							<span class="item-top-row">
-								<span class="item-badge">{{ item.sku or 'MENU ITEM' }}</span>
-								<span class="item-veg-mark {{ 'is-veg' if item.is_veg else 'is-non-veg' }}" aria-label="{{ 'Vegetarian' if item.is_veg else 'Non-vegetarian' }}">{{ 'V' if item.is_veg else 'NV' }}</span>
-							</span>
-							<span class="pos-item-title">{{ item.name }}</span>
-							{% if item.description %}<span class="pos-item-desc">{{ item.description }}</span>{% endif %}
-							<span class="item-bottom-row">
-								<span class="pos-item-price">₹{{ '%.2f'|format(item.price) }}</span>
-								<span class="btn-add-quick" aria-hidden="true">+</span>
-							</span>
-						</button>
-						{% else %}
-						<p class="pos-no-products">No available products. Add menu items to start billing.</p>
-						{% endfor %}
-					</div>
-				</section>
-
-				<aside class="pos-cart-panel" id="pos-cart-panel" aria-label="Current bill">
-					<div class="cart-header">
-						<h3>Current bill <span id="cart-badge-count" class="cart-item-count">0</span></h3>
-						{% if not open_order %}<button type="button" class="btn-clear-cart" onclick="clearCart()">Clear</button>{% endif %}
-					</div>
-
-					<div class="cart-meta-bar">
-						<select id="pos-order-type" class="meta-control" aria-label="Order type" {% if is_staff_role or open_order %}disabled{% endif %}>
-							<option value="dine-in">Dine-in</option>
-							{% if not is_staff_role %}
-							<option value="takeaway">Takeaway</option>
-							{% endif %}
-						</select>
-						<select id="pos-table-select" class="meta-control" aria-label="Dining table" {% if is_staff_role %}required{% endif %} {% if open_order %}disabled{% endif %}>
-							<option value="">No table</option>
-							{% for table in tables if table.is_active %}
-							<option value="{{ table.id }}" {% if prefilled_table_id|string == table.id|string %}selected{% endif %}>{{ table.table_number }} · {{ table.status|title }}</option>
-							{% endfor %}
-						</select>
-						<select id="parcel-charge-select" class="meta-control" aria-label="Parcel charge" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
-                                                        <option value="0">No parcel</option>
-                                                        <option value="10">Parcel ₹10</option>
-                                                        <option value="20">Parcel ₹20</option>
-                                                        <option value="30">Parcel ₹30</option>
-                                                        <option value="40">Parcel ₹40</option>
-                                                </select>
-						<input id="pos-cust-name" class="meta-control" type="text" placeholder="Customer name" autocomplete="name" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
-						<input id="pos-cust-phone" class="meta-control" type="tel" placeholder="Phone number" autocomplete="tel" {% if is_staff_role or open_order %}style="display:none"{% endif %}>
-					</div>
-
-					<div id="cart-items-list" class="cart-items-list" aria-live="polite"></div>
-
-					<div class="cart-summary">
-						<div class="summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0.00</span></div>
-						<div class="summary-row"><span>Tax / GST ({{ tax_percent|default(5) }}%)</span><span id="cart-tax">₹0.00</span></div>
-						<div class="summary-row" {% if is_staff_role or open_order %}style="display:none"{% endif %}><span>Parcel</span><span id="cart-parcel">₹0.00</span></div>
-						<div class="summary-row total-row"><span>Total</span><span id="cart-total" class="total-amount">₹0.00</span></div>
-						<div class="cart-actions">
-							{% if is_staff_role %}
-							<button type="button" class="btn btn-primary btn-kot" onclick="printKOT()">Send KOT to kitchen</button>
-							{% elif open_order %}
-							<button type="button" class="btn btn-primary btn-pay-now" onclick="openCheckoutModal()">Bill this table</button>
-							{% else %}
-							<button type="button" class="btn btn-secondary btn-kot" onclick="printKOT()">Kitchen ticket</button>
-							<button type="button" class="btn btn-primary btn-pay-now" onclick="openCheckoutModal()">Settle &amp; bill</button>
-							{% endif %}
-						</div>
-					</div>
-				</aside>
-			</div>
-		</main>
-	</div>
-
-	<div id="pos-cart-backdrop" aria-hidden="true"></div>
-	<div id="mobile-pos-bar">
-		<button type="button" id="mobile-cart-toggle" aria-controls="pos-cart-panel" aria-expanded="false">
-			<span id="mobile-cart-count">0</span>
-			<span id="mobile-cart-label">{% if is_staff_role %}Review KOT{% elif open_order %}Review bill{% else %}View order{% endif %}</span>
-			<strong id="mobile-cart-total">₹0.00</strong>
-		</button>
-	</div>
-
-	{% include "components/payment_modal.html" %}
-	<script src="/static/js/app.js?v=44"></script>
-	<script>window.POS_EXISTING_ORDER = {{ open_order|tojson }}; window.POS_STAFF_MODE = {{ 'true' if is_staff_role else 'false' }};</script>
-	<script src="/static/js/pos.js?v=22"></script>
-
-<script>
-  /* UPI config for the payment modal — populated from /settings/api/upi-info */
-  window.POS_UPI_QR_URL = '';
-  window.POS_UPI_ID     = '';
-  fetch('/settings/api/upi-info')
-    .then(function(r){ return r.ok ? r.json() : {}; })
-    .then(function(d){
-      window.POS_UPI_QR_URL = d.upi_qr_url || '';
-      window.POS_UPI_ID     = d.upi_id     || '';
-      if (window.POS_UPI_QR_URL) {
-        var img = document.getElementById('upi-qr-image');
-        if (img) img.src = window.POS_UPI_QR_URL + '?t=' + Date.now();
-      }
-    })
-    .catch(function(){});
-</script>
-
-
-
-
-
-<script id="pos-clock-script">
-document.addEventListener('DOMContentLoaded', function() {
-    function tick() {
-        const now = new Date();
-        const timeString = now.toLocaleTimeString('en-US', { 
-            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
-        });
-
-        // Find the EXACT element containing the placeholder "--:--:--" and replace just that
-        document.querySelectorAll('span, div, p').forEach(el => {
-            if (el.children.length === 0 && el.innerText.includes('--:--:--')) {
-                // If the parent already has the clock emoji, just replace the text
-                if (el.parentElement && el.parentElement.innerText.includes('🕒')) {
-                    el.innerText = timeString;
-                } else {
-                    el.innerText = '🕒 ' + timeString;
-                }
-            }
-        });
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing &amp; POS Terminal — UH Billing System</title>
+  {% include "components/head_assets.html" %}
+  <style>
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
     }
-    tick();
-    setInterval(tick, 1000);
-});
-</script>
+    @media (min-width: 1024px) {
+      .pos-layout {
+        grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+        gap: 20px;
+      }
+      .pos-cart-panel {
+        position: sticky;
+        top: 84px;
+      }
+    }
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cat-pill:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .cat-pill.active {
+      background: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
+    }
+    .veg-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .veg-toggle-btn.active {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .pos-item-card {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      width: 100%;
+    }
+    .pos-item-card:hover {
+      border-color: #fb923c;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      transform: translateY(-1px);
+    }
+    .pos-item-card:active {
+      transform: scale(0.98);
+    }
+    .pos-item-image-wrap {
+      width: 100%;
+      height: 88px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f1f5f9;
+      margin-bottom: 8px;
+      display: block;
+    }
+    @media (min-width: 640px) {
+      .pos-item-image-wrap { height: 104px; }
+    }
+    .pos-item-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .item-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      margin-bottom: 4px;
+    }
+    .item-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .item-veg-mark {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .item-veg-mark.is-veg { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .item-veg-mark.is-non-veg { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .pos-item-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .pos-item-desc {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      .pos-item-desc {
+        display: block;
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+    .item-bottom-row {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding-top: 4px;
+    }
+    .pos-item-price {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .btn-add-quick {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #fff7ed;
+      color: #ea580c;
+      border: 1px solid #fed7aa;
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    /* Cart item rows rendered by pos.js */
+    .cart-item-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      margin-bottom: 8px;
+    }
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .cart-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cart-item-unit-price {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .cart-item-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .btn-stepper {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-stepper:hover { background: #e2e8f0; }
+    .stepper-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .cart-item-subtotal {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      min-width: 64px;
+      text-align: right;
+    }
+    .btn-item-delete {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #dc2626;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body data-tax-percent="{{ tax_percent|default(5) }}">
+  {% include "components/sidebar.html" %}
+  <div class="main-wrapper">
+    {% include "components/navbar.html" %}
+    <main class="content-body">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Build a Bill</h2>
+          <p class="text-sm text-slate-600 mt-0.5">Tap products to add, adjust quantities, then settle.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-info">Tax / GST: {{ tax_percent|default(5) }}%</span>
+          <a href="#pos-cart-section" class="lg:hidden btn btn-primary btn-sm">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            <span>Go to Bill</span>
+          </a>
+        </div>
+      </div>
 
+      <div class="pos-layout">
+        <!-- Product Catalog -->
+        <section class="content-card mb-0" aria-label="Product catalog">
+          <div class="flex flex-col sm:flex-row gap-2.5 mb-3">
+            <div class="relative flex-1">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input id="pos-search" class="form-control pl-10" type="search" placeholder="Search products or SKU…" autocomplete="off" aria-label="Search products">
+            </div>
+            <button type="button" class="veg-toggle-btn" onclick="toggleVegFilter(this)">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" aria-hidden="true"></span>
+              <span>Veg Only</span>
+            </button>
+          </div>
 
+          <nav class="flex items-center gap-2 overflow-x-auto pb-2 mb-3" aria-label="Product categories">
+            <button type="button" class="cat-pill active" onclick="filterCategory('all', this)">All Products</button>
+            {% for category in categories %}
+            <button type="button" class="cat-pill" onclick="filterCategory('{{ category.id }}', this)">{{ category.name }}</button>
+            {% endfor %}
+          </nav>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+            {% for item in items if item.is_available %}
+            <button type="button" class="pos-item-card"
+              data-item-id="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.price }}" data-sku="{{ item.sku or '' }}"
+              data-category="{{ item.category_id or '' }}" data-veg="{{ 'true' if item.is_veg else 'false' }}"
+              aria-label="Add {{ item.name }} to bill">
+              <span class="pos-item-image-wrap">
+                <img class="pos-item-image" src="{{ item_images[item.id] }}" alt="" loading="lazy" decoding="async">
+              </span>
+              <span class="item-top-row">
+                <span class="item-badge">{{ item.sku or 'MENU' }}</span>
+                <span class="item-veg-mark {{ 'is-veg' if item.is_veg else 'is-non-veg' }}">{{ 'VEG' if item.is_veg else 'NON-VEG' }}</span>
+              </span>
+              <span class="pos-item-title">{{ item.name }}</span>
+              {% if item.description %}<span class="pos-item-desc">{{ item.description }}</span>{% endif %}
+              <span class="item-bottom-row">
+                <span class="pos-item-price">₹{{ '%.2f'|format(item.price) }}</span>
+                <span class="btn-add-quick" aria-hidden="true">+</span>
+              </span>
+            </button>
+            {% else %}
+            <div class="col-span-full p-8 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-600">
+              No available products. Add menu items to start billing.
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- Current Bill / Cart -->
+        <aside id="pos-cart-section" class="pos-cart-panel content-card mb-0" aria-label="Current bill">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-orange-600"></i>
+              <span>Current Bill</span>
+              <span id="cart-badge-count" class="inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">0</span>
+            </h3>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearCart()">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+            <select id="pos-order-type" class="form-control" aria-label="Order type">
+              <option value="dine-in">Dine-in</option>
+              <option value="takeaway">Takeaway</option>
+            </select>
+            <select id="pos-table-select" class="form-control" aria-label="Dining table">
+              <option value="">No table</option>
+              {% for table in tables if table.is_active %}
+              <option value="{{ table.id }}">{{ table.table_number }} · {{ table.status|title }}</option>
+              {% endfor %}
+            </select>
+            <select id="parcel-charge-select" class="form-control" aria-label="Parcel charge">
+              <option value="0">No parcel</option>
+              <option value="10">Parcel ₹10</option>
+              <option value="20">Parcel ₹20</option>
+              <option value="30">Parcel ₹30</option>
+              <option value="40">Parcel ₹40</option>
+            </select>
+            <input id="pos-cust-name" class="form-control" type="text" placeholder="Customer name (optional)" autocomplete="name" aria-label="Customer name">
+            <input id="pos-cust-phone" class="form-control sm:col-span-2" type="tel" placeholder="Customer phone (optional)" autocomplete="tel" aria-label="Customer phone">
+          </div>
+
+          <div id="cart-items-list" class="max-h-72 overflow-y-auto pr-0.5 mb-3" aria-live="polite"></div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+            <div class="flex justify-between text-sm text-slate-600">
+              <span>Subtotal</span>
+              <span id="cart-subtotal" class="font-semibold text-slate-900">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-sm text-slate-600">
+              <span>Tax / GST ({{ tax_percent|default(5) }}%)</span>
+              <span id="cart-tax" class="font-semibold text-slate-900">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-sm text-slate-600">
+              <span>Parcel</span>
+              <span id="cart-parcel" class="font-semibold text-slate-900">₹0.00</span>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-200 text-lg font-extrabold text-slate-900">
+              <span>Grand Total</span>
+              <span id="cart-total" class="text-orange-600 text-xl">₹0.00</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+              <button type="button" class="btn btn-secondary w-full" onclick="printKOT()">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Kitchen Ticket</span>
+              </button>
+              <button type="button" class="btn btn-primary w-full" onclick="openCheckoutModal()">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>Settle &amp; Bill</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  {% include "components/payment_modal.html" %}
+  {% include "components/bill_preview.html" %}
+  <div id="toast-container"></div>
+
+  <script src="/static/js/app.js?v=43"></script>
+  <script src="/static/js/pos.js?v=20"></script>
+  <script>
+    window.POS_UPI_QR_URL = '';
+    window.POS_UPI_ID     = '';
+    fetch('/settings/api/upi-info')
+      .then(function(r){ return r.ok ? r.json() : {}; })
+      .then(function(d){
+        window.POS_UPI_QR_URL = d.upi_qr_url || '';
+        window.POS_UPI_ID     = d.upi_id     || '';
+        if (window.POS_UPI_QR_URL) {
+          var img = document.getElementById('upi-qr-image');
+          if (img) img.src = window.POS_UPI_QR_URL + '?t=' + Date.now();
+        }
+      })
+      .catch(function(){});
+  </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
