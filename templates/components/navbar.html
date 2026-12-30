@@ -2,6 +2,7 @@
   <div class="navbar-left">
     <h1 class="page-title">
       {% if request.url.path.startswith('/dashboard') %}📊 Dashboard
+      {% elif request.url.path.startswith('/orders/kitchen') %}🍳 Kitchen Display
       {% elif request.url.path.startswith('/orders/pos') %}⚡ POS Terminal
       {% elif request.url.path.startswith('/orders') %}📋 Orders
       {% elif request.url.path.startswith('/bills') %}🧾 Bills &amp; Receipts
