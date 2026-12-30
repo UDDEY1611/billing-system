@@ -3,16 +3,16 @@
   {% set is_manager = role in ['admin', 'owner', 'manager'] or (user and user.is_super_admin) %}
   {% if is_manager %}
   <a href="/dashboard" class="sidebar-brand">
-    <div class="brand-icon">🍔</div>
+    <img class="brand-icon" src="/static/images/bizflow-logo.png" alt="Bizflow logo">
     <div class="brand-info">
-      <h2>UH Billing System</h2>
+      <h2>Bizflow</h2>
       <span>POS & Billing</span>
     </div>
   </a>
   {% else %}
   <a href="{% if role == 'kitchen' %}/orders/kitchen{% elif role == 'staff' %}/orders/running{% else %}/orders/pos{% endif %}" class="sidebar-brand">
-    <div class="brand-icon">🍔</div>
-    <div class="brand-info"><h2>UH Billing System</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else ('Staff Service' if role == 'staff' else 'POS & Billing') }}</span></div>
+    <img class="brand-icon" src="/static/images/bizflow-logo.png" alt="Bizflow logo">
+    <div class="brand-info"><h2>Bizflow</h2><span>{{ 'Kitchen Display' if role == 'kitchen' else ('Staff Service' if role == 'staff' else 'POS & Billing') }}</span></div>
   </a>
   {% endif %}
   {% if role != 'kitchen' %}

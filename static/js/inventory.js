@@ -1,5 +1,5 @@
-﻿/**
- * UH Billing System — Inventory Controller (v3)
+/**
+ * Bizflow — Inventory Controller (v3)
  */
 console.log('[inventory.js v3] loaded');
 

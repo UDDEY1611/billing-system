@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>First-Time Restaurant Setup — UH Billing System</title>
+  <title>First-Time Restaurant Setup — Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/dashboard.css">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +19,8 @@
     .form-group input, .form-group select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.25); color:inherit; }
   </style>
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -283,6 +285,6 @@ async function finishSetup() {
   if (res.ok) { window.location.href = '/dashboard'; }
 }
 </script>
-  <script src="/static/js/app.js?v=45"></script>
+  <script src="/static/js/app.js?v=46"></script>
 </body>
 </html>

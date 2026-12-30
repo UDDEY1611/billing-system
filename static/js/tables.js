@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Tables Controller (v4)
+ * Bizflow — Tables Controller (v4)
  */
 console.log('[tables.js v4] loaded');
 

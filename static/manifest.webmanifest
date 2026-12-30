@@ -1,7 +1,7 @@
 {
-  "name": "UH Billing System",
-  "short_name": "UH Billing",
-  "description": "POS & Billing for restaurants",
+  "name": "Bizflow",
+  "short_name": "Bizflow",
+  "description": "Restaurant management, POS and billing by Bizflow",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

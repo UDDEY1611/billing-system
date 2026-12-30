@@ -1,5 +1,5 @@
-﻿/**
- * UH Billing System — Customers Controller (v3)
+/**
+ * Bizflow — Customers Controller (v3)
  */
 console.log('[customers.js v3] loaded');
 

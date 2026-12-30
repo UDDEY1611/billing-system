@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Bills & Receipts Controller
+ * Bizflow — Bills & Receipts Controller
  */
 
 function searchBills() {

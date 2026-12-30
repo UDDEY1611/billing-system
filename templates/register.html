@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FoodiePOS | Create account</title>
+  <title>Bizflow | Create account</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
@@ -17,12 +17,15 @@
     @media(max-width:1000px){.auth-shell{padding:16px;gap:14px}.food-panel{padding:28px 25px}.form-panel{padding:25px 18px}.form-card{padding:30px 24px}.hero-copy{margin-top:40px}.food-stage{min-height:270px}}
     @media(max-width:740px){.auth-shell{display:block;padding:12px;min-height:100vh}.food-panel{display:none}.form-panel{min-height:calc(100vh - 24px);padding:22px 14px;border-radius:22px}.form-card{padding:30px 23px;width:min(100%,460px)}.form-card h2{font-size:29px}.form-footer{margin-top:18px}}
   </style>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
+  <style>.brand-logo{width:64px;height:52px;object-fit:contain;flex:none}.mobile-brand{display:none;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:0 0 18px}.mobile-brand img{width:58px;height:44px;object-fit:contain}@media(max-width:740px){.mobile-brand{display:flex}}</style>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="auth-shell register-shell">
     <section class="food-panel">
-      <a class="brand" href="/login"><span class="brand-icon"><i class="fa-solid fa-utensils"></i></span><span>Foodie<span class="brand-accent">POS</span><small>SMART BILLING · FASTER SERVICE</small></span></a>
+      <a class="brand" href="/login"><img class="brand-logo" src="/static/images/bizflow-logo.png" alt="Bizflow logo"><span>Bizflow<small>BUSINESS FLOW · SMARTER GROWTH</small></span></a>
       <div class="hero-copy"><span class="eyebrow"><i></i> YOUR NEXT CHAPTER STARTS HERE</span>
         <h1>Serve better.<br><em>Grow faster.</em></h1>
         <p>Spend less time managing bills and more time creating memorable meals.</p>
@@ -36,8 +39,9 @@
       </div>
     </section>
     <section class="form-panel">
+      <a class="mobile-brand" href="/login"><img src="/static/images/bizflow-logo.png" alt="Bizflow logo"><span>Bizflow</span></a>
       <div class="form-card register-card">
-        <div class="form-kicker">JOIN FOODIEPOS</div><h2>Build your account<span>.</span></h2>
+        <div class="form-kicker">JOIN BIZFLOW</div><h2>Build your account<span>.</span></h2>
         <p class="form-subtitle">Start managing your restaurant smarter.</p>
         {% if error %}<div style="color:red; margin-bottom:15px; font-size:14px;">{{ error }}</div>{% endif %}
         
@@ -62,7 +66,7 @@
         </form>
         <p class="switch-copy">Already have an account? <a href="/login">Sign in <i class="fa-solid fa-arrow-right"></i></a></p>
       </div>
-      <footer class="form-footer">© 2026 FoodiePOS <span>•</span> Built for better service</footer>
+      <footer class="form-footer">© 2026 Bizflow <span>•</span> Built for better service</footer>
     </section>
   </main>
 </body></html>

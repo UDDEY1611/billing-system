@@ -1,5 +1,5 @@
-﻿/**
- * UH Billing System — Categories Controller (clean v4)
+/**
+ * Bizflow — Categories Controller (clean v4)
  */
 console.log('[categories.js v4] loaded');
 

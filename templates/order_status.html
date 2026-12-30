@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if is_staff_view %}My Order Status{% else %}Running Table Orders{% endif %} — UH Billing System</title>
+  <title>{% if is_staff_view %}My Order Status{% else %}Running Table Orders{% endif %} — Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css">
@@ -41,6 +41,8 @@
     .history-filters select,.history-filters input{width:100%;min-width:0}
     @media(max-width:600px){.running-orders-grid{grid-template-columns:1fr}.running-order-card{padding:14px}.staff-toolbar .btn{flex:1 1 100%}.history-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.history-filters #history-load{grid-column:1/-1}}
   </style>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
 </head>
 <body data-staff-view="{{ 'true' if is_staff_view else 'false' }}" data-can-bill="{{ 'true' if can_bill_orders else 'false' }}">
   {% include "components/sidebar.html" %}
@@ -66,7 +68,7 @@
       {% if is_manager_view %}<section class="content-card" style="margin-top:18px"><h2 class="card-title">Cancellation approvals</h2><div id="cancellation-queue" class="running-orders-grid" style="margin-top:14px"></div></section>{% endif %}
     </main>
   </div>
-  <script src="/static/js/app.js?v=45"></script>
+  <script src="/static/js/app.js?v=46"></script>
   <script src="/static/js/order-status.js?v=2"></script>
 </body>
 </html>

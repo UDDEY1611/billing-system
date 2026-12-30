@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Settings — UH Billing System</title>
+  <title>Settings — Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=1">
@@ -12,6 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/pos-theme.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -34,7 +36,7 @@
           <div class="form-group">
             <label class="form-label">Restaurant Name *</label>
             <input type="text" name="name" class="form-control"
-              value="{{ restaurant.name if restaurant else '' }}" placeholder="UH Billing System" required>
+              value="{{ restaurant_name }}" placeholder="Bizflow" required>
           </div>
           <div class="form-group">
             <label class="form-label">Phone</label>
@@ -395,6 +397,6 @@
     </div>
   </div>
 </div>
-  <script src="/static/js/app.js?v=45"></script>
+  <script src="/static/js/app.js?v=46"></script>
 </body>
 </html>

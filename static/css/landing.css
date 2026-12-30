@@ -39,6 +39,14 @@ body, html {
   color: white;
 }
 
+.landing-logo {
+  display: block;
+  width: 150px;
+  height: 108px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+}
+
 h1 {
   font-size: 3rem;
   margin: 0;

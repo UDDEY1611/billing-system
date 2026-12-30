@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Optional
+from utils.branding import restaurant_display_name
 
 WIDTH_58MM = 32
 WIDTH_80MM = 42
@@ -31,7 +32,7 @@ def _left_right(left: str, right: str, width: int) -> str:
 
 def format_receipt(order, bill=None, restaurant=None, width: int = WIDTH_80MM) -> str:
     lines = []
-    name = getattr(restaurant, "name", None) or "UH Billing System"
+    name = restaurant_display_name(getattr(restaurant, "name", None))
     lines.append(_center(str(name).upper(), width))
     phone = getattr(restaurant, "phone", None)
     if phone:

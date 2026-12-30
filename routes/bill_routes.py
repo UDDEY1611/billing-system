@@ -17,6 +17,7 @@ from models.user import User
 from schemas.bill import BillCreate, CheckoutCreate
 from services import billing_service, inventory_service, order_service, payment_service
 from utils.audit import log_audit
+from utils.branding import restaurant_display_name
 from utils.receipt import format_receipt_80
 from utils.timezone import format_local_datetime, to_local_datetime
 
@@ -320,7 +321,7 @@ def receipt_page_html(
     billing_service.mark_printed(db, bill_id, tenant_id=tid)
 
     esc = _html.escape
-    rest_name = esc(restaurant.name if restaurant and restaurant.name else "UH Billing System")
+    rest_name = esc(restaurant_display_name(restaurant.name if restaurant else None))
     rest_addr = esc(restaurant.address if restaurant and restaurant.address else "")
     rest_phone = esc(restaurant.phone if restaurant and restaurant.phone else "")
     rest_gst = f"<div>GSTIN: {esc(restaurant.gst_number)}</div>" if (restaurant and restaurant.gst_number) else ""
@@ -505,7 +506,7 @@ def receipt_page_html(
 
     <div class="footer-msg">
       <p>{rest_footer}</p>
-      <p style="margin-top: 4px; font-size: 10px;">Powered by UH Billing System</p>
+      <p style="margin-top: 4px; font-size: 10px;">Powered by Bizflow</p>
     </div>
   </div>
 

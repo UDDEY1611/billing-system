@@ -1,5 +1,5 @@
 """
-UH Billing System — Local Print Server
+Bizflow — Local Print Server
 
 Runs on the POS PC. Accepts HTTP print requests from the browser app
 and forwards them to Bluetooth / USB / network ESC-POS printers.
@@ -198,7 +198,7 @@ def print_kot(kot: PrintKOT):
         data += b"--------------------------------\n"
         data += f"Notes: {kot.notes}\n".encode("utf-8", errors="replace")
     data += b"--------------------------------\n"
-    data += ALIGN_CENTER + b"UH Billing System\n"
+    data += ALIGN_CENTER + b"Bizflow\n"
     data += FEED + CUT
     ok = write_bytes(p, data)
     return {"success": ok, "printer": kot.printer, "order": kot.order_number}

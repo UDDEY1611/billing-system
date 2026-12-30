@@ -33,7 +33,7 @@ def _load_device_config(db: Session, tenant_id: str):
 def _save_device_config(db: Session, tenant_id: str, data: dict):
     restaurant = db.query(Restaurant).filter(Restaurant.tenant_id == tenant_id).first()
     if restaurant is None:
-        restaurant = Restaurant(tenant_id=tenant_id, name="UH Billing System")
+        restaurant = Restaurant(tenant_id=tenant_id, name="Bizflow")
         db.add(restaurant)
     restaurant.device_config = data
     db.commit()

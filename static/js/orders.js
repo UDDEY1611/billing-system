@@ -1,5 +1,5 @@
 /**
- * UH Billing System — Orders Controller (clean v3)
+ * Bizflow — Orders Controller (clean v3)
  */
 console.log('[orders.js v3] loaded');
 
