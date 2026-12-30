@@ -4,32 +4,86 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Orders — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/orders.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  {% include "components/head_assets.html" %}
+  <style>
+    .order-detail-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 14px;
+    }
+    .order-detail-summary dt {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .order-detail-summary dd {
+      margin: 2px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .order-detail-notes {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+  </style>
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body">
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">📋 Orders</span>
         <div>
-          <button class="btn btn-danger" style="margin-right:8px;" onclick="promptClearAll()">Clear All Orders</button>
-          <a href="/orders/pos" class="btn btn-primary">⚡ New POS Order</a>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-orange-600"></i>
+            <span>Orders</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">Track active, completed, and cancelled orders.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button class="btn btn-danger flex-1 sm:flex-none" type="button" onclick="promptClearAll()">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Clear All</span>
+          </button>
+          <a href="/orders/pos" class="btn btn-primary flex-1 sm:flex-none">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>New POS Order</span>
+          </a>
         </div>
       </div>
 
+      <!-- Search & Filter Bar -->
+      <div class="filter-bar">
+        <div class="search-box relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input type="search" id="orders-search" class="form-control pl-10" placeholder="Search order ID, customer, table…" aria-label="Search orders">
+        </div>
+        <select id="orders-status-filter" class="form-control" style="max-width: 180px;" aria-label="Filter by status">
+          <option value="">All Statuses</option>
+          <option value="completed">Completed</option>
+          <option value="pending">Pending</option>
+          <option value="preparing">Preparing</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
       <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table" id="orders-table">
           <thead>
             <tr>
               <th>#</th>
@@ -39,38 +93,46 @@
               <th>Status</th>
               <th>Total</th>
               <th>Date</th>
-              <th>Details</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for o in orders %}
-            <tr>
+            <tr data-status="{{ (o.status or '')|lower }}">
               <td>{{ loop.index }}</td>
-              <td><strong>#{{ o.id }}</strong></td>
-              <td>{{ o.customer.name if o.customer else '—' }}</td>
+              <td><strong class="text-slate-900">#{{ o.id }}</strong></td>
+              <td>{{ o.customer.name if o.customer else 'Walk-in' }}</td>
               <td>{{ o.table.table_number if o.table else '—' }}</td>
               <td>
                 {% if o.status == 'completed' %}
-                  <span class="badge badge-success">✓ {{ o.status }}</span>
+                  <span class="badge badge-success">Completed</span>
                 {% elif o.status == 'pending' %}
-                  <span class="badge badge-warning">⏳ {{ o.status }}</span>
+                  <span class="badge badge-warning">Pending</span>
                 {% elif o.status == 'cancelled' %}
-                  <span class="badge badge-danger">✗ {{ o.status }}</span>
+                  <span class="badge badge-danger">Cancelled</span>
                 {% else %}
-                  <span class="badge badge-info">{{ o.status }}</span>
+                  <span class="badge badge-info">{{ o.status|title }}</span>
                 {% endif %}
               </td>
-              <td><strong>₹{{ '%.2f'|format(o.total_amount) }}</strong></td>
+              <td><strong class="text-slate-900">₹{{ '%.2f'|format(o.total_amount) }}</strong></td>
               <td>{{ o.created_at.strftime('%d %b %Y, %I:%M %p') if o.created_at else '—' }}</td>
               <td>
-                <button class="btn btn-secondary btn-sm" style="margin-right:4px;" type="button" onclick="viewOrderDetails({{ o.id }})">Details</button>
-                <button class="btn btn-danger btn-sm" type="button" onclick="promptDeleteOrder({{ o.id }})">Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="viewOrderDetails({{ o.id }})">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Details</span>
+                  </button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="promptDeleteOrder({{ o.id }})">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="8" style="text-align:center; padding: 40px; color: var(--text-dim);">
-                No orders yet. <a href="/orders/pos" class="btn btn-primary btn-sm" style="margin-left:12px;">Create First Order</a>
+              <td colspan="8" class="text-center py-10 text-slate-500">
+                No orders yet. <a href="/orders/pos" class="btn btn-primary btn-sm ml-2">Create First Order</a>
               </td>
             </tr>
             {% endfor %}
@@ -79,11 +141,12 @@
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 
+<!-- Order Details Modal -->
 <div class="modal-overlay" id="order-details-modal">
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="order-details-title" style="max-width:760px;">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="order-details-title" style="max-width:740px;">
     <div class="modal-header">
       <h2 class="modal-title" id="order-details-title">Order details</h2>
       <button class="btn-close-modal" type="button" onclick="closeModal('order-details-modal')" aria-label="Close">&times;</button>
@@ -105,47 +168,71 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" id="modal-order-kot-btn" type="button">Print kitchen ticket</button>
+      <button class="btn btn-secondary" id="modal-order-kot-btn" type="button">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        <span>Print kitchen ticket</span>
+      </button>
       <button class="btn btn-primary" type="button" onclick="closeModal('order-details-modal')">Close</button>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="delete-order-modal" style="display:none; justify-content:center; align-items:center;">
-  <div class="modal-box" style="text-align:center;">
-    <h2 style="margin-top:0;">Delete Order?</h2>
-    <p>Are you sure you want to delete this order? This action cannot be undone.</p>
-    <div style="margin-top:20px; display:flex; justify-content:center; gap:10px;">
-      <button class="btn btn-secondary" onclick="closeDeleteModal('delete-order-modal')">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmDeleteOrder()">Delete</button>
+<!-- Delete Order Modal -->
+<div class="modal-overlay" id="delete-order-modal" style="display:none;">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 class="modal-title">Delete Order?</h2>
+      <button class="btn-close-modal" type="button" onclick="closeDeleteModal('delete-order-modal')" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-slate-600 mb-0">Are you sure you want to delete this order? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" onclick="closeDeleteModal('delete-order-modal')">Cancel</button>
+      <button class="btn btn-danger" type="button" onclick="confirmDeleteOrder()">Delete</button>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="clear-all-modal" style="display:none; justify-content:center; align-items:center;">
-  <div class="modal-box" style="text-align:center;">
-    <h2 style="margin-top:0;">Clear All Orders?</h2>
-    <p>This action cannot be undone. Are you sure?</p>
-    <div style="margin-top:20px; display:flex; justify-content:center; gap:10px;">
-      <button class="btn btn-secondary" onclick="closeDeleteModal('clear-all-modal')">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmClearAll()">Clear All</button>
+<!-- Clear All Orders Modal -->
+<div class="modal-overlay" id="clear-all-modal" style="display:none;">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 class="modal-title">Clear All Orders?</h2>
+      <button class="btn-close-modal" type="button" onclick="closeDeleteModal('clear-all-modal')" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-slate-600 mb-0">This action cannot be undone. Are you sure you want to clear all orders?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" onclick="closeDeleteModal('clear-all-modal')">Cancel</button>
+      <button class="btn btn-danger" type="button" onclick="confirmClearAll()">Clear All</button>
     </div>
   </div>
 </div>
 
-<script>
-  function updateClock() {
-    const now = new Date();
-    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
-    const el = document.getElementById('clock-display');
-    if (el) el.textContent = t;
-  }
-  updateClock(); setInterval(updateClock, 1000);
-  document.querySelectorAll('.nav-item a').forEach(a => {
-    if (a.getAttribute('href') === '/orders/') a.classList.add('active');
-  });
-</script>
-<script src="/static/js/app.js?v=42"></script>
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/orders.js?v=14"></script>
+<script>
+  (function () {
+    var searchEl = document.getElementById('orders-search');
+    var statusEl = document.getElementById('orders-status-filter');
+    var tbody = document.querySelector('#orders-table tbody');
+    if (!tbody) return;
+    function filterOrders() {
+      var q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      var st = statusEl ? statusEl.value.toLowerCase() : '';
+      tbody.querySelectorAll('tr').forEach(function (r) {
+        if (r.querySelector('td[colspan]')) return;
+        var textOk = !q || r.textContent.toLowerCase().indexOf(q) !== -1;
+        var stOk = !st || (r.dataset.status || '') === st;
+        r.style.display = (textOk && stOk) ? '' : 'none';
+      });
+    }
+    if (searchEl) searchEl.addEventListener('input', filterOrders);
+    if (statusEl) statusEl.addEventListener('change', filterOrders);
+  })();
+</script>
 </body>
 </html>

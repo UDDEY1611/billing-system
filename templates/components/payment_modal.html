@@ -1,110 +1,117 @@
 <!-- Payment & Settle Modal -->
 <div class="modal-overlay" id="payment-modal">
-  <div class="modal-box" style="max-width: 580px;">
+  <div class="modal-box" style="max-width: 560px;" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
     <div class="modal-header">
-      <h3 class="modal-title">💳 Settle & Bill Order</h3>
-      <button class="btn-close-modal" onclick="closePaymentModal()">&times;</button>
+      <h3 class="modal-title flex items-center gap-2" id="payment-modal-title">
+        <i data-lucide="credit-card" class="w-5 h-5 text-orange-600"></i>
+        <span>Settle &amp; Generate Bill</span>
+      </h3>
+      <button class="btn-close-modal" type="button" onclick="closePaymentModal()" aria-label="Close">&times;</button>
     </div>
-    <div class="modal-body">
+
+    <div class="modal-body space-y-4">
       <!-- Order Amount Overview -->
-      <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: var(--text-muted);">
-          <span>Items Subtotal:</span>
-          <span id="modal-subtotal">₹0.00</span>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+        <div class="flex justify-between text-sm text-slate-600">
+          <span>Items Subtotal</span>
+          <span id="modal-subtotal" class="font-semibold text-slate-900">₹0.00</span>
         </div>
-        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: var(--text-muted);">
-          <span id="modal-tax-label">Tax / GST (5%):</span>
-          <span id="modal-tax">₹0.00</span>
-      <div><span>Parcel:</span> <span id="modal-parcel">₹0.00</span></div>
+        <div class="flex justify-between text-sm text-slate-600">
+          <span id="modal-tax-label">Tax / GST (5%)</span>
+          <span id="modal-tax" class="font-semibold text-slate-900">₹0.00</span>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span style="font-size: 13px; color: var(--text-muted);">Discount (₹):</span>
+        <div class="flex justify-between text-sm text-slate-600">
+          <span>Parcel Charge</span>
+          <span id="modal-parcel" class="font-semibold text-slate-900">₹0.00</span>
+        </div>
+        <div class="flex justify-between items-center gap-3 text-sm text-slate-700 pt-1">
+          <label for="modal-discount" class="mb-0 font-semibold text-slate-700">Discount (₹)</label>
           <input type="number" id="modal-discount" value="0" min="0" step="0.01" oninput="updatePaymentCalculations()"
-                 style="width: 100px; padding: 4px 8px; text-align: right; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); color:#fff; border-radius:4px; font-size:13px;">
+                 class="form-control text-right font-semibold" style="max-width: 130px; min-height: 42px;">
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 22px; font-weight: 800; font-family: var(--font-heading); color: #fb923c; border-top: 1px dashed var(--border-subtle); padding-top: 10px; margin-top: 4px;">
-          <span>Net Amount:</span>
-          <span id="modal-grand-total">₹0.00</span>
+        <div class="flex justify-between items-center pt-2.5 border-t border-dashed border-slate-300 text-lg font-extrabold text-slate-900">
+          <span>Net Amount</span>
+          <span id="modal-grand-total" class="text-orange-600 text-2xl">₹0.00</span>
         </div>
       </div>
 
       <!-- Payment Method Selector -->
-      <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-        <button type="button" class="cat-pill active payment-tab-btn" onclick="selectPaymentMethod('cash', this)">
-          💵 Cash
-        </button>
-        <button type="button" class="cat-pill payment-tab-btn" onclick="selectPaymentMethod('upi', this)">
-          📱 UPI / QR Code
-        </button>
-        <button type="button" class="cat-pill payment-tab-btn" onclick="selectPaymentMethod('card', this)">
-          💳 Card
-        </button>
+      <div>
+        <div class="text-sm font-semibold text-slate-700 mb-2">Payment Method</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="cat-pill active payment-tab-btn justify-center" onclick="selectPaymentMethod('cash', this)">
+            Cash
+          </button>
+          <button type="button" class="cat-pill payment-tab-btn justify-center" onclick="selectPaymentMethod('upi', this)">
+            UPI / QR
+          </button>
+          <button type="button" class="cat-pill payment-tab-btn justify-center" onclick="selectPaymentMethod('card', this)">
+            Card
+          </button>
+        </div>
       </div>
 
-      <div class="form-group" style="margin-bottom: 18px;">
-        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-color); font-size: 14px;">
-          <input type="checkbox" id="kitchen-kot-print" checked style="width: 18px; height: 18px; accent-color: #fb923c;">
-          <span>Print kitchen KOT</span>
+      <!-- Kitchen KOT Option -->
+      <div class="rounded-xl border border-slate-200 p-3 bg-white">
+        <label class="flex items-center gap-3 cursor-pointer mb-0">
+          <input type="checkbox" id="kitchen-kot-print" checked class="w-5 h-5 accent-orange-600">
+          <span class="text-sm font-semibold text-slate-800">Print kitchen KOT ticket</span>
         </label>
-        <small style="display: block; margin-top: 6px; color: var(--text-muted);">Use your connected Bluetooth printer if available.</small>
+        <p class="text-xs text-slate-500 mt-1 mb-0 pl-8">Uses your connected Bluetooth printer if available.</p>
       </div>
 
       <!-- Cash Section -->
-      <div id="payment-cash-section">
-        <div class="form-group">
-          <label class="form-label">Cash Tendered (₹):</label>
+      <div id="payment-cash-section" class="space-y-3">
+        <div class="form-group mb-0">
+          <label for="cash-tendered" class="form-label">Cash Tendered (₹)</label>
           <input type="number" id="cash-tendered" placeholder="Enter amount received" oninput="updateCashChange()"
-                 class="form-control" style="font-size: 18px; font-weight: bold; color: #34d399;">
+                 class="form-control text-lg font-bold text-emerald-700">
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+        <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-secondary btn-sm" onclick="setCashTender('exact')">Exact</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setCashTender(100)">₹100</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setCashTender(200)">₹200</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setCashTender(500)">₹500</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setCashTender(2000)">₹2000</button>
         </div>
-        <div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-md); font-size: 15px; font-weight: bold;">
-          <span>Change Due:</span>
-          <span id="cash-change-due" style="color: #34d399;">₹0.00</span>
+        <div class="flex justify-between items-center p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
+          <span>Change Due</span>
+          <span id="cash-change-due" class="text-lg text-emerald-700">₹0.00</span>
         </div>
       </div>
 
       <!-- UPI Section -->
-      <div id="payment-upi-section" style="display:none;text-align:center;">
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
-          Ask the customer to scan this QR with PhonePe, GPay, Paytm or any UPI app.
-        </p>
-
-        <div style="display:inline-block;">
+      <div id="payment-upi-section" style="display:none;" class="text-center space-y-3">
+        <p class="text-sm text-slate-600 mb-0">Ask the customer to scan this QR with PhonePe, GPay, Paytm or any UPI app.</p>
+        <div class="inline-flex justify-center">
           <img id="upi-qr-image" src="" alt="UPI QR Code"
-               style="width:200px;height:200px;display:none;border-radius:12px;
-                      border:1px solid var(--border-subtle,#374151);background:#fff;padding:6px;">
+               class="w-48 h-48 rounded-xl border border-slate-200 bg-white p-2 object-contain" style="display:none;">
           <div id="upi-qr-empty"
-               style="display:none;width:200px;height:200px;border:2px dashed var(--border-subtle,#374151);
-                      border-radius:12px;align-items:center;justify-content:center;
-                      color:var(--text-dim,#94a3b8);font-size:13px;padding:16px;box-sizing:border-box;">
-            No UPI QR uploaded yet.<br>
-            <a href="/settings/" target="_blank"
-               style="color:var(--brand-primary,#d2691e);font-weight:600;margin-top:6px;display:inline-block;">
-              Upload one in Settings
-            </a>
+               class="w-48 h-48 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex-col items-center justify-center text-slate-500 text-sm p-4" style="display:none;">
+            <span>No UPI QR uploaded yet.</span>
+            <a href="/settings/" target="_blank" class="text-orange-600 font-semibold mt-2 hover:underline">Upload in Settings</a>
           </div>
         </div>
-
-        <p id="upi-vpa-line"
-           style="font-size:12.5px;color:var(--text-dim,#94a3b8);margin-top:12px;display:none;">
-          UPI ID: <b id="upi-vpa-value">—</b>
+        <p id="upi-vpa-line" class="text-sm text-slate-600 mb-0" style="display:none;">
+          UPI ID: <strong id="upi-vpa-value" class="text-slate-900">—</strong>
         </p>
       </div>
+
+      <!-- Card Section -->
+      <div id="payment-card-section" style="display:none;" class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm">
+        Complete card swipe or tap on your POS terminal, then confirm below to generate the receipt.
+      </div>
+    </div>
+
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" onclick="closePaymentModal()">Cancel</button>
       <button type="button" class="btn btn-success" id="btn-confirm-payment" onclick="processPaymentAndBill()">
-        ✅ Complete & Print Receipt
+        <i data-lucide="check-circle" class="w-4 h-4"></i>
+        <span>Complete &amp; Print Receipt</span>
       </button>
     </div>
   </div>
 </div>
-
 
 <script>
 (function () {
@@ -116,13 +123,9 @@
         var empty    = document.getElementById('upi-qr-empty');
         var vpaLine  = document.getElementById('upi-vpa-line');
         var vpaValue = document.getElementById('upi-vpa-value');
-
         if (!img) return;
-
         var url = d.upi_qr_url || '';
-
         if (url) {
-          // trick the browser into re-fetching if the file changed
           img.src = url + '?t=' + Date.now();
           img.style.display = 'block';
           if (empty) empty.style.display = 'none';
@@ -130,7 +133,6 @@
           img.style.display = 'none';
           if (empty) empty.style.display = 'flex';
         }
-
         if (d.upi_id && vpaLine && vpaValue) {
           vpaValue.textContent = d.upi_id;
           vpaLine.style.display = 'block';
@@ -138,23 +140,17 @@
           vpaLine.style.display = 'none';
         }
       })
-      .catch(function (err) {
-        console.warn('[upi] could not load QR:', err);
-      });
+      .catch(function () {});
   }
-
-  // Load once on DOM ready, and again whenever the UPI tab is opened
-  document.addEventListener('DOMContentLoaded', loadUpiQrFromSettings);
-
-  // Re-fetch every time the payment modal is opened
-  var _origSelect = window.selectPaymentMethod;
-  if (typeof _origSelect === 'function') {
-    window.selectPaymentMethod = function (method, btn) {
-      _origSelect(method, btn);
-      if (method === 'upi') loadUpiQrFromSettings();
-    };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadUpiQrFromSettings);
+  } else {
+    loadUpiQrFromSettings();
   }
-
-  window.loadUpiQrFromSettings = loadUpiQrFromSettings;
+  var origSelect = window.selectPaymentMethod;
+  window.selectPaymentMethod = function (method, btn) {
+    if (origSelect) origSelect.apply(this, arguments);
+    if (method === 'upi') loadUpiQrFromSettings();
+  };
 })();
 </script>

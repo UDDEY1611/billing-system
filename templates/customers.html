@@ -4,28 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Customers — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  {% include "components/head_assets.html" %}
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body">
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">👥 Customers</span>
-        <button class="btn btn-primary" type="button" onclick="window.openAddCustomerModal()">+ Add Customer</button>
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="users" class="w-5 h-5 text-orange-600"></i>
+            <span>Customers</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">Manage customer profiles, contact details, and loyalty points.</p>
+        </div>
+        <button class="btn btn-primary w-full sm:w-auto" type="button" onclick="window.openAddCustomerModal()">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Add Customer</span>
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-box relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input type="search" id="customers-search" class="form-control pl-10" placeholder="Search customer name, phone, or email…" aria-label="Search customers">
+        </div>
       </div>
 
       <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table" id="customers-table">
           <thead>
             <tr>
               <th>#</th>
@@ -40,19 +52,27 @@
             {% for c in customers %}
             <tr data-customer-id="{{ c.id }}" id="customer-row-{{ c.id }}">
               <td>{{ loop.index }}</td>
-              <td><strong class="cust-name">{{ c.name }}</strong></td>
+              <td><strong class="cust-name text-slate-900">{{ c.name }}</strong></td>
               <td class="cust-phone">{{ c.phone or '—' }}</td>
               <td class="cust-email">{{ c.email or '—' }}</td>
-              <td>{{ c.loyalty_points or 0 }}</td>
+              <td><span class="badge badge-info">{{ c.loyalty_points or 0 }} pts</span></td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCustomer({{ c.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCustomer({{ c.id }})">🗑 Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCustomer({{ c.id }})">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    <span>Edit</span>
+                  </button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="window.deleteCustomer({{ c.id }})">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="6" style="text-align:center;padding:40px;color:var(--text-dim);">
-                No customers yet. Click <strong>+ Add Customer</strong> to create one.
+              <td colspan="6" class="text-center py-10 text-slate-500">
+                No customers yet. Click <strong>Add Customer</strong> to create one.
               </td>
             </tr>
             {% endfor %}
@@ -61,36 +81,36 @@
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 
 <!-- Add / Edit Customer Modal -->
 <div class="modal-overlay" id="customer-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title">
     <div class="modal-header">
       <span class="modal-title" id="customer-modal-title">Add Customer</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('customer-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('customer-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="customer-form" onsubmit="window.saveCustomer(event)">
       <input type="hidden" id="customer-id" value="">
       <div class="modal-body">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Name *</label>
-            <input type="text" id="customer-name" class="form-control" placeholder="Customer name" required maxlength="120">
+            <label for="customer-name" class="form-label">Name *</label>
+            <input type="text" id="customer-name" class="form-control" placeholder="Customer full name" required maxlength="120">
           </div>
           <div class="form-group">
-            <label class="form-label">Phone</label>
+            <label for="customer-phone" class="form-label">Phone</label>
             <input type="tel" id="customer-phone" class="form-control" placeholder="e.g. 9876543210" maxlength="20">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Email</label>
-          <input type="email" id="customer-email" class="form-control" placeholder="you@example.com">
+          <label for="customer-email" class="form-label">Email</label>
+          <input type="email" id="customer-email" class="form-control" placeholder="customer@example.com">
         </div>
-        <div class="form-group">
-          <label class="form-label">Address</label>
-          <textarea id="customer-address" class="form-control" rows="2" placeholder="Optional"></textarea>
+        <div class="form-group mb-0">
+          <label for="customer-address" class="form-label">Address</label>
+          <textarea id="customer-address" class="form-control" rows="2" placeholder="Optional delivery or billing address"></textarea>
         </div>
       </div>
       <div class="modal-footer">
@@ -102,21 +122,24 @@
 </div>
 
 <div id="toast-container"></div>
-
-<script src="/static/js/app.js?v=42"></script>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/customers.js?v=3"></script>
 <script>
   (function () {
-    var clock = document.getElementById('clock-display');
-    function tick () {
-      if (clock) clock.textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-    tick(); setInterval(tick, 1000);
-    document.querySelectorAll('.nav-item a').forEach(function (a) {
-      if (a.getAttribute('href') === '/customers/') a.classList.add('active');
-    });
     var overlay = document.getElementById('customer-modal');
     if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) window.closeModal('customer-modal'); });
+
+    var searchEl = document.getElementById('customers-search');
+    var tbody = document.getElementById('customers-table-body');
+    if (searchEl && tbody) {
+      searchEl.addEventListener('input', function () {
+        var q = searchEl.value.trim().toLowerCase();
+        tbody.querySelectorAll('tr').forEach(function (r) {
+          if (r.querySelector('td[colspan]')) return;
+          r.style.display = (!q || r.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        });
+      });
+    }
   })();
 </script>
 </body>

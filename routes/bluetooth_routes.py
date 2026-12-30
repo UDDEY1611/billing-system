@@ -13,7 +13,7 @@ import re as _bt_re
 import subprocess
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from dependencies.auth import get_tenant_id, require_work_role
+from dependencies.auth import get_tenant_id, require_login
 
 router = APIRouter(prefix="/bluetooth", tags=["bluetooth"])
 
@@ -126,7 +126,7 @@ def _com_ports():
 # Endpoints
 # ============================================================
 @router.get("/status")
-def bt_status(user: dict = Depends(require_work_role("manager", "owner", "admin"))):
+def bt_status(user: dict = Depends(require_login)):
     try:
         import bleak  # noqa
         available = True
@@ -136,7 +136,7 @@ def bt_status(user: dict = Depends(require_work_role("manager", "owner", "admin"
 
 
 @router.get("/ble-scan")
-async def ble_scan(seconds: int = 8, user: dict = Depends(require_work_role("manager", "owner", "admin"))):
+async def ble_scan(seconds: int = 8, user: dict = Depends(require_login)):
     """BLE-only scan (modern low-energy devices)."""
     try:
         from bleak import BleakScanner
@@ -153,7 +153,7 @@ async def ble_scan(seconds: int = 8, user: dict = Depends(require_work_role("man
 
 
 @router.get("/classic-scan")
-def classic_scan(user: dict = Depends(require_work_role("manager", "owner", "admin"))):
+def classic_scan(user: dict = Depends(require_login)):
     """Classic Bluetooth: list every paired device + COM ports."""
     devices = _classic_devices()
     ports = _com_ports()
@@ -177,7 +177,7 @@ def classic_scan(user: dict = Depends(require_work_role("manager", "owner", "adm
 
 
 @router.post("/save")
-def bt_save(payload: dict, user: dict = Depends(require_work_role("manager", "owner", "admin"))):
+def bt_save(payload: dict, user: dict = Depends(require_login)):
     addr = payload.get("address") or payload.get("name")
     if not addr:
         raise HTTPException(400, "address or name required")
@@ -195,7 +195,7 @@ def bt_save(payload: dict, user: dict = Depends(require_work_role("manager", "ow
 
 
 @router.post("/remove")
-def bt_remove(payload: dict, user: dict = Depends(require_work_role("manager", "owner", "admin"))):
+def bt_remove(payload: dict, user: dict = Depends(require_login)):
     addr = payload.get("address") or payload.get("name")
     tid = get_tenant_id(user)
     data = _load(tid)

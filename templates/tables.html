@@ -3,71 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dining Tables — Snack City POS</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+  <title>Dining Tables — UH Billing System</title>
+  {% include "components/head_assets.html" %}
   <style>
-    .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-    .table-card{background:var(--bg-surface-elevated);border:1px solid var(--border-subtle);
-                border-radius:var(--radius-lg);padding:18px;text-align:center;transition:transform .2s,border-color .2s;position:relative}
-    .table-card:hover{transform:translateY(-3px);border-color:var(--brand-primary)}
-    .table-card-number{font-family:var(--font-heading);font-size:32px;font-weight:800;color:#fff;line-height:1;margin-bottom:6px}
-    .table-card-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
-    .table-card-meta{font-size:12px;color:var(--text-muted);margin-top:8px;margin-bottom:12px}
-    .table-available,.table-free{border-top:3px solid var(--success)}
-    .table-occupied{border-top:3px solid var(--danger)}
-    .table-reserved{border-top:3px solid var(--warning)}
-    .table-cleaning,.table-out_of_service{border-top:3px solid #6b7280}
-    .table-actions{display:flex;gap:6px;justify-content:center;margin-top:6px}
-    .table-actions button{padding:5px 9px;font-size:11px;font-weight:600;border-radius:7px;cursor:pointer;
-                          border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text);font-family:inherit}
-    .table-actions button:hover{border-color:var(--brand-primary);color:var(--brand-primary)}
-    .table-actions .btn-danger-text{color:var(--danger);border-color:rgba(220,53,69,.3)}
-    .table-actions .btn-danger-text:hover{background:rgba(220,53,69,.1);color:var(--danger);border-color:var(--danger)}
-    .modal-overlay.active{display:flex}
-    .status-select{width:100%;padding:6px 8px;border:1px solid var(--border-subtle);border-radius:6px;
-                   background:var(--bg-surface);color:var(--text);font-family:inherit;font-size:12px;cursor:pointer}
+    .table-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .table-card:hover {
+      transform: translateY(-2px);
+      border-color: #fb923c;
+    }
+    .table-available, .table-free { border-top: 4px solid #059669; }
+    .table-occupied { border-top: 4px solid #dc2626; }
+    .table-reserved { border-top: 4px solid #d97706; }
+    .table-cleaning, .table-out_of_service { border-top: 4px solid #64748b; }
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=2">
-  <link rel="stylesheet" href="/static/css/tables-layout.css?v=1">
 </head>
-<body class="tables-page">
+<body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body">
 
     <div class="content-card">
-      <div class="card-header-bar table-toolbar">
-        <span class="card-title">🪑 Dining Tables</span>
-        <div class="table-toolbar-actions">
-          <span class="table-legend">
-            <span>🟢 Free</span>
-            <span>🔴 Occupied</span>
-            <span>🟡 Reserved</span>
-          </span>
-          <button class="btn btn-primary" type="button" onclick="openAddTableModal()">+ Add Table</button>
+      <div class="card-header-bar">
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="armchair" class="w-5 h-5 text-orange-600"></i>
+            <span>Dining Tables</span>
+          </h2>
+          <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Free</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Occupied</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span> Reserved</span>
+          </div>
         </div>
+        <button class="btn btn-primary w-full sm:w-auto" type="button" onclick="openAddTableModal()">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Table</span>
+        </button>
       </div>
 
       {% if tables %}
-      <div class="tables-grid">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {% for t in tables %}
         <div class="table-card table-{{ t.status or 'free' }}" id="table-card-{{ t.id }}">
-          <div class="table-card-number">{{ t.table_number }}</div>
-          <div class="table-card-label">Table</div>
-          <div style="margin-bottom:6px;">
-            {% if t.status == 'occupied' %}<span class="badge badge-danger">🔴 Occupied</span>
-            {% elif t.status == 'reserved' %}<span class="badge badge-warning">🟡 Reserved</span>
-            {% elif t.status == 'cleaning' %}<span class="badge" style="background:#6b7280;color:#fff;">🧹 Cleaning</span>
-            {% elif t.status == 'out_of_service' %}<span class="badge" style="background:#6b7280;color:#fff;">⛔ Out of service</span>
-            {% else %}<span class="badge badge-success">🟢 Free</span>{% endif %}
+          <div class="text-3xl font-extrabold text-slate-900 leading-none mb-1">{{ t.table_number }}</div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Table</div>
+          <div class="mb-2">
+            {% if t.status == 'occupied' %}<span class="badge badge-danger">Occupied</span>
+            {% elif t.status == 'reserved' %}<span class="badge badge-warning">Reserved</span>
+            {% elif t.status == 'cleaning' %}<span class="badge badge-muted">Cleaning</span>
+            {% elif t.status == 'out_of_service' %}<span class="badge badge-muted">Out of service</span>
+            {% else %}<span class="badge badge-success">Free</span>{% endif %}
           </div>
-          <div class="table-card-meta">👥 {{ t.capacity }} seats · 📍 {{ t.location or 'Main Hall' }}</div>
-          <div style="margin:8px 0"><label class="form-label" for="assign-{{ t.id }}">Assigned staff</label><select id="assign-{{ t.id }}" class="status-select" onchange="assignTableStaff({{ t.id }}, this.value)"><option value="">Unassigned</option>{% for s in staff_users %}<option value="{{ s.id }}" {% if assignments.get(t.id) == s.id %}selected{% endif %}>{{ s.full_name or s.username }}</option>{% endfor %}</select></div>
+          <div class="text-xs text-slate-600 mb-3">{{ t.capacity }} seats · {{ t.location or 'Main Hall' }}</div>
 
-          <div style="margin-bottom:8px;">
-            <select class="status-select" onchange="setTableStatus({{ t.id }}, this.value)">
+          <div class="mb-3">
+            <select class="form-control" onchange="setTableStatus({{ t.id }}, this.value)" aria-label="Change table {{ t.table_number }} status">
               <option value="">Change status…</option>
               <option value="free">Free</option>
               <option value="occupied">Occupied</option>
@@ -77,47 +76,46 @@
             </select>
           </div>
 
-          <div class="table-actions">
-            <button type="button" onclick='editTable({{ t.id }}, {{ t.table_number | tojson }}, {{ t.capacity }}, {{ (t.location or "") | tojson }})'>✎ Edit</button>
-            <button type="button" class="btn-danger-text" onclick="deleteTable({{ t.id }}, {{ t.table_number | tojson }})">🗑 Delete</button>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm flex-1" onclick='editTable({{ t.id }}, {{ t.table_number | tojson }}, {{ t.capacity }}, {{ (t.location or "") | tojson }})'>Edit</button>
+            <button type="button" class="btn btn-danger btn-sm flex-1" onclick="deleteTable({{ t.id }}, {{ t.table_number | tojson }})">Delete</button>
           </div>
         </div>
         {% endfor %}
       </div>
       {% else %}
-      <div style="text-align:center;padding:60px;color:var(--text-dim);">
-        <div style="font-size:48px;margin-bottom:16px;">🪑</div>
-        <p>No tables added yet.</p>
-        <button class="btn btn-primary" style="margin-top:16px;" type="button" onclick="openAddTableModal()">Add First Table</button>
+      <div class="text-center py-12 text-slate-500">
+        <p class="mb-3">No tables added yet.</p>
+        <button class="btn btn-primary" type="button" onclick="openAddTableModal()">Add First Table</button>
       </div>
       {% endif %}
     </div>
 
-  </div>
+  </main>
 </div>
 
 <!-- Add / Edit Table Modal -->
 <div class="modal-overlay" id="table-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="table-modal-title">
     <div class="modal-header">
       <span class="modal-title" id="table-modal-title">Add Dining Table</span>
-      <button class="btn-close-modal" type="button" onclick="closeModal('table-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="closeModal('table-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="table-form" onsubmit="saveTable(event)">
       <input type="hidden" id="table-id" value="">
       <div class="modal-body">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Table Number *</label>
+            <label for="table-num" class="form-label">Table Number *</label>
             <input type="text" id="table-num" class="form-control" placeholder="e.g. 1, A1, T-12" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Capacity *</label>
+            <label for="table-cap" class="form-label">Capacity *</label>
             <input type="number" id="table-cap" class="form-control" placeholder="e.g. 4" min="1" required>
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Location</label>
+        <div class="form-group mb-0">
+          <label for="table-loc" class="form-label">Location</label>
           <input type="text" id="table-loc" class="form-control" placeholder="e.g. Main Hall, Outdoor, VIP">
         </div>
       </div>
@@ -130,20 +128,7 @@
 </div>
 
 <div id="toast-container"></div>
-
-<script src="/static/js/app.js"></script>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/tables.js?v=3"></script>
-<script>
-  (function(){
-    var clock=document.getElementById('clock-display');
-    function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
-    tick();setInterval(tick,1000);
-    document.querySelectorAll('.nav-item a').forEach(function(a){
-      if(a.getAttribute('href')==='/tables/')a.classList.add('active');
-    });
-    var overlay=document.getElementById('table-modal');
-    if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.classList.remove('active');});
-  })();
-</script>
 </body>
 </html>

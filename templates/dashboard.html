@@ -16,216 +16,271 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — Snack City POS</title>
-  <meta name="description" content="Snack City POS Dashboard – overview of sales, orders, revenue and activity">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/dashboard.css">
+  <title>Dashboard — UH Billing System</title>
+  <meta name="description" content="UH Billing System Dashboard – overview of sales, orders, revenue and activity">
+  {% include "components/head_assets.html" %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=35">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=2">
-  <link rel="stylesheet" href="/static/css/dashboard-layout.css?v=1">
 </head>
-<body class="dashboard-page">
+<body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
-    {% if user and user.role|lower == 'manager' %}
-    <div class="content-card" style="margin-bottom:18px"><div class="card-header-bar"><span class="card-title">Manager workbench</span></div><p>Your role can review all operations. Changes to menu, inventory, tables, customers, restaurant settings, and devices are sent to the owner/admin for approval before they are applied.</p></div>
-    {% elif user and user.role|lower in ('owner', 'admin') %}
-    <div class="content-card" style="margin-bottom:18px"><div class="card-header-bar"><span class="card-title">Admin workbench</span></div><p>{{ pending_approvals }} manager change{{ '' if pending_approvals == 1 else 's' }} awaiting review. <a href="/approvals">Review manager approvals</a></p></div>
-    {% endif %}
+  <main class="content-body space-y-5">
 
     <!-- Welcome Banner -->
-    <div class="welcome-banner">
-      <div class="welcome-text">
-        <div class="welcome-greeting" id="greeting-text">Good day,</div>
-        <div class="welcome-name">{{ user.username | title if user else 'Manager' }} 👋</div>
-        <div class="welcome-date" id="today-date"></div>
+    <section class="rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="text-sm font-medium text-orange-100" id="greeting-text">Good day,</div>
+        <div class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5">{{ user.username | title if user else 'Manager' }}</div>
+        <div class="text-xs sm:text-sm text-orange-100 mt-1" id="today-date"></div>
       </div>
-      <a href="/orders/pos" class="btn btn-primary welcome-cta">
-        <span>⚡</span> Start New Order
-      </a>
-    </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/orders/pos" class="btn bg-white text-orange-700 hover:bg-orange-50 shadow-sm w-full sm:w-auto">
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          <span>Start New Bill</span>
+        </a>
+      </div>
+    </section>
 
-    <!-- Stats Grid -->
-    <div class="stats-grid">
-      <div class="stat-card stat-card--animated" style="--card-accent: #f97316;">
-        <div class="stat-icon">📋</div>
-        <div class="stat-label">Total Orders</div>
-        <div class="stat-value counter" data-target="{{ stats.total_orders }}">0</div>
-        <div class="stat-desc">All time orders</div>
-        <div class="stat-trend trend-up">↑ Active</div>
+    <!-- Responsive Summary Cards -->
+    <section aria-label="Key business metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Total Revenue -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Total Revenue</span>
+          <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="indian-rupee" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <button class="stat-sales-trigger text-left text-xl sm:text-2xl font-bold text-slate-900 hover:text-orange-600 transition-colors cursor-pointer bg-transparent border-0 p-0" type="button" data-sales-period="all" aria-label="Show all sales details">
+          ₹{{ '%.0f'|format(stats.total_revenue) }}
+        </button>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <span>All time earnings</span>
+          <span class="text-emerald-700 font-semibold">Tap details</span>
+        </div>
       </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #10b981;">
-        <div class="stat-icon">🧾</div>
-        <div class="stat-label">Total Bills</div>
-        <div class="stat-value counter" data-target="{{ stats.total_bills }}">0</div>
-        <div class="stat-desc">Bills generated</div>
-        <div class="stat-trend trend-up">↑ Growing</div>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #06b6d4;">
-        <div class="stat-icon">🍔</div>
-        <div class="stat-label">Menu Items</div>
-        <div class="stat-value counter" data-target="{{ stats.total_items }}">0</div>
-        <div class="stat-desc">Items in menu</div>
-        <div class="stat-trend trend-neutral">● Active</div>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #8b5cf6;">
-        <div class="stat-icon">👥</div>
-        <div class="stat-label">Customers</div>
-        <div class="stat-value counter" data-target="{{ stats.total_customers }}">0</div>
-        <div class="stat-desc">Registered customers</div>
-        <div class="stat-trend trend-up">↑ Growing</div>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #f59e0b;">
-        <div class="stat-icon">💰</div>
-        <div class="stat-label">Total Revenue</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="all" aria-label="Show all sales details">₹{{ '%.0f'|format(stats.total_revenue) }}</button>
-        <div class="stat-desc">All time earnings</div>
-        <div class="stat-trend trend-up">↑ Earning</div>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #06b6d4;">
-        <div class="stat-icon">☀️</div>
-        <div class="stat-label">Today's Sales</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="today" aria-label="Show today's sales details">₹{{ '%.2f'|format(stats.today_revenue) }}</button>
-        <div class="stat-desc">{{ stats.today_bills }} paid bills today</div>
-        <a class="stat-detail-link" href="/reports/">Daily sales report</a>
-      </div>
-      <div class="stat-card stat-card--animated" style="--card-accent: #10b981;">
-        <div class="stat-icon">↶</div>
-        <div class="stat-label">Yesterday's Sales</div>
-        <button class="stat-value stat-sales-trigger" type="button" data-sales-period="yesterday" aria-label="Show yesterday's sales details">₹{{ '%.2f'|format(stats.yesterday_revenue) }}</button>
-        <div class="stat-desc">{{ stats.yesterday_bills }} paid bills yesterday</div>
-        <a class="stat-detail-link" href="/reports/">Sales history</a>
-      </div>
-    </div>
 
-    <!-- Bluetooth Device Card -->
-    <div class="dashboard-grid" style="margin-bottom: 24px;">
-      <div class="content-card" style="padding: 20px;">
-        <div class="card-header-bar" style="margin-bottom: 16px;">
-          <span class="card-title">📶 Bluetooth Devices</span>
+      <!-- Today's Sales -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Today's Sales</span>
+          <span class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+            <i data-lucide="sun" class="w-4 h-4"></i>
+          </span>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
-          <div>
-            <div style="font-weight: 700; font-size: 16px; margin-bottom: 4px;">Connect up to 3 devices</div>
-            <div id="bluetooth-status" style="color: var(--text-dim); font-size: 13px;">No device connected</div>
-          </div>
-          <button id="connect-bluetooth-btn" type="button" class="btn btn-primary" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-weight: 700;">
-            <span style="font-size: 18px; line-height: 1;">📶</span>
-            <span>Connect Bluetooth device</span>
-          </button>
-        </div>
-        <div id="bluetooth-device-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 8px;"></div>
-        <div style="margin-top: 10px; color: var(--text-dim); font-size: 12px;">
-          Up to 3 devices can stay connected at once for receipt and kitchen printer use.
+        <button class="stat-sales-trigger text-left text-xl sm:text-2xl font-bold text-slate-900 hover:text-orange-600 transition-colors cursor-pointer bg-transparent border-0 p-0" type="button" data-sales-period="today" aria-label="Show today's sales details">
+          ₹{{ '%.2f'|format(stats.today_revenue) }}
+        </button>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <span>{{ stats.today_bills }} paid bills today</span>
+          <a class="text-orange-700 font-semibold hover:underline" href="/reports/">Report</a>
         </div>
       </div>
-    </div>
+
+      <!-- Total Customers -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Total Customers</span>
+          <span class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 counter" data-target="{{ stats.total_customers }}">{{ stats.total_customers }}</div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <span>Registered</span>
+          <a class="text-orange-700 font-semibold hover:underline" href="/customers/">Manage</a>
+        </div>
+      </div>
+
+      <!-- Pending Payments -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Pending Orders</span>
+          <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900" id="pending-payments-count">—</div>
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+          <span id="pending-payments-amount">Unpaid / active</span>
+          <a class="text-orange-700 font-semibold hover:underline" href="/payments/">Settle</a>
+        </div>
+      </div>
+
+      <!-- Total Orders -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Total Orders</span>
+          <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 counter" data-target="{{ stats.total_orders }}">{{ stats.total_orders }}</div>
+        <div class="mt-2 text-xs text-slate-500">All time orders</div>
+      </div>
+
+      <!-- Total Bills -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Total Invoices</span>
+          <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 counter" data-target="{{ stats.total_bills }}">{{ stats.total_bills }}</div>
+        <div class="mt-2 text-xs text-slate-500">Bills generated</div>
+      </div>
+
+      <!-- Yesterday's Sales -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Yesterday's Sales</span>
+          <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <i data-lucide="history" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <button class="stat-sales-trigger text-left text-xl sm:text-2xl font-bold text-slate-900 hover:text-orange-600 transition-colors cursor-pointer bg-transparent border-0 p-0" type="button" data-sales-period="yesterday" aria-label="Show yesterday's sales details">
+          ₹{{ '%.2f'|format(stats.yesterday_revenue) }}
+        </button>
+        <div class="mt-2 text-xs text-slate-500">{{ stats.yesterday_bills }} paid bills</div>
+      </div>
+
+      <!-- Menu Items -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">Products</span>
+          <span class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0">
+            <i data-lucide="package" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 counter" data-target="{{ stats.total_items }}">{{ stats.total_items }}</div>
+        <div class="mt-2 text-xs text-slate-500">Active menu items</div>
+      </div>
+    </section>
 
     <!-- Charts Row -->
-    <div class="dashboard-grid">
-      <!-- Revenue Chart -->
-      <div class="content-card chart-card">
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="content-card lg:col-span-2 mb-0">
         <div class="card-header-bar">
-          <span class="card-title">📈 Revenue (Last 7 Days)</span>
-          <div class="chart-period-tabs">
-            <button class="chart-tab active" data-period="7">7D</button>
-            <button class="chart-tab" data-period="30">30D</button>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-5 h-5 text-orange-600"></i>
+            <span>Revenue Trend</span>
+          </h2>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 gap-1">
+            <button type="button" class="chart-tab px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs" data-period="7">7 Days</button>
+            <button type="button" class="chart-tab px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900" data-period="30">30 Days</button>
           </div>
         </div>
-        <div class="chart-container">
+        <div class="relative h-60 sm:h-72 w-full">
           <canvas id="revenueChart"></canvas>
         </div>
       </div>
 
-      <!-- Payment Split Donut -->
-      <div class="content-card chart-card chart-card--sm">
+      <div class="content-card mb-0">
         <div class="card-header-bar">
-          <span class="card-title">💳 Payment Methods</span>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="credit-card" class="w-5 h-5 text-orange-600"></i>
+            <span>Payment Methods</span>
+          </h2>
         </div>
-        <div class="chart-container chart-container--donut">
+        <div class="relative h-52 w-full">
           <canvas id="paymentChart"></canvas>
         </div>
-        <div class="donut-legend" id="donut-legend"></div>
+        <div class="flex flex-wrap justify-center gap-3 mt-4" id="donut-legend"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- Quick Actions + Recent Orders Row -->
-    <div class="dashboard-grid dashboard-grid--split">
-
-      <!-- Quick Actions -->
-      <div class="content-card">
+    <!-- Quick Actions + Recent Orders -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="content-card mb-0">
         <div class="card-header-bar">
-          <span class="card-title">⚡ Quick Actions</span>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="zap" class="w-5 h-5 text-orange-600"></i>
+            <span>Quick Actions</span>
+          </h2>
         </div>
-        <div class="quick-actions-grid">
-          <a href="/orders/pos" class="quick-action-card quick-action--primary" id="qa-pos">
-            <div class="qa-icon">⚡</div>
-            <div class="qa-label">POS Terminal</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <a href="/orders/pos" id="qa-pos" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 font-semibold text-sm hover:bg-orange-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+            <span>POS Terminal</span>
           </a>
-          <a href="/orders/" class="quick-action-card" id="qa-orders">
-            <div class="qa-icon">📋</div>
-            <div class="qa-label">Orders</div>
+          <a href="/orders/" id="qa-orders" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-slate-600"></i>
+            <span>Orders</span>
           </a>
-          <a href="/bills/" class="quick-action-card" id="qa-bills">
-            <div class="qa-icon">🧾</div>
-            <div class="qa-label">Bills</div>
+          <a href="/bills/" id="qa-bills" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="receipt" class="w-5 h-5 text-slate-600"></i>
+            <span>Invoices</span>
           </a>
-          <a href="/menu/" class="quick-action-card" id="qa-menu">
-            <div class="qa-icon">🍔</div>
-            <div class="qa-label">Menu</div>
+          <a href="/menu/" id="qa-menu" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="package" class="w-5 h-5 text-slate-600"></i>
+            <span>Products</span>
           </a>
-          <a href="/tables/" class="quick-action-card" id="qa-tables">
-            <div class="qa-icon">🪑</div>
-            <div class="qa-label">Tables</div>
+          <a href="/tables/" id="qa-tables" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="armchair" class="w-5 h-5 text-slate-600"></i>
+            <span>Tables</span>
           </a>
-          <a href="/customers/" class="quick-action-card" id="qa-customers">
-            <div class="qa-icon">👥</div>
-            <div class="qa-label">Customers</div>
+          <a href="/customers/" id="qa-customers" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="users" class="w-5 h-5 text-slate-600"></i>
+            <span>Customers</span>
           </a>
-          <a href="/inventory/" class="quick-action-card" id="qa-inventory">
-            <div class="qa-icon">📦</div>
-            <div class="qa-label">Inventory</div>
+          <a href="/inventory/" id="qa-inventory" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="boxes" class="w-5 h-5 text-slate-600"></i>
+            <span>Inventory</span>
           </a>
-          <a href="/reports/" class="quick-action-card" id="qa-reports">
-            <div class="qa-icon">📈</div>
-            <div class="qa-label">Reports</div>
+          <a href="/reports/" id="qa-reports" class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors min-h-[88px] text-center">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-slate-600"></i>
+            <span>Reports</span>
           </a>
         </div>
       </div>
 
-      <!-- Recent Orders -->
-      <div class="content-card">
+      <div class="content-card mb-0">
         <div class="card-header-bar">
-          <span class="card-title">🕒 Recent Orders</span>
-          <a href="/orders/" class="btn btn-secondary btn-sm">View All →</a>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="clock" class="w-5 h-5 text-orange-600"></i>
+            <span>Recent Orders</span>
+          </h2>
+          <a href="/orders/" class="btn btn-secondary btn-sm">View All</a>
         </div>
-        <div id="recent-orders-list" class="recent-orders-list">
-          <div class="loading-pulse">
-            <div class="pulse-line"></div>
-            <div class="pulse-line pulse-line--short"></div>
-            <div class="pulse-line"></div>
-          </div>
+        <div id="recent-orders-list" class="space-y-2.5">
+          <div class="p-4 rounded-xl bg-slate-50 text-slate-500 text-sm text-center">Loading recent orders…</div>
         </div>
       </div>
+    </section>
 
-    </div>
+    <!-- Bluetooth Printers Card -->
+    <section class="content-card mb-0">
+      <div class="card-header-bar">
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="bluetooth" class="w-5 h-5 text-orange-600"></i>
+            <span>Bluetooth Printers</span>
+          </h2>
+          <p id="bluetooth-status" class="text-xs sm:text-sm text-slate-500 mt-1">No device connected</p>
+        </div>
+        <button id="connect-bluetooth-btn" type="button" class="btn btn-primary w-full sm:w-auto">
+          <i data-lucide="bluetooth-connected" class="w-4 h-4"></i>
+          <span>Connect Bluetooth device</span>
+        </button>
+      </div>
+      <div id="bluetooth-device-list" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <p class="text-xs text-slate-500 mt-3 mb-0">Up to 3 devices can stay connected at once for receipt and kitchen printer use.</p>
+    </section>
 
-  </div>
+  </main>
 </div>
 
+<!-- Sales Details Modal -->
 <div class="modal-overlay" id="sales-details-modal">
-  <div class="modal-box sales-details-modal-box" role="dialog" aria-modal="true" aria-labelledby="sales-details-title">
+  <div class="modal-box" style="max-width: 720px;" role="dialog" aria-modal="true" aria-labelledby="sales-details-title">
     <div class="modal-header">
       <h2 class="modal-title" id="sales-details-title">Sales details</h2>
       <button class="btn-close-modal" type="button" onclick="closeDashboardSalesDetails()" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
-      <div id="sales-details-summary" class="sales-details-summary"></div>
+      <div id="sales-details-summary" class="mb-3 px-3 py-2 rounded-lg bg-slate-100 text-sm font-semibold text-slate-700"></div>
       <div class="table-responsive">
         <table class="data-table">
           <thead><tr><th>Bill / Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th>Total</th></tr></thead>
@@ -236,12 +291,11 @@
   </div>
 </div>
 
-<!-- Toast container -->
 <div id="toast-container"></div>
 
+<script src="/static/js/app.js?v=43"></script>
 <script>
-  // ─── Greeting & Date ────────────────────────────────────────────────────────
-  (function() {
+  (function () {
     const hour = new Date().getHours();
     const greet = hour < 12 ? 'Good morning,' : hour < 17 ? 'Good afternoon,' : 'Good evening,';
     const el = document.getElementById('greeting-text');
@@ -249,8 +303,9 @@
 
     const dateEl = document.getElementById('today-date');
     if (dateEl) {
-      const d = new Date();
-      dateEl.textContent = d.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      dateEl.textContent = new Date().toLocaleDateString('en-IN', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
     }
   })();
 
@@ -262,17 +317,11 @@
       const raw = localStorage.getItem(BLUETOOTH_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   function saveStoredBluetoothDevices(devices) {
-    try {
-      localStorage.setItem(BLUETOOTH_STORAGE_KEY, JSON.stringify(devices));
-    } catch {
-      // Ignore storage errors.
-    }
+    try { localStorage.setItem(BLUETOOTH_STORAGE_KEY, JSON.stringify(devices)); } catch {}
   }
 
   function updateBluetoothStatus(label, isConnected = false) {
@@ -280,12 +329,13 @@
     const btn = document.getElementById('connect-bluetooth-btn');
     if (statusEl) {
       statusEl.textContent = label;
-      statusEl.style.color = isConnected ? '#34d399' : 'var(--text-dim)';
+      statusEl.className = isConnected ? 'text-xs sm:text-sm text-emerald-700 font-semibold mt-1' : 'text-xs sm:text-sm text-slate-500 mt-1';
     }
     if (btn) {
       const devices = getStoredBluetoothDevices();
       btn.disabled = devices.length >= MAX_BLUETOOTH_DEVICES;
-      btn.innerHTML = `<span style="font-size: 18px; line-height: 1;">📶</span><span>${devices.length >= MAX_BLUETOOTH_DEVICES ? 'Max devices reached' : 'Connect Bluetooth device'}</span>`;
+      btn.innerHTML = `<i data-lucide="bluetooth" class="w-4 h-4"></i><span>${devices.length >= MAX_BLUETOOTH_DEVICES ? 'Max devices reached' : 'Connect Bluetooth device'}</span>`;
+      if (window.refreshIcons) window.refreshIcons();
     }
   }
 
@@ -298,76 +348,50 @@
       const device = devices[index];
       if (!device) {
         return `
-          <div style="padding: 12px; border: 1px dashed rgba(148,163,184,0.5); border-radius: 10px; background: rgba(15,23,42,0.35); color: var(--text-dim); min-height: 90px; display: flex; align-items: center; justify-content: center; text-align:center;">
-            <div>
-              <div style="font-size: 22px;">📶</div>
-              <div style="font-size: 12px; margin-top: 4px;">Slot ${index + 1} empty</div>
-            </div>
-          </div>
-        `;
+          <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-500 flex flex-col items-center justify-center text-center min-h-[88px]">
+            <div class="text-xs font-medium">Slot ${index + 1} empty</div>
+          </div>`;
       }
-
       return `
-        <div style="padding: 12px; border: 1px solid rgba(52,211,153,0.4); border-radius: 10px; background: rgba(16,185,129,0.08); min-height: 90px;">
-          <div style="font-size: 22px; margin-bottom: 6px;">✅</div>
-          <div style="font-size: 12px; color: #cbd5e1;">Device ${index + 1}</div>
-          <div style="font-weight: 700; font-size: 14px; margin-top: 4px;">${device.name || 'Bluetooth printer'}</div>
-        </div>
-      `;
+        <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 min-h-[88px] flex flex-col justify-center">
+          <div class="text-xs font-semibold text-emerald-700">Connected · Slot ${index + 1}</div>
+          <div class="font-bold text-sm mt-1 truncate">${device.name || 'Bluetooth printer'}</div>
+        </div>`;
     }).join('');
 
     listEl.innerHTML = slots;
-
-    if (devices.length === 0) {
-      updateBluetoothStatus('No device connected', false);
-    } else {
-      updateBluetoothStatus(`${devices.length} of 3 devices connected`, true);
-    }
+    if (devices.length === 0) updateBluetoothStatus('No device connected', false);
+    else updateBluetoothStatus(`${devices.length} of 3 devices connected`, true);
   }
 
   async function connectBluetoothDevice() {
     const btn = document.getElementById('connect-bluetooth-btn');
     const devices = getStoredBluetoothDevices();
-
     if (!navigator.bluetooth) {
       updateBluetoothStatus('Bluetooth is not supported in this browser');
       return;
     }
-
     if (devices.length >= MAX_BLUETOOTH_DEVICES) {
       updateBluetoothStatus('Maximum 3 devices connected', true);
       return;
     }
-
     try {
       if (btn) btn.disabled = true;
       updateBluetoothStatus('Requesting Bluetooth device...');
-
       const device = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
         optionalServices: ['device_information', 'battery_service']
       });
-
-      if (!device) {
-        updateBluetoothStatus('No device selected');
-        return;
-      }
-
+      if (!device) { updateBluetoothStatus('No device selected'); return; }
       const updatedDevices = [...devices, { name: device.name || 'Bluetooth printer', id: device.id }].slice(0, MAX_BLUETOOTH_DEVICES);
       saveStoredBluetoothDevices(updatedDevices);
       renderBluetoothDeviceList();
-
       device.addEventListener('gattserverdisconnected', () => {
         const remaining = getStoredBluetoothDevices().filter(item => item.id !== device.id);
         saveStoredBluetoothDevices(remaining);
         renderBluetoothDeviceList();
       });
-
-      try {
-        await device.gatt.connect();
-      } catch (err) {
-        console.warn('Bluetooth GATT connect failed:', err);
-      }
+      try { await device.gatt.connect(); } catch (err) { console.warn('Bluetooth GATT connect failed:', err); }
     } catch (err) {
       console.warn('Bluetooth connection cancelled or unavailable:', err);
       renderBluetoothDeviceList();
@@ -378,30 +402,13 @@
   }
 
   renderBluetoothDeviceList();
-
   const bluetoothBtn = document.getElementById('connect-bluetooth-btn');
-  if (bluetoothBtn) {
-    bluetoothBtn.addEventListener('click', connectBluetoothDevice);
-  }
+  if (bluetoothBtn) bluetoothBtn.addEventListener('click', connectBluetoothDevice);
 
-  // ─── Live clock ─────────────────────────────────────────────────────────────
-  function updateClock() {
-    const now = new Date();
-    const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const el = document.getElementById('clock-display');
-    if (el) el.textContent = t;
-  }
-  updateClock(); setInterval(updateClock, 1000);
-
-  // ─── Active nav ──────────────────────────────────────────────────────────────
-  document.querySelectorAll('.nav-item a').forEach(a => {
-    if (a.getAttribute('href') === '/dashboard') a.classList.add('active');
-  });
-
-  // ─── Animated counters ───────────────────────────────────────────────────────
+  // Animated counters
   document.querySelectorAll('.counter').forEach(el => {
     const target = parseInt(el.dataset.target, 10) || 0;
-    const duration = 1200;
+    const duration = 700;
     const start = performance.now();
     function step(now) {
       const progress = Math.min((now - start) / duration, 1);
@@ -412,7 +419,7 @@
     requestAnimationFrame(step);
   });
 
-  // ─── Revenue Chart (Line) ────────────────────────────────────────────────────
+  // Revenue Chart (Light Theme)
   let revenueChart;
   async function loadRevenueChart(days) {
     try {
@@ -420,16 +427,13 @@
       if (!resp.ok) throw new Error(`Daily sales request failed (${resp.status})`);
       const data = await resp.json();
       const rows = (data.rows || []).slice(-days);
-      const labels = rows.map(r => {
-        const d = new Date(r.date);
-        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-      });
+      const labels = rows.map(r => new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }));
       const values = rows.map(r => r.total);
 
       const ctx = document.getElementById('revenueChart').getContext('2d');
-      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-      gradient.addColorStop(0, 'rgba(249,115,22,0.35)');
-      gradient.addColorStop(1, 'rgba(249,115,22,0.02)');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+      gradient.addColorStop(0, 'rgba(234, 88, 12, 0.22)');
+      gradient.addColorStop(1, 'rgba(234, 88, 12, 0.01)');
 
       if (revenueChart) revenueChart.destroy();
       revenueChart = new Chart(ctx, {
@@ -439,14 +443,16 @@
           datasets: [{
             label: 'Revenue (₹)',
             data: values.length ? values : [0],
-            borderColor: '#f97316',
+            borderColor: '#ea580c',
             backgroundColor: gradient,
             borderWidth: 2.5,
-            pointBackgroundColor: '#f97316',
+            pointBackgroundColor: '#ea580c',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
             pointRadius: 4,
-            pointHoverRadius: 7,
+            pointHoverRadius: 6,
             fill: true,
-            tension: 0.45,
+            tension: 0.38,
           }]
         },
         options: {
@@ -455,11 +461,11 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#1f293d',
-              borderColor: 'rgba(255,255,255,0.1)',
-              borderWidth: 1,
-              titleColor: '#94a3b8',
-              bodyColor: '#fff',
+              backgroundColor: '#0f172a',
+              titleColor: '#cbd5e1',
+              bodyColor: '#ffffff',
+              padding: 10,
+              cornerRadius: 8,
               callbacks: {
                 label: ctx => ' ₹' + ctx.parsed.y.toLocaleString('en-IN', { minimumFractionDigits: 2 })
               }
@@ -467,34 +473,37 @@
           },
           scales: {
             x: {
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              ticks: { color: '#64748b', font: { size: 11 } }
+              grid: { display: false },
+              ticks: { color: '#475569', font: { size: 12, family: 'Inter' } }
             },
             y: {
-              grid: { color: 'rgba(255,255,255,0.05)' },
-              ticks: { color: '#64748b', font: { size: 11 },
+              grid: { color: '#e2e8f0' },
+              ticks: {
+                color: '#475569',
+                font: { size: 12, family: 'Inter' },
                 callback: v => '₹' + v.toLocaleString('en-IN')
               }
             }
           }
         }
       });
-    } catch (e) {
-      console.warn('Revenue chart error:', e);
-    }
+    } catch (e) { console.warn('Revenue chart error:', e); }
   }
   loadRevenueChart(7);
 
-  // Chart period tabs
   document.querySelectorAll('.chart-tab').forEach(btn => {
     btn.addEventListener('click', function () {
-      document.querySelectorAll('.chart-tab').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
+      document.querySelectorAll('.chart-tab').forEach(b => {
+        b.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        b.classList.add('text-slate-600');
+      });
+      this.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+      this.classList.remove('text-slate-600');
       loadRevenueChart(parseInt(this.dataset.period));
     });
   });
 
-  // ─── Payment Donut Chart ─────────────────────────────────────────────────────
+  // Payment Donut Chart (Light Theme)
   async function loadPaymentChart() {
     try {
       const resp = await fetch('/reports/api/payment-breakdown');
@@ -502,7 +511,7 @@
       const data = await resp.json();
       const labels = data.map(d => d.method ? d.method.charAt(0).toUpperCase() + d.method.slice(1) : 'Other');
       const values = data.map(d => d.total);
-      const colors = ['#f97316', '#06b6d4', '#8b5cf6', '#10b981', '#f59e0b'];
+      const colors = ['#ea580c', '#2563eb', '#7c3aed', '#059669', '#d97706'];
 
       const ctx2 = document.getElementById('paymentChart').getContext('2d');
       new Chart(ctx2, {
@@ -511,20 +520,20 @@
           labels: labels.length ? labels : ['No Data'],
           datasets: [{
             data: values.length ? values : [1],
-            backgroundColor: labels.length ? colors.slice(0, labels.length) : ['#334155'],
-            borderColor: '#111827',
+            backgroundColor: labels.length ? colors.slice(0, labels.length) : ['#e2e8f0'],
+            borderColor: '#ffffff',
             borderWidth: 3,
-            hoverOffset: 10,
+            hoverOffset: 8,
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '65%',
+          cutout: '64%',
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#1f293d',
+              backgroundColor: '#0f172a',
               callbacks: {
                 label: ctx => ' ₹' + ctx.parsed.toLocaleString('en-IN')
               }
@@ -533,57 +542,57 @@
         }
       });
 
-      // Custom legend
       const legendEl = document.getElementById('donut-legend');
       if (legendEl && labels.length) {
         legendEl.innerHTML = labels.map((l, i) =>
-          `<div class="legend-item"><span class="legend-dot" style="background:${colors[i]}"></span><span>${l}</span></div>`
+          `<div class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700"><span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></span><span>${l}</span></div>`
         ).join('');
       }
-    } catch (e) {
-      console.warn('Payment chart error:', e);
-    }
+    } catch (e) { console.warn('Payment chart error:', e); }
   }
   loadPaymentChart();
 
-  // ─── Recent Orders ────────────────────────────────────────────────────────────
+  // Recent Orders + Pending Count
   async function loadRecentOrders() {
     const el = document.getElementById('recent-orders-list');
+    const pendingCountEl = document.getElementById('pending-payments-count');
+    const pendingAmtEl = document.getElementById('pending-payments-amount');
     try {
       const resp = await fetch('/orders/api/recent');
       if (!resp.ok) throw new Error('Not found');
       const orders = await resp.json();
+
+      const pending = orders.filter(o => o.status === 'pending' || o.status === 'preparing');
+      if (pendingCountEl) pendingCountEl.textContent = pending.length;
+      if (pendingAmtEl) {
+        const sum = pending.reduce((acc, o) => acc + parseFloat(o.total_amount || 0), 0);
+        pendingAmtEl.textContent = pending.length ? `₹${sum.toFixed(0)} pending` : 'All settled';
+      }
+
       if (!orders.length) {
-        el.innerHTML = '<div class="empty-state-sm"><span>📋</span><p>No orders yet</p><a href="/orders/pos" class="btn btn-primary btn-sm" style="margin-top:10px">Create First Order</a></div>';
+        el.innerHTML = '<div class="p-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200"><p class="text-sm text-slate-600 mb-3">No orders yet</p><a href="/orders/pos" class="btn btn-primary btn-sm">Create First Bill</a></div>';
         return;
       }
       const statusBadge = s =>
-        s === 'completed' ? `<span class="badge badge-success">✓ Done</span>` :
-        s === 'pending'   ? `<span class="badge badge-warning">⏳ Pending</span>` :
-        s === 'cancelled' ? `<span class="badge badge-danger">✗ Cancelled</span>` :
+        s === 'completed' ? `<span class="badge badge-success">Done</span>` :
+        s === 'pending'   ? `<span class="badge badge-warning">Pending</span>` :
+        s === 'cancelled' ? `<span class="badge badge-danger">Cancelled</span>` :
                             `<span class="badge badge-info">${s}</span>`;
       el.innerHTML = orders.map(o => `
-        <div class="recent-order-row">
-          <div class="ro-info">
-            <strong class="ro-id">#${o.id}</strong>
-            <span class="ro-customer">${o.customer_name || 'Walk-in'}</span>
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">#${o.id}</div>
+            <div class="text-xs text-slate-600 truncate">${o.customer_name || 'Walk-in'}</div>
           </div>
-          <div class="ro-right">
+          <div class="flex items-center gap-2.5 shrink-0">
             ${statusBadge(o.status)}
-            <strong class="ro-amount">₹${parseFloat(o.total_amount || 0).toFixed(2)}</strong>
+            <strong class="text-sm font-bold text-slate-900">₹${parseFloat(o.total_amount || 0).toFixed(2)}</strong>
           </div>
         </div>
       `).join('');
     } catch {
-      el.innerHTML = `
-        <div class="table-responsive" style="margin:0;">
-          <table class="data-table" style="font-size:12.5px;">
-            <thead><tr><th>#</th><th>Customer</th><th>Status</th><th>Amount</th></tr></thead>
-            <tbody><tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-dim);">
-              <a href="/orders/" class="btn btn-secondary btn-sm">View Orders →</a>
-            </td></tr></tbody>
-          </table>
-        </div>`;
+      if (pendingCountEl) pendingCountEl.textContent = '0';
+      el.innerHTML = `<div class="p-4 text-center"><a href="/orders/" class="btn btn-secondary btn-sm">View Orders</a></div>`;
     }
   }
   loadRecentOrders();
@@ -598,7 +607,7 @@
     const modal = document.getElementById('sales-details-modal');
     if (!modal) return;
     modal.classList.remove('active');
-    modal.style.display = 'none';
+    modal.style.display = '';
   }
 
   async function openSalesDetails(period) {
@@ -609,7 +618,6 @@
     body.innerHTML = '<tr><td colspan="6">Loading sales...</td></tr>';
     const modal = document.getElementById('sales-details-modal');
     modal.classList.add('active');
-    modal.style.display = 'flex';
     try {
       const response = await fetch(`/api/dashboard/sales/${period}`);
       if (!response.ok) throw new Error('Could not load sales details');
@@ -618,8 +626,9 @@
       document.getElementById('sales-details-summary').textContent = `${bills.length} paid bills · ₹${total.toFixed(2)}`;
       body.innerHTML = bills.length ? bills.map((bill) => {
         const items = bill.items.map((item) => `${escapeSalesText(item.name)} × ${item.quantity}`).join(', ');
-        return `<tr><td><strong>${escapeSalesText(bill.bill_number)}</strong><div>${escapeSalesText(bill.order_number)}</div></td><td>${escapeSalesText(bill.created_at)}</td><td>${escapeSalesText(bill.customer_name)}</td><td>${items || '—'}</td><td>${escapeSalesText(bill.payment_method)}</td><td><strong>₹${Number(bill.total || 0).toFixed(2)}</strong></td></tr>`;
+        return `<tr><td><strong>${escapeSalesText(bill.bill_number)}</strong><div class="text-xs text-slate-500">${escapeSalesText(bill.order_number)}</div></td><td>${escapeSalesText(bill.created_at)}</td><td>${escapeSalesText(bill.customer_name)}</td><td>${items || '—'}</td><td>${escapeSalesText(bill.payment_method)}</td><td><strong>₹${Number(bill.total || 0).toFixed(2)}</strong></td></tr>`;
       }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;">No paid bills for this period.</td></tr>';
+      if (window.applyResponsiveTableLabels) window.applyResponsiveTableLabels(modal);
     } catch (error) {
       document.getElementById('sales-details-summary').textContent = '';
       body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;">${escapeSalesText(error.message)}</td></tr>`;
@@ -630,7 +639,5 @@
     button.addEventListener('click', () => openSalesDetails(button.dataset.salesPeriod));
   });
 </script>
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>
-

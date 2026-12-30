@@ -4,21 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>First-Time Restaurant Setup — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/dashboard.css">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  {% include "components/head_assets.html" %}
   <style>
     .wizard-steps { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
-    .wizard-step-pill { padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); font-size:12px; cursor:pointer; color:inherit; }
-    .wizard-step-pill.active { background:#f97316; color:#111; font-weight:700; border-color:#f97316; }
+    .wizard-step-pill { min-height: 44px; padding:8px 14px; border-radius:10px; border:1px solid #cbd5e1; background:#ffffff; font-size:14px; font-weight:600; cursor:pointer; color:#334155; }
+    .wizard-step-pill.active { background:#ea580c; color:#ffffff; border-color:#ea580c; }
     .wizard-panel { display:none; }
     .wizard-panel.active { display:block; }
     .form-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px; }
-    .form-group label { display:block; font-size:12px; margin-bottom:6px; opacity:.85; }
-    .form-group input, .form-group select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.25); color:inherit; }
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -283,6 +277,5 @@ async function finishSetup() {
   if (res.ok) { window.location.href = '/dashboard'; }
 }
 </script>
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>

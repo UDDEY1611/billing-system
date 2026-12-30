@@ -4,130 +4,104 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sales Reports — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
+  {% include "components/head_assets.html" %}
   <style>
-    .rep-filters {
-      display: flex; gap: 12px; flex-wrap: wrap; align-items: end;
-    }
-    .rep-filters .field { display: flex; flex-direction: column; gap: 6px; }
-    .rep-filters label { font-size: 11.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
-    .rep-filters input[type="date"] {
-      padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border-subtle, rgba(148,163,184,.25));
-      background: var(--bg-surface-elevated, rgba(255,255,255,.05));
-      color: inherit; font-size: 14px;
-    }
-    .rep-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
     .rep-preset {
-      padding: 9px 16px; border-radius: 8px; cursor: pointer;
-      background: rgba(148,163,184,.1); color: var(--text-main, #e8f0ec);
-      border: 1px solid rgba(148,163,184,.2);
-      font-size: 13px; font-weight: 700; transition: all .15s;
-      font-family: inherit;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .rep-preset:hover { border-color: #d2691e; color: #d2691e; }
+    .rep-preset:hover { background: #f1f5f9; color: #0f172a; }
     .rep-preset.active {
-      background: linear-gradient(135deg,#d2691e,#b85614);
-      color: #fff; border-color: #d2691e;
-      box-shadow: 0 4px 12px rgba(210,105,30,.4);
-    }
-    .range-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 100px;
-      background: rgba(210,105,30,.15);
-      border: 1px solid rgba(210,105,30,.4);
-      color: #f3b06e; font-size: 12.5px; font-weight: 600;
-      margin-top: 10px;
-    }
-    .rep-actions { display: flex; gap: 8px; align-items: center; }
-    @media (max-width: 900px) {
-      .rep-filters { flex-direction: column; align-items: stretch; gap: 10px; }
-      .rep-filters .field { width: 100%; }
-      .rep-filters input[type="date"] { width: 100%; }
-      .rep-presets { margin-left: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-      .rep-preset { padding: 10px 4px; font-size: 12px; text-align: center; }
-      .rep-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .range-chip { width: 100%; justify-content: center; }
+      background: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
     }
   </style>
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body space-y-5">
 
-    <div class="content-card" style="margin-bottom: 20px;">
+    <div class="content-card mb-0">
       <div class="card-header-bar">
-        <span class="card-title">📅 Sales Report</span>
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="calendar" class="w-5 h-5 text-orange-600"></i>
+          <span>Sales Report Filters</span>
+        </h2>
       </div>
 
-      <form method="get" action="/reports/" class="rep-filters" id="rep-form">
-        <div class="field">
-          <label for="start_date">From</label>
-          <input type="date" id="start_date" name="start_date" value="{{ start_date or '' }}">
+      <form method="get" action="/reports/" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end" id="rep-form">
+        <div class="md:col-span-3">
+          <label for="start_date" class="form-label">From Date</label>
+          <input type="date" id="start_date" name="start_date" class="form-control" value="{{ start_date or '' }}">
         </div>
-        <div class="field">
-          <label for="end_date">To</label>
-          <input type="date" id="end_date" name="end_date" value="{{ end_date or '' }}">
+        <div class="md:col-span-3">
+          <label for="end_date" class="form-label">To Date</label>
+          <input type="date" id="end_date" name="end_date" class="form-control" value="{{ end_date or '' }}">
         </div>
-
-        <div class="rep-actions">
-          <button type="submit" class="btn btn-primary">Apply</button>
-          <a href="/reports/" class="btn btn-secondary">Reset</a>
+        <div class="md:col-span-2 flex gap-2">
+          <button type="submit" class="btn btn-primary flex-1">Apply</button>
+          <a href="/reports/" class="btn btn-secondary flex-1">Reset</a>
         </div>
-
-        <div class="rep-presets">
+        <div class="md:col-span-4 grid grid-cols-4 gap-2">
           <button type="button" class="rep-preset" data-range="daily">Today</button>
-          <button type="button" class="rep-preset" data-range="weekly">7 Days</button>
-          <button type="button" class="rep-preset" data-range="monthly">30 Days</button>
-          <button type="button" class="rep-preset" data-range="yearly">1 Year</button>
+          <button type="button" class="rep-preset" data-range="weekly">7D</button>
+          <button type="button" class="rep-preset" data-range="monthly">30D</button>
+          <button type="button" class="rep-preset" data-range="yearly">1Y</button>
         </div>
       </form>
 
       {% if start_date and end_date %}
-      <div class="range-chip">
-        📊 Showing <strong>{{ start_date }}</strong> → <strong>{{ end_date }}</strong>
+      <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold">
+        <span>Showing {{ start_date }} to {{ end_date }}</span>
       </div>
       {% endif %}
     </div>
 
     <!-- Summary Stats -->
-    <div class="stats-grid">
-      <div class="stat-card" style="--card-accent: #d2691e;">
-        <div class="stat-label">💰 Revenue</div>
-        <div class="stat-value">₹{{ '%.2f'|format(summary.total_revenue or 0) }}</div>
-        <div class="stat-desc">Total in range</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs sm:text-sm font-semibold text-slate-600">Revenue</div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">₹{{ '%.2f'|format(summary.total_revenue or 0) }}</div>
+        <div class="text-xs text-slate-500 mt-1">Total in range</div>
       </div>
-      <div class="stat-card" style="--card-accent: #10b981;">
-        <div class="stat-label">📋 Orders</div>
-        <div class="stat-value">{{ summary.total_orders or 0 }}</div>
-        <div class="stat-desc">Orders placed</div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs sm:text-sm font-semibold text-slate-600">Orders</div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{{ summary.total_orders or 0 }}</div>
+        <div class="text-xs text-slate-500 mt-1">Orders placed</div>
       </div>
-      <div class="stat-card" style="--card-accent: #06b6d4;">
-        <div class="stat-label">🍔 Items Sold</div>
-        <div class="stat-value">{{ summary.total_items or 0 }}</div>
-        <div class="stat-desc">Across all orders</div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs sm:text-sm font-semibold text-slate-600">Items Sold</div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{{ summary.total_items or 0 }}</div>
+        <div class="text-xs text-slate-500 mt-1">Across all orders</div>
       </div>
-      <div class="stat-card" style="--card-accent: #8b5cf6;">
-        <div class="stat-label">📊 Avg Order</div>
-        <div class="stat-value">₹{{ '%.2f'|format(summary.avg_order or 0) }}</div>
-        <div class="stat-desc">Per order</div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs sm:text-sm font-semibold text-slate-600">Avg Order</div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">₹{{ '%.2f'|format(summary.avg_order or 0) }}</div>
+        <div class="text-xs text-slate-500 mt-1">Per order</div>
       </div>
     </div>
 
     <!-- Daily Sales Table -->
-    <div class="content-card">
+    <div class="content-card mb-0">
       <div class="card-header-bar">
-        <span class="card-title">📈 Daily Breakdown</span>
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="trending-up" class="w-5 h-5 text-orange-600"></i>
+          <span>Daily Breakdown</span>
+        </h2>
         <a href="/reports/export/daily-sales.csv{% if start_date and end_date %}?start_date={{ start_date }}&end_date={{ end_date }}{% endif %}" class="btn btn-secondary btn-sm">
-          ⬇ Export CSV
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export CSV</span>
         </a>
       </div>
       <div class="table-responsive">
@@ -146,11 +120,11 @@
               <td><strong>{{ r.date }}</strong></td>
               <td>{{ r.orders }}</td>
               <td>{{ r.items_sold }}</td>
-              <td><strong style="color: #f3b06e;">₹{{ '%.2f'|format(r.total) }}</strong></td>
+              <td><strong class="text-orange-700">₹{{ '%.2f'|format(r.total) }}</strong></td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="4" style="text-align:center; padding: 40px; color: var(--text-dim);">
+              <td colspan="4" class="text-center py-8 text-slate-500">
                 No sales data for this date range. Try a wider range.
               </td>
             </tr>
@@ -160,92 +134,80 @@
       </div>
     </div>
 
-    <div class="stats-grid" style="margin-top:20px">
-      <div class="stat-card" style="--card-accent:#f97316">
-        <div class="stat-label">Recorded expenses</div>
-        <div class="stat-value">₹{{ '%.2f'|format(expenses.total_expenses or 0) }}</div>
-        <div class="stat-desc">Posted expenses in range</div>
+    <!-- Expenses & Profit -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-sm font-semibold text-slate-600">Recorded Expenses</div>
+        <div class="text-2xl font-bold text-slate-900 mt-1">₹{{ '%.2f'|format(expenses.total_expenses or 0) }}</div>
+        <div class="text-xs text-slate-500 mt-1">Posted expenses in range</div>
       </div>
-      <div class="stat-card" style="--card-accent:#10b981">
-        <div class="stat-label">Estimated profit</div>
-        <div class="stat-value">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-sm font-semibold text-slate-600">Estimated Profit</div>
+        <div class="text-2xl font-bold text-emerald-700 mt-1">
           {% if profit.profit_available %}₹{{ '%.2f'|format(profit.estimated_profit or 0) }}{% else %}Unavailable{% endif %}
         </div>
-        <div class="stat-desc">
+        <div class="text-xs text-slate-500 mt-1">
           {% if profit.profit_available %}Uses current menu cost and recorded expenses{% else %}{{ profit.missing_cost_items }} sold item lines lack cost data{% endif %}
         </div>
       </div>
     </div>
 
-    <div class="content-card" style="margin-top:20px">
-      <div class="card-header-bar"><span class="card-title">Product performance</span></div>
-      <div class="table-responsive"><table class="data-table">
-        <thead><tr><th>Product</th><th>Quantity</th><th>Revenue</th></tr></thead>
-        <tbody>
-          {% for item in top %}
-          <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>₹{{ '%.2f'|format(item.revenue) }}</td></tr>
-          {% else %}<tr><td colspan="3">No product sales in this date range.</td></tr>{% endfor %}
-        </tbody>
-      </table></div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="content-card mb-0">
+        <div class="card-header-bar"><h2 class="card-title">Product Performance</h2></div>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Product</th><th>Quantity</th><th>Revenue</th></tr></thead>
+          <tbody>
+            {% for item in top %}
+            <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td><strong>₹{{ '%.2f'|format(item.revenue) }}</strong></td></tr>
+            {% else %}<tr><td colspan="3" class="text-center py-6 text-slate-500">No product sales in this date range.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="content-card mb-0">
+        <div class="card-header-bar"><h2 class="card-title">Category Performance</h2></div>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Category</th><th>Quantity</th><th>Sales</th></tr></thead>
+          <tbody>
+            {% for item in categories %}
+            <tr><td>{{ item.category }}</td><td>{{ item.quantity_sold }}</td><td><strong>₹{{ '%.2f'|format(item.total_sales) }}</strong></td></tr>
+            {% else %}<tr><td colspan="3" class="text-center py-6 text-slate-500">No category sales in this date range.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="content-card mb-0">
+        <div class="card-header-bar"><h2 class="card-title">Payment Breakdown</h2></div>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Method</th><th>Transactions</th><th>Net Amount</th></tr></thead>
+          <tbody>
+            {% for item in payments %}
+            <tr><td>{{ item.method|upper }}</td><td>{{ item.count }}</td><td><strong>₹{{ '%.2f'|format(item.total) }}</strong></td></tr>
+            {% else %}<tr><td colspan="3" class="text-center py-6 text-slate-500">No payments in this date range.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="content-card mb-0">
+        <div class="card-header-bar"><h2 class="card-title">Expenses by Category</h2></div>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Category</th><th>Amount</th></tr></thead>
+          <tbody>
+            {% for item in expenses.categories %}
+            <tr><td>{{ item.category }}</td><td><strong>₹{{ '%.2f'|format(item.total) }}</strong></td></tr>
+            {% else %}<tr><td colspan="2" class="text-center py-6 text-slate-500">No posted expenses in this date range.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
     </div>
 
-    <div class="content-card" style="margin-top:20px">
-      <div class="card-header-bar"><span class="card-title">Category performance</span></div>
-      <div class="table-responsive"><table class="data-table">
-        <thead><tr><th>Category</th><th>Quantity</th><th>Sales</th></tr></thead>
-        <tbody>
-          {% for item in categories %}
-          <tr><td>{{ item.category }}</td><td>{{ item.quantity_sold }}</td><td>₹{{ '%.2f'|format(item.total_sales) }}</td></tr>
-          {% else %}<tr><td colspan="3">No category sales in this date range.</td></tr>{% endfor %}
-        </tbody>
-      </table></div>
-    </div>
-
-    <div class="content-card" style="margin-top:20px">
-      <div class="card-header-bar"><span class="card-title">Payment breakdown</span></div>
-      <div class="table-responsive"><table class="data-table">
-        <thead><tr><th>Method</th><th>Transactions</th><th>Net amount</th></tr></thead>
-        <tbody>
-          {% for item in payments %}
-          <tr><td>{{ item.method|upper }}</td><td>{{ item.count }}</td><td>₹{{ '%.2f'|format(item.total) }}</td></tr>
-          {% else %}<tr><td colspan="3">No payments in this date range.</td></tr>{% endfor %}
-        </tbody>
-      </table></div>
-    </div>
-
-    <div class="content-card" style="margin-top:20px">
-      <div class="card-header-bar"><span class="card-title">Expenses by category</span></div>
-      <div class="table-responsive"><table class="data-table">
-        <thead><tr><th>Category</th><th>Amount</th></tr></thead>
-        <tbody>
-          {% for item in expenses.categories %}
-          <tr><td>{{ item.category }}</td><td>₹{{ '%.2f'|format(item.total) }}</td></tr>
-          {% else %}<tr><td colspan="2">No posted expenses in this date range.</td></tr>{% endfor %}
-        </tbody>
-      </table></div>
-    </div>
-
-  </div>
+  </main>
 </div>
 
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script>
-  // ---------- live clock ----------
-  (function () {
-    function tick() {
-      var el = document.getElementById('clock-display');
-      if (el) el.textContent = new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-    }
-    tick(); setInterval(tick, 1000);
-  })();
-
-  // ---------- active nav ----------
-  document.querySelectorAll('.nav-item a').forEach(function (a) {
-    if (a.getAttribute('href') === '/reports/') a.classList.add('active');
-  });
-
-  // ---------- preset filters ----------
   (function () {
     var startInput = document.getElementById('start_date');
     var endInput   = document.getElementById('end_date');
@@ -257,25 +219,21 @@
     function rangeFor(kind) {
       var today = new Date();
       var start = new Date(today);
-      if (kind === 'daily')   { /* start = today */ }
-      else if (kind === 'weekly')  { start.setDate(today.getDate() - 6); }
+      if (kind === 'weekly')  { start.setDate(today.getDate() - 6); }
       else if (kind === 'monthly') { start.setDate(today.getDate() - 29); }
       else if (kind === 'yearly')  { start.setFullYear(today.getFullYear() - 1); }
       return { start: fmt(start), end: fmt(today) };
     }
 
-    // If user clicks a preset button, set dates and submit
     document.querySelectorAll('.rep-preset').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var kind = btn.dataset.range;
-        var r = rangeFor(kind);
+        var r = rangeFor(btn.dataset.range);
         startInput.value = r.start;
         endInput.value   = r.end;
         form.submit();
       });
     });
 
-    // Highlight the preset that matches the current URL
     try {
       var params = new URLSearchParams(window.location.search);
       var curStart = params.get('start_date');
@@ -289,7 +247,6 @@
       });
     } catch (e) {}
 
-    // If no dates set, seed with last 30 days so page isn't blank
     if (!startInput.value || !endInput.value) {
       var r = rangeFor('monthly');
       startInput.value = r.start;
@@ -297,7 +254,6 @@
     }
   })();
 
-  // Expose old setFilter for backwards compat (some links may call it)
   window.setFilter = function (kind) {
     var r = (function () {
       var today = new Date(), start = new Date(today);
@@ -313,6 +269,5 @@
     document.getElementById('rep-form').submit();
   };
 </script>
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>

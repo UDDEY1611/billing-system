@@ -1,19 +1,61 @@
 {% set categories = categories|default(cats)|default(menu_categories)|default([]) %}
 {% set item_images = item_images|default({}) %}
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menu Items - UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/menu.css?v=3">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  <title>Products &amp; Menu — UH Billing System</title>
+  {% include "components/head_assets.html" %}
+  <style>
+    .menu-image-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+      background: #f1f5f9;
+    }
+    .availability-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 46px;
+      height: 26px;
+      cursor: pointer;
+    }
+    .availability-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      min-height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 9999px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .availability-switch input:checked + .switch-slider {
+      background: #059669;
+    }
+    .availability-switch input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+  </style>
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -22,16 +64,30 @@
   <main class="content-body">
     <section class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">Menu catalog</span>
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="package" class="w-5 h-5 text-orange-600"></i>
+            <span>Products &amp; Menu Catalog</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">Manage products, prices, categories, and POS availability.</p>
+        </div>
         {% if can_manage_menu %}
-        <button class="btn btn-primary" id="btn-add-item" type="button" onclick="openAddMenuModal()">+ Add item</button>
+        <button class="btn btn-primary w-full sm:w-auto" id="btn-add-item" type="button" onclick="openAddMenuModal()">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Product</span>
+        </button>
         {% endif %}
       </div>
 
-      <div class="menu-filter-bar">
-        <input class="form-control" id="menu-search-input" type="search" placeholder="Search menu items" oninput="searchMenuItems()">
-        <select class="form-select" id="menu-cat-filter" onchange="searchMenuItems()" aria-label="Filter by category">
-          <option value="all">All categories</option>
+      <div class="filter-bar">
+        <div class="search-box relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input class="form-control pl-10" id="menu-search-input" type="search" placeholder="Search menu items…" oninput="searchMenuItems()" aria-label="Search menu items">
+        </div>
+        <select class="form-control" id="menu-cat-filter" onchange="searchMenuItems()" style="max-width: 220px;" aria-label="Filter by category">
+          <option value="all">All Categories</option>
           {% for category in categories %}
           <option value="{{ category.id }}">{{ category.name }}</option>
           {% endfor %}
@@ -49,22 +105,25 @@
               <th>Price</th>
               <th>Available</th>
               {% if can_manage_menu %}<th>Actions</th>{% endif %}
-            <th>Image</th></tr>
+            </tr>
           </thead>
           <tbody id="menu-table-body">
             {% for item in items %}
             <tr id="menu-row-{{ item.id }}" data-category="{{ item.category_id or '' }}">
-              <td><img class="menu-image-thumb" src="{{ item_images[item.id] }}" alt="" loading="lazy" decoding="async"></td>
+              <td><img class="menu-image-thumb" src="{{ item_images[item.id] }}" alt="{{ item.name }}" loading="lazy" decoding="async"></td>
               <td>
-                {% if item.is_veg %}<span class="veg-icon" title="Vegetarian"></span>
-                {% else %}<span class="non-veg-icon" title="Non-vegetarian"></span>{% endif %}
+                {% if item.is_veg %}
+                  <span class="badge badge-success">Veg</span>
+                {% else %}
+                  <span class="badge badge-danger">Non-Veg</span>
+                {% endif %}
               </td>
               <td>
-                <strong>{{ item.name }}</strong>
-                {% if item.sku %}<div class="user-role">{{ item.sku }}</div>{% endif %}
+                <strong class="text-slate-900">{{ item.name }}</strong>
+                {% if item.sku %}<div class="text-xs text-slate-500">{{ item.sku }}</div>{% endif %}
               </td>
-              <td>{{ item.category.name if item.category else '-' }}</td>
-              <td><strong>₹{{ '%.2f'|format(item.price) }}</strong></td>
+              <td>{{ item.category.name if item.category else '—' }}</td>
+              <td><strong class="text-slate-900">₹{{ '%.2f'|format(item.price) }}</strong></td>
               <td>
                 {% if can_manage_menu %}
                 <label class="availability-switch" title="Toggle product availability">
@@ -81,13 +140,21 @@
               </td>
               {% if can_manage_menu %}
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="openEditMenuModal({{ item.id }})">Edit</button>
-                <button class="btn btn-danger btn-sm" type="button" onclick="deleteMenuItem({{ item.id }})">Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="openEditMenuModal({{ item.id }})">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    <span>Edit</span>
+                  </button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="deleteMenuItem({{ item.id }})">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
               {% endif %}
             </tr>
             {% else %}
-            <tr><td colspan="7" style="text-align:center; padding:32px; color:var(--text-dim);">No menu items yet.</td></tr>
+            <tr><td colspan="7" class="text-center py-10 text-slate-500">No menu items yet.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -98,83 +165,89 @@
 
 {% if can_manage_menu %}
 <div class="modal-overlay" id="menu-modal">
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+  <div class="modal-box" style="max-width: 600px;" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
     <div class="modal-header">
       <h2 class="modal-title" id="menu-modal-title">Add menu item</h2>
       <button class="btn-close-modal" type="button" onclick="closeModal('menu-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="menu-item-form">
       <input id="menu-item-id" type="hidden">
-      <div class="modal-body">
+      <div class="modal-body space-y-3">
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group mb-0">
             <label class="form-label" for="item-name">Product name *</label>
-            <input class="form-control" id="item-name" type="text" maxlength="100" required>
+            <input class="form-control" id="item-name" type="text" maxlength="100" required placeholder="e.g. Crispy Fried Chicken">
           </div>
-          <div class="form-group">
-            <label class="form-label">Item image</label>
-            <input type="file" id="item-image-file"
-                   accept="image/png,image/jpeg,image/webp,image/gif"
-                   class="form-control">
-            <div id="item-image-preview" style="margin-top:10px;display:none;">
-              <img id="item-image-preview-img" src="" alt=""
-                   style="width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);">
-              <button type="button" id="item-image-clear"
-                      style="margin-left:10px;padding:4px 10px;font-size:12px;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:6px;cursor:pointer;">
-                Remove
-              </button>
-            </div>
-            <input type="hidden" id="item-image-url" value="">
-          </div>
-          <div class="form-group">
+          <div class="form-group mb-0">
             <label class="form-label" for="item-price">Selling price (₹) *</label>
-            <input class="form-control" id="item-price" type="number" min="0.01" step="0.01" required>
+            <input class="form-control" id="item-price" type="number" min="0.01" step="0.01" required placeholder="0.00">
           </div>
         </div>
+
+        <div class="form-group mb-0">
+          <label class="form-label" for="item-image-file">Item image</label>
+          <input type="file" id="item-image-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
+          <div id="item-image-preview" class="mt-2 items-center gap-3" style="display:none;">
+            <img id="item-image-preview-img" src="" alt="" class="w-24 h-24 object-cover rounded-xl border border-slate-200">
+            <button type="button" id="item-image-clear" class="btn btn-danger btn-sm">Remove</button>
+          </div>
+          <input type="hidden" id="item-image-url" value="">
+        </div>
+
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group mb-0">
             <label class="form-label" for="item-category">Category</label>
-            <select class="form-select" id="item-category">
+            <select class="form-control" id="item-category">
               <option value="">No category</option>
               {% for category in categories %}
               <option value="{{ category.id }}">{{ category.name }}</option>
               {% endfor %}
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group mb-0">
             <label class="form-label" for="item-cost">Cost price (₹)</label>
             <input class="form-control" id="item-cost" type="number" min="0" step="0.01" value="0">
           </div>
         </div>
+
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group mb-0">
             <label class="form-label" for="item-sku">SKU</label>
-            <input class="form-control" id="item-sku" type="text" maxlength="50">
+            <input class="form-control" id="item-sku" type="text" maxlength="50" placeholder="Optional SKU">
           </div>
-          <div class="form-group">
-            <label class="form-label" for="item-prep">Preparation time (minutes)</label>
+          <div class="form-group mb-0">
+            <label class="form-label" for="item-prep">Prep time (minutes)</label>
             <input class="form-control" id="item-prep" type="number" min="0" step="1" value="0">
           </div>
         </div>
-        <div class="form-group">
+
+        <div class="form-group mb-0">
           <label class="form-label" for="item-desc">Description</label>
-          <textarea class="form-control" id="item-desc" rows="2" maxlength="1000"></textarea>
+          <textarea class="form-control" id="item-desc" rows="2" maxlength="1000" placeholder="Optional short description"></textarea>
         </div>
-        <div class="form-row menu-check-options">
-          <label><input type="checkbox" id="item-veg" checked> Vegetarian</label>
-          <label><input type="checkbox" id="item-available" checked> Available in POS</label>
+
+        <div class="flex flex-wrap gap-6 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer mb-0">
+            <input type="checkbox" id="item-veg" checked class="w-5 h-5 accent-emerald-600">
+            <span class="text-sm font-semibold text-slate-800">Vegetarian</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer mb-0">
+            <input type="checkbox" id="item-available" checked class="w-5 h-5 accent-orange-600">
+            <span class="text-sm font-semibold text-slate-800">Available in POS</span>
+          </label>
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" type="button" onclick="closeModal('menu-modal')">Cancel</button>
-        <button class="btn btn-primary" id="btn-save-menu-item" type="submit">Save item</button>
+        <button class="btn btn-primary" id="btn-save-menu-item" type="submit">Save Product</button>
       </div>
     </form>
   </div>
 </div>
 {% endif %}
 
-<script src="/static/js/app.js?v=42"></script>
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/menu.js?v=17"></script>
 </body>
 </html>

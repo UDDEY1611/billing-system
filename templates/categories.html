@@ -4,24 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Categories — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  {% include "components/head_assets.html" %}
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body">
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">📂 Categories</span>
-        <button class="btn btn-primary" type="button" onclick="window.openAddCategoryModal()">+ Add Category</button>
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="tags" class="w-5 h-5 text-orange-600"></i>
+            <span>Categories</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">Organize menu products into clear categories.</p>
+        </div>
+        <button class="btn btn-primary w-full sm:w-auto" type="button" onclick="window.openAddCategoryModal()">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Category</span>
+        </button>
       </div>
 
       <div class="table-responsive">
@@ -29,28 +32,44 @@
           <thead>
             <tr>
               <th>#</th>
+              <th>Image</th>
               <th>Name</th>
               <th>Description</th>
               <th>Items</th>
               <th>Actions</th>
-            <th>Image</th></tr>
+            </tr>
           </thead>
           <tbody id="categories-table-body">
             {% for c in categories %}
             <tr data-category-id="{{ c.id }}" id="category-row-{{ c.id }}">
-              <td>{{ loop.index }}</td><td class="row-thumb">{% if c.image_url %}<img src="{{ c.image_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">{% else %}<span style="color:var(--text-dim);font-size:11px;">—</span>{% endif %}</td>
-              <td><strong class="cat-name">{{ c.name }}</strong></td>
+              <td>{{ loop.index }}</td>
+              <td class="row-thumb">
+                {% if c.image_url %}
+                  <img src="{{ c.image_url }}" alt="{{ c.name }}" class="w-11 h-11 object-cover rounded-lg border border-slate-200">
+                {% else %}
+                  <span class="text-xs text-slate-400">—</span>
+                {% endif %}
+              </td>
+              <td><strong class="cat-name text-slate-900">{{ c.name }}</strong></td>
               <td class="cat-desc">{{ c.description or '—' }}</td>
-              <td>{{ c.items|length if c.items else 0 }}</td>
+              <td><span class="badge badge-muted">{{ c.items|length if c.items else 0 }}</span></td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCategory({{ c.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCategory({{ c.id }})">🗑 Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCategory({{ c.id }})">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    <span>Edit</span>
+                  </button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="window.deleteCategory({{ c.id }})">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="5" style="text-align:center;padding:40px;color:var(--text-dim);">
-                No categories yet. Click <strong>+ Add Category</strong> to create one.
+              <td colspan="6" class="text-center py-10 text-slate-500">
+                No categories yet. Click <strong>Add Category</strong> to create one.
               </td>
             </tr>
             {% endfor %}
@@ -59,39 +78,35 @@
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 
 <!-- Add / Edit Category Modal -->
 <div class="modal-overlay" id="category-modal">
-  <div class="modal-box">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
     <div class="modal-header">
       <span class="modal-title" id="category-modal-title">Add Category</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('category-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('category-modal')" aria-label="Close">&times;</button>
     </div>
     <form id="category-form" onsubmit="window.saveCategory(event)">
       <input type="hidden" id="category-id" value="">
-        <div class="form-group">
-          <label class="form-label">Category image</label>
-          <input type="file" id="category-image-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
-          <div id="category-image-preview" style="margin-top:10px;display:none;">
-            <img id="category-image-preview-img" src="" alt=""
-                 style="width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);">
-            <button type="button" id="category-image-clear"
-                    style="margin-left:10px;padding:4px 10px;font-size:12px;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:6px;cursor:pointer;">
-              Remove
-            </button>
-          </div>
-          <input type="hidden" id="category-image-url" value="">
-        </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">Name *</label>
+      <div class="modal-body space-y-3">
+        <div class="form-group mb-0">
+          <label for="category-name" class="form-label">Name *</label>
           <input type="text" id="category-name" class="form-control" placeholder="e.g. Burgers, Beverages, Snacks" required maxlength="80">
         </div>
-        <div class="form-group">
-          <label class="form-label">Description</label>
+        <div class="form-group mb-0">
+          <label for="category-desc" class="form-label">Description</label>
           <textarea id="category-desc" class="form-control" rows="2" placeholder="Optional note"></textarea>
+        </div>
+        <div class="form-group mb-0">
+          <label for="category-image-file" class="form-label">Category image</label>
+          <input type="file" id="category-image-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
+          <div id="category-image-preview" class="mt-2 items-center gap-3" style="display:none;">
+            <img id="category-image-preview-img" src="" alt="" class="w-24 h-24 object-cover rounded-xl border border-slate-200">
+            <button type="button" id="category-image-clear" class="btn btn-danger btn-sm">Remove</button>
+          </div>
+          <input type="hidden" id="category-image-url" value="">
         </div>
       </div>
       <div class="modal-footer">
@@ -103,19 +118,10 @@
 </div>
 
 <div id="toast-container"></div>
-
-<script src="/static/js/app.js?v=42"></script>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/categories.js?v=8"></script>
 <script>
   (function () {
-    var clock = document.getElementById('clock-display');
-    function tick () {
-      if (clock) clock.textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-    tick(); setInterval(tick, 1000);
-    document.querySelectorAll('.nav-item a').forEach(function (a) {
-      if (a.getAttribute('href') === '/categories/') a.classList.add('active');
-    });
     var overlay = document.getElementById('category-modal');
     if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) window.closeModal('category-modal'); });
   })();

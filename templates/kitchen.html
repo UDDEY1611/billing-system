@@ -4,19 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kitchen Display — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-  <link rel="stylesheet" href="/static/css/pos-theme.css">
+  {% include "components/head_assets.html" %}
   <style>
-    .kitchen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-    .kitchen-card{border:1px solid var(--border-subtle,rgba(148,163,184,.25));border-radius:12px;padding:16px;background:var(--bg-surface,rgba(255,255,255,.04))}
-    .kitchen-card h3{margin:0 0 6px}.kitchen-meta{font-size:13px;color:var(--text-dim);margin-bottom:12px}
-    .kitchen-items{list-style:none;padding:0;margin:0 0 12px}.kitchen-items li{padding:7px 0;border-bottom:1px dashed rgba(148,163,184,.25)}
-    .kitchen-actions{display:flex;flex-wrap:wrap;gap:8px}.kitchen-error{color:#c94b4b}
+    .kitchen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .kitchen-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .kitchen-card h3 { margin: 0 0 6px; font-size: 18px; color: #0f172a; }
+    .kitchen-meta { font-size: 13px; color: #475569; margin-bottom: 12px; }
+    .kitchen-items { list-style: none; padding: 0; margin: 0 0 12px; }
+    .kitchen-items li { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; color: #1e293b; }
+    .kitchen-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kitchen-error { color: #dc2626; font-weight: 600; }
   </style>
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
 </head>
 <body>
 {% include "components/sidebar.html" %}
@@ -25,15 +33,22 @@
   <main class="content-body">
     <section class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">Kitchen order display</span>
-        <button class="btn btn-secondary" id="kitchen-refresh" type="button">Refresh</button>
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="chef-hat" class="w-5 h-5 text-orange-600"></i>
+          <span>Kitchen Order Display</span>
+        </h2>
+        <button class="btn btn-secondary" id="kitchen-refresh" type="button">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Refresh</span>
+        </button>
       </div>
-      <p id="kitchen-status" role="status" aria-live="polite">Loading kitchen orders…</p>
+      <p id="kitchen-status" class="text-sm text-slate-600 mb-4" role="status" aria-live="polite">Loading kitchen orders…</p>
       <div class="kitchen-grid" id="kitchen-orders"></div>
     </section>
   </main>
 </div>
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script src="/static/js/kitchen.js"></script>
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>

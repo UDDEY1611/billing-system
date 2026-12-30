@@ -4,325 +4,305 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Settings — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link rel="stylesheet" href="/static/css/settings.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  {% include "components/head_assets.html" %}
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
-    <div class="settings-shell">
+  <main class="content-body space-y-5">
 
-    <div class="content-card settings-card">
+    <!-- Restaurant Settings Card -->
+    <div class="content-card mb-0" style="max-width: 760px;">
       <div class="card-header-bar">
-        <span class="card-title">⚙️ Restaurant Settings</span>
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-orange-600"></i>
+          <span>Restaurant &amp; Tax Settings</span>
+        </h2>
       </div>
 
       {% if saved %}
-      <p class="settings-save-status" role="status">Settings saved successfully.</p>
+      <p class="settings-save-status mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold" role="status">
+        Settings saved successfully.
+      </p>
       {% endif %}
 
-      <form method="post" action="/settings/">
+      <form method="post" action="/settings/" id="restaurant-settings-form">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Restaurant Name *</label>
-            <input type="text" name="name" class="form-control"
+            <label for="rest-name" class="form-label">Restaurant Name *</label>
+            <input type="text" id="rest-name" name="name" class="form-control"
               value="{{ restaurant.name if restaurant else '' }}" placeholder="UH Billing System" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Phone</label>
-            <input type="text" name="phone" class="form-control"
+            <label for="rest-phone" class="form-label">Phone</label>
+            <input type="tel" id="rest-phone" name="phone" class="form-control"
               value="{{ restaurant.phone if restaurant else '' }}" placeholder="+91 9999999999">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Address</label>
-          <input type="text" name="address" class="form-control"
-            value="{{ restaurant.address if restaurant else '' }}" placeholder="Full address">
+          <label for="rest-address" class="form-label">Address</label>
+          <input type="text" id="rest-address" name="address" class="form-control"
+            value="{{ restaurant.address if restaurant else '' }}" placeholder="Full business address">
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">GST Number</label>
-            <input type="text" name="gst_number" class="form-control"
+            <label for="rest-gst" class="form-label">GST Number</label>
+            <input type="text" id="rest-gst" name="gst_number" class="form-control"
               value="{{ restaurant.gst_number if restaurant else '' }}" placeholder="22AAAAA0000A1Z5">
           </div>
           <div class="form-group">
-            <label class="form-label">Tax %</label>
-            <input type="number" name="tax_percent" class="form-control"
+            <label for="rest-tax" class="form-label">Tax %</label>
+            <input type="number" id="rest-tax" name="tax_percent" class="form-control"
               value="{{ restaurant.tax_percent if restaurant else 5 }}" step="0.1" min="0" max="100">
           </div>
         </div>
-        <div style="margin-top: 8px;">
-          <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+        <div class="pt-1">
+          <button type="submit" class="btn btn-primary w-full sm:w-auto">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Settings</span>
+          </button>
         </div>
       </form>
     </div>
 
+    <!-- UPI QR Card -->
+    <div class="content-card mb-0" id="upi-qr-card" style="max-width: 760px;">
+      <div class="card-header-bar">
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-5 h-5 text-orange-600"></i>
+          <span>UPI QR for Billing</span>
+        </h2>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">
+        Upload the UPI QR image provided by your bank or UPI app. This QR appears on the payment screen whenever a customer chooses <strong>UPI</strong>.
+      </p>
 
-
-<div class="modal-overlay" id="success-modal" style="display:none; justify-content:center; align-items:center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
-  <div class="modal-box" style="text-align:center; background: white; padding: 2rem; border-radius: 8px; max-width: 400px; width: 90%;">
-    <h2 style="margin-top:0; color: #10b981;">✓ Success</h2>
-    <p>Settings saved successfully.</p>
-    <div style="margin-top:20px;">
-      <button class="btn btn-primary" onclick="document.getElementById('success-modal').style.display='none'">OK</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  function updateClock() {
-    const now = new Date();
-    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
-    const el = document.getElementById('clock-display');
-    if (el) el.textContent = t;
-  }
-  updateClock(); setInterval(updateClock, 1000);
-  
-  document.querySelectorAll('.nav-item a').forEach(a => {
-    if (a.getAttribute('href') === '/settings/') a.classList.add('active');
-  });
-
-  const form = document.querySelector('form');
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const formData = new FormData(form);
-    const data = new URLSearchParams(formData);
-    
-    try {
-      const res = await fetch('/settings/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: data.toString()
-      });
-      if (res.ok) {
-        document.getElementById('success-modal').style.display = 'flex';
-        // Optionally update any settings badges or labels here if needed
-      } else {
-        alert('Failed to save settings');
-      }
-    } catch (err) {
-      alert('Network error while saving settings');
-    }
-  });
-</script>
-
-<!-- ==================== UPI QR CARD ==================== -->
-<div class="content-card settings-card" id="upi-qr-card">
-  <div class="card-header-bar">
-    <span class="card-title">📱 UPI QR for billing</span>
-  </div>
-  <div style="padding:20px;">
-    <p style="color:var(--text-dim);font-size:13.5px;margin-bottom:16px;max-width:640px;">
-      Upload the UPI QR image provided by your bank or UPI app. This QR will appear
-      on the payment screen whenever a customer chooses <b>UPI</b>.
-    </p>
-
-    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;">
-      <div style="text-align:center;">
-        <div id="upi-qr-preview" style="width:180px;height:180px;border:2px dashed var(--border-subtle);
-                    border-radius:12px;display:grid;place-items:center;background:var(--bg-surface);
-                    font-size:12px;color:var(--text-dim);overflow:hidden;">
+      <div class="flex flex-col sm:flex-row gap-5 items-start">
+        <div id="upi-qr-preview" class="w-44 h-44 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 grid place-items-center text-xs text-slate-500 overflow-hidden shrink-0">
           No QR uploaded yet
         </div>
+
+        <div class="flex-1 w-full space-y-3">
+          <div class="form-group mb-0">
+            <label for="upi-id-input" class="form-label">UPI ID (optional)</label>
+            <input type="text" id="upi-id-input" class="form-control" placeholder="e.g. uhbilling@ybl">
+            <p class="text-xs text-slate-500 mt-1 mb-0">Used only if no QR image is uploaded.</p>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="upi-qr-file" class="form-label">QR Image</label>
+            <input type="file" id="upi-qr-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
+            <p class="text-xs text-slate-500 mt-1 mb-0">PNG / JPG / WEBP / GIF · max 2 MB.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" class="btn btn-primary" id="upi-qr-upload">Upload QR</button>
+            <button type="button" class="btn btn-secondary" id="upi-qr-remove">Remove</button>
+          </div>
+          <p id="upi-qr-status" class="text-sm text-slate-600 mb-0 min-h-[20px]"></p>
+        </div>
+      </div>
+    </div>
+
+    {% if user and (user.is_admin or user.role in ('owner', 'admin')) %}
+    <!-- Staff Accounts Card -->
+    <div class="content-card mb-0" id="staff-accounts-card" style="max-width: 960px;">
+      <div class="card-header-bar">
+        <h2 class="card-title flex items-center gap-2">
+          <i data-lucide="users" class="w-5 h-5 text-orange-600"></i>
+          <span>Staff Accounts</span>
+        </h2>
       </div>
 
-      <div style="flex:1;min-width:260px;">
-        <div class="form-group">
-          <label class="form-label">UPI ID (optional)</label>
-          <input type="text" id="upi-id-input" class="form-control" placeholder="e.g. uhbilling@ybl">
-          <p style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">
-            Used only if no QR image is uploaded.
-          </p>
+      <form id="staff-create-form" class="mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
+          <div>
+            <label for="staff-username" class="form-label">Username *</label>
+            <input type="text" id="staff-username" class="form-control" placeholder="e.g. cashier1" required minlength="3" maxlength="50">
+          </div>
+          <div>
+            <label for="staff-email" class="form-label">Email *</label>
+            <input type="email" id="staff-email" class="form-control" placeholder="cashier@restaurant.com" required>
+          </div>
+          <div>
+            <label for="staff-fullname" class="form-label">Full Name</label>
+            <input type="text" id="staff-fullname" class="form-control" placeholder="Staff full name">
+          </div>
+          <div>
+            <label for="staff-password" class="form-label">Password *</label>
+            <input type="password" id="staff-password" class="form-control" placeholder="Min 6 characters" required minlength="6">
+          </div>
+          <div>
+            <label for="staff-role" class="form-label">Role *</label>
+            <select id="staff-role" class="form-control">
+              <option value="cashier">Cashier</option>
+              <option value="staff">Staff</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="manager">Manager</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="btn btn-primary w-full">+ Add Staff Account</button>
+          </div>
         </div>
+        <p id="staff-status" class="text-sm text-slate-600 mb-0"></p>
+      </form>
 
-        <div class="form-group" style="margin-top:10px;">
-          <label class="form-label">QR image</label>
-          <input type="file" id="upi-qr-file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control">
-          <p style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">
-            PNG / JPG / WEBP / GIF · max 2 MB.
-          </p>
-        </div>
-
-        <div style="display:flex;gap:10px;margin-top:16px;">
-          <button type="button" class="btn btn-primary" id="upi-qr-upload">Upload QR</button>
-          <button type="button" class="btn btn-secondary" id="upi-qr-remove">Remove</button>
-        </div>
-        <p id="upi-qr-status" style="font-size:12.5px;margin-top:10px;color:var(--text-dim);min-height:16px;"></p>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="staff-table-body">
+            {% for s in staff_members or [] %}
+            <tr>
+              <td><strong>{{ s.username }}</strong></td>
+              <td>{{ s.email or '—' }}</td>
+              <td class="capitalize">{{ s.role }}</td>
+              <td>
+                {% if s.is_active %}
+                  <span class="badge badge-success">Active</span>
+                {% else %}
+                  <span class="badge badge-muted">Disabled</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.id != user.id %}
+                <button type="button" class="btn btn-danger btn-sm" onclick="deactivateStaff({{ s.id }})">Disable</button>
+                {% else %}
+                <span class="text-xs text-slate-500 font-semibold">Owner</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+<!-- Success Modal -->
+<div class="modal-overlay" id="success-modal" style="display:none;">
+  <div class="modal-box" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2 class="modal-title text-emerald-700">Settings Saved</h2>
+      <button class="btn-close-modal" type="button" onclick="document.getElementById('success-modal').style.display='none'" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-slate-700 mb-0">Your restaurant settings have been updated successfully.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" type="button" onclick="document.getElementById('success-modal').style.display='none'">OK</button>
     </div>
   </div>
 </div>
 
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script>
-(function(){
-  var previewEl = document.getElementById('upi-qr-preview');
-  var fileEl    = document.getElementById('upi-qr-file');
-  var idEl      = document.getElementById('upi-id-input');
-  var uploadEl  = document.getElementById('upi-qr-upload');
-  var removeEl  = document.getElementById('upi-qr-remove');
-  var statusEl  = document.getElementById('upi-qr-status');
-
-  function setStatus(msg, kind){
-    statusEl.textContent = msg || '';
-    statusEl.style.color = (kind === 'error') ? 'var(--danger)' :
-                           (kind === 'ok')    ? 'var(--success)' : 'var(--text-dim)';
-  }
-
-  function renderPreview(url){
-    if (url){
-      previewEl.innerHTML = '<img src="' + url + '?t=' + Date.now() +
-                            '" alt="UPI QR" style="max-width:100%;max-height:100%;object-fit:contain;">';
-    } else {
-      previewEl.innerHTML = 'No QR uploaded yet';
+  (function () {
+    const form = document.getElementById('restaurant-settings-form');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+        try {
+          const res = await fetch('/settings/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: data.toString()
+          });
+          if (res.ok) {
+            document.getElementById('success-modal').style.display = 'flex';
+          } else {
+            alert('Failed to save settings');
+          }
+        } catch (err) {
+          alert('Network error while saving settings');
+        }
+      });
     }
-  }
+  })();
 
-  async function loadInfo(){
-    try{
-      var r = await fetch('/settings/api/upi-info');
-      if (!r.ok) throw new Error('Could not load UPI info');
-      var d = await r.json();
-      if (d.upi_id) idEl.value = d.upi_id;
-      renderPreview(d.upi_qr_url || '');
-    }catch(e){
-      setStatus(e.message, 'error');
+  (function(){
+    var previewEl = document.getElementById('upi-qr-preview');
+    var fileEl    = document.getElementById('upi-qr-file');
+    var idEl      = document.getElementById('upi-id-input');
+    var uploadEl  = document.getElementById('upi-qr-upload');
+    var removeEl  = document.getElementById('upi-qr-remove');
+    var statusEl  = document.getElementById('upi-qr-status');
+
+    function setStatus(msg, kind){
+      statusEl.textContent = msg || '';
+      statusEl.style.color = (kind === 'error') ? '#dc2626' :
+                             (kind === 'ok')    ? '#059669' : '#475569';
     }
-  }
 
-  uploadEl.addEventListener('click', async function(){
-    if (!fileEl.files || !fileEl.files[0]){
-      setStatus('Please choose an image first.', 'error');
-      return;
-    }
-    var fd = new FormData();
-    fd.append('file', fileEl.files[0]);
-
-    uploadEl.disabled = true;
-    setStatus('Uploading…');
-
-    try{
-      var r = await fetch('/settings/api/upi-qr', { method:'POST', body: fd });
-      var d = await r.json();
-      if (!r.ok) throw new Error(d.detail || 'Upload failed');
-      // save UPI id if provided
-      if (idEl.value.trim()){
-        await fetch('/settings/api/upi-id', {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ upi_id: idEl.value.trim() })
-        });
+    function renderPreview(url){
+      if (url){
+        previewEl.innerHTML = '<img src="' + url + '?t=' + Date.now() + '" alt="UPI QR" class="w-full h-full object-contain bg-white">';
+      } else {
+        previewEl.innerHTML = 'No QR uploaded yet';
       }
-      renderPreview(d.upi_qr_url);
-      setStatus('QR saved ✓  It will now appear on the payment screen.', 'ok');
-      fileEl.value = '';
-    }catch(e){
-      setStatus(e.message, 'error');
-    }finally{
-      uploadEl.disabled = false;
     }
-  });
 
-  removeEl.addEventListener('click', async function(){
-    if (!confirm('Remove the current UPI QR?')) return;
-    try{
-      var r = await fetch('/settings/api/upi-qr', { method:'DELETE' });
-      if (!r.ok) throw new Error('Remove failed');
-      renderPreview('');
-      setStatus('QR removed.', 'ok');
-    }catch(e){
-      setStatus(e.message, 'error');
+    async function loadInfo(){
+      try{
+        var r = await fetch('/settings/api/upi-info');
+        if (!r.ok) throw new Error('Could not load UPI info');
+        var d = await r.json();
+        if (d.upi_id) idEl.value = d.upi_id;
+        renderPreview(d.upi_qr_url || '');
+      }catch(e){ setStatus(e.message, 'error'); }
     }
-  });
 
-  loadInfo();
-})();
+    uploadEl.addEventListener('click', async function(){
+      if (!fileEl.files || !fileEl.files[0]){
+        setStatus('Please choose an image first.', 'error');
+        return;
+      }
+      var fd = new FormData();
+      fd.append('file', fileEl.files[0]);
+      uploadEl.disabled = true;
+      setStatus('Uploading…');
+      try{
+        var r = await fetch('/settings/api/upi-qr', { method:'POST', body: fd });
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Upload failed');
+        if (idEl.value.trim()){
+          await fetch('/settings/api/upi-id', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ upi_id: idEl.value.trim() })
+          });
+        }
+        renderPreview(d.upi_qr_url);
+        setStatus('QR saved. It will now appear on the payment screen.', 'ok');
+        fileEl.value = '';
+      }catch(e){ setStatus(e.message, 'error'); }
+      finally{ uploadEl.disabled = false; }
+    });
+
+    removeEl.addEventListener('click', async function(){
+      if (!confirm('Remove the current UPI QR?')) return;
+      try{
+        var r = await fetch('/settings/api/upi-qr', { method:'DELETE' });
+        if (!r.ok) throw new Error('Remove failed');
+        renderPreview('');
+        setStatus('QR removed.', 'ok');
+      }catch(e){ setStatus(e.message, 'error'); }
+    });
+
+    loadInfo();
+  })();
 </script>
 
 {% if user and (user.is_admin or user.role in ('owner', 'admin')) %}
-<div class="content-card settings-card" id="staff-accounts-card">
-  <div class="card-header-bar">
-    <span class="card-title">👥 Staff Accounts</span>
-  </div>
-  <div style="padding:20px;">
-    <form id="staff-create-form" style="margin-bottom:20px;">
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Username *</label>
-          <input type="text" id="staff-username" class="form-control" placeholder="e.g. cashier1" required minlength="3" maxlength="50">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Email *</label>
-          <input type="email" id="staff-email" class="form-control" placeholder="cashier@restaurant.com" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Full Name</label>
-          <input type="text" id="staff-fullname" class="form-control" placeholder="Staff full name">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Password *</label>
-          <input type="password" id="staff-password" class="form-control" placeholder="Min 6 characters" required minlength="6">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Role *</label>
-          <select id="staff-role" class="form-control">
-            <option value="cashier">Cashier</option>
-            <option value="staff">Staff</option>
-            <option value="kitchen">Kitchen</option>
-            <option value="manager">Manager</option>
-          </select>
-        </div>
-        <div class="form-group" style="display:flex;align-items:flex-end;">
-          <button type="submit" class="btn btn-primary">+ Add Staff Account</button>
-        </div>
-      </div>
-    </form>
-
-    <p id="staff-status" role="status" aria-live="polite" style="font-size:13px;margin:0 0 12px;color:var(--text-dim);"></p>
-
-    <div class="table-responsive">
-      <table class="data-table">
-        <thead>
-          <tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
-        </thead>
-        <tbody id="staff-table-body">
-          {% for s in staff_members or [] %}
-          <tr>
-            <td><strong>{{ s.username }}</strong></td>
-            <td>{{ s.email or '—' }}</td>
-            <td style="text-transform:capitalize;">{{ s.role }}</td>
-            <td>{{ 'Active' if s.is_active else 'Disabled' }}</td>
-            <td>
-              {% if s.id != user.id %}
-              <div class="staff-actions">
-                <button type="button" class="btn btn-{{ 'danger' if s.is_active else 'primary' }} btn-sm" onclick="setStaffActive({{ s.id }}, {{ 'false' if s.is_active else 'true' }})">{{ 'Disable' if s.is_active else 'Enable' }}</button>
-                {% if s.role in ('manager', 'cashier', 'staff', 'kitchen') %}
-                <button type="button" class="btn btn-secondary btn-sm" onclick="removeStaff({{ s.id }}, {{ s.username | tojson }})">Remove</button>
-                {% endif %}
-              </div>
-              {% else %}
-              <span style="color:var(--text-dim);font-size:12px;">Owner</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
 <script>
 (function(){
   var f = document.getElementById('staff-create-form');
@@ -352,49 +332,13 @@
       }
     });
   }
-  window.setStaffActive = async function(id, isActive) {
-    var action = isActive ? 'enable' : 'disable';
-    if (!confirm((isActive ? 'Enable' : 'Disable') + ' this staff account?')) return;
-    if (st) st.textContent = (isActive ? 'Enabling' : 'Disabling') + ' staff account...';
-    try {
-      var r = await fetch('/api/staff/' + id, {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({is_active: isActive})
-      });
-      var d = await r.json().catch(function(){ return {}; });
-      if (!r.ok) throw new Error(d.detail || 'Could not ' + action + ' staff account');
-      window.location.reload();
-    } catch (err) {
-      if (st) st.textContent = err.message;
-      else alert(err.message);
-    }
-  };
-  window.removeStaff = async function(id, username) {
-    if (!confirm('Permanently remove ' + username + '? They will no longer be able to log in. Sales and audit history will be kept.')) return;
-    if (st) st.textContent = 'Removing staff account...';
-    try {
-      var r = await fetch('/api/staff/' + id, {method:'DELETE', credentials:'same-origin'});
-      var d = await r.json().catch(function(){ return {}; });
-      if (!r.ok) throw new Error(d.detail || 'Could not remove staff account');
-      if (st) st.textContent = d.message || 'Staff account removed.';
-      window.location.reload();
-    } catch (err) {
-      if (st) {
-        st.textContent = err.message || 'Could not remove staff account.';
-        st.style.color = 'var(--danger, #ef4444)';
-        st.scrollIntoView({behavior:'smooth', block:'center'});
-      }
-      else alert(err.message);
-    }
+  window.deactivateStaff = async function(id) {
+    if (!confirm('Disable this staff account?')) return;
+    var r = await fetch('/api/staff/' + id, { method: 'DELETE' });
+    if (r.ok) window.location.reload();
   };
 })();
 </script>
 {% endif %}
-
-    </div>
-  </div>
-</div>
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>

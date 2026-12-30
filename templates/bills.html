@@ -3,28 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bills & Receipts — UH Billing System</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=31">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
-  <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/pos-theme.css">
-  <link rel="stylesheet" href="/static/css/mobile.css?v=32">
+  <title>Bills &amp; Invoices — UH Billing System</title>
+  {% include "components/head_assets.html" %}
 </head>
 <body>
 {% include "components/sidebar.html" %}
 <div class="main-wrapper">
   {% include "components/navbar.html" %}
-  <div class="content-body">
+  <main class="content-body">
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">🧾 Bills & Receipts</span>
+        <div>
+          <h2 class="card-title flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-orange-600"></i>
+            <span>Bills &amp; Invoices</span>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5 mb-0">View, print, or manage generated invoices.</p>
+        </div>
+        <a href="/orders/pos" class="btn btn-primary w-full sm:w-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Invoice</span>
+        </a>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="filter-bar">
+        <div class="search-box relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input type="search" id="bills-search" class="form-control pl-10" placeholder="Search bill number, order ID…" aria-label="Search bills">
+        </div>
+        <select id="bills-payment-filter" class="form-control" style="max-width: 180px;" aria-label="Filter by payment method">
+          <option value="">All Payments</option>
+          <option value="cash">Cash</option>
+          <option value="upi">UPI</option>
+          <option value="card">Card</option>
+        </select>
+        <select id="bills-sort" class="form-control" style="max-width: 180px;" aria-label="Sort bills">
+          <option value="default">Sort: Default</option>
+          <option value="high">Amount: High to Low</option>
+          <option value="low">Amount: Low to High</option>
+        </select>
       </div>
 
       <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table" id="bills-table">
           <thead>
             <tr>
               <th>#</th>
@@ -40,33 +65,41 @@
           </thead>
           <tbody>
             {% for b in bills %}
-            <tr>
+            <tr data-payment="{{ (b.payment_method or '')|lower }}" data-total="{{ b.total or 0 }}">
               <td>{{ loop.index }}</td>
-              <td><strong>{{ b.bill_number }}</strong></td>
+              <td><strong class="text-slate-900">{{ b.bill_number }}</strong></td>
               <td>#{{ b.order_id }}</td>
               <td>₹{{ '%.2f'|format(b.subtotal) }}</td>
               <td>₹{{ '%.2f'|format(b.tax) }}</td>
               <td>₹{{ '%.2f'|format(b.discount or 0) }}</td>
-              <td><strong style="color: var(--success);">₹{{ '%.2f'|format(b.total) }}</strong></td>
+              <td><strong class="text-emerald-700">₹{{ '%.2f'|format(b.total) }}</strong></td>
               <td>
                 {% if b.payment_method == 'cash' %}
-                  <span class="badge badge-success">💵 Cash</span>
+                  <span class="badge badge-success">Cash</span>
                 {% elif b.payment_method == 'upi' %}
-                  <span class="badge badge-info">📱 UPI</span>
+                  <span class="badge badge-info">UPI</span>
                 {% elif b.payment_method == 'card' %}
-                  <span class="badge badge-info">💳 Card</span>
+                  <span class="badge badge-info">Card</span>
                 {% else %}
                   <span class="badge badge-muted">{{ b.payment_method or '—' }}</span>
                 {% endif %}
               </td>
               <td>
-                <a href="/bills/receipt-html/{{ b.id }}" class="btn btn-secondary btn-sm" target="_blank" style="margin-right:6px;">Print</a>
-                <button class="btn btn-danger btn-sm" type="button" onclick="deleteBill({{ b.id }})">Delete</button>
+                <div class="flex flex-wrap gap-2 justify-end md:justify-start">
+                  <a href="/bills/receipt-html/{{ b.id }}" class="btn btn-secondary btn-sm" target="_blank">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print</span>
+                  </a>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="deleteBill({{ b.id }})">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="9" style="text-align:center; padding: 40px; color: var(--text-dim);">
+              <td colspan="9" class="text-center py-10 text-slate-500">
                 No bills generated yet.
               </td>
             </tr>
@@ -76,23 +109,44 @@
       </div>
     </div>
 
-  </div>
+  </main>
 </div>
 
+<div id="toast-container"></div>
+<script src="/static/js/app.js?v=43"></script>
 <script>
-  function updateClock() {
-    const now = new Date();
-    const t = now.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
-    const el = document.getElementById('clock-display');
-    if (el) el.textContent = t;
-  }
-  updateClock(); setInterval(updateClock, 1000);
-  document.querySelectorAll('.nav-item a').forEach(a => {
-    if (a.getAttribute('href') === '/bills/') a.classList.add('active');
-  });
-</script>
+  (function () {
+    var searchEl = document.getElementById('bills-search');
+    var payEl = document.getElementById('bills-payment-filter');
+    var sortEl = document.getElementById('bills-sort');
+    var tbody = document.querySelector('#bills-table tbody');
+    if (!tbody) return;
 
-<script>
+    function applyBillsFilter() {
+      var q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      var pay = payEl ? payEl.value.toLowerCase() : '';
+      var rows = Array.from(tbody.querySelectorAll('tr')).filter(function (r) {
+        return !r.querySelector('td[colspan]');
+      });
+      rows.forEach(function (r) {
+        var textMatch = !q || r.textContent.toLowerCase().indexOf(q) !== -1;
+        var payMatch = !pay || (r.dataset.payment || '') === pay;
+        r.style.display = (textMatch && payMatch) ? '' : 'none';
+      });
+      if (sortEl && sortEl.value !== 'default') {
+        rows.sort(function (a, b) {
+          var va = parseFloat(a.dataset.total || '0');
+          var vb = parseFloat(b.dataset.total || '0');
+          return sortEl.value === 'high' ? vb - va : va - vb;
+        });
+        rows.forEach(function (r) { tbody.appendChild(r); });
+      }
+    }
+    if (searchEl) searchEl.addEventListener('input', applyBillsFilter);
+    if (payEl) payEl.addEventListener('change', applyBillsFilter);
+    if (sortEl) sortEl.addEventListener('change', applyBillsFilter);
+  })();
+
   async function deleteBill(billId) {
     if (!confirm('Delete bill #' + billId + '? This cannot be undone.')) return;
     try {
@@ -107,7 +161,5 @@
     } catch (e) { alert('Error: ' + e.message); }
   }
 </script>
-
-  <script src="/static/js/app.js?v=43"></script>
 </body>
 </html>
