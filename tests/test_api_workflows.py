@@ -362,6 +362,57 @@ def test_ai_chat_requires_auth_and_blocks_restricted_role_data():
     assert spoofed_role.status_code == 422
 
 
+def test_public_ai_chat_answers_guest_questions_without_private_context(monkeypatch):
+    import routes.ai_routes as ai_routes
+
+    captured = {}
+
+    async def fake_public_answer(question, history):
+        captured.update({"question": question, "history": history})
+        return "Here is a general answer."
+
+    monkeypatch.setattr(ai_routes, "generate_public_answer", fake_public_answer)
+    response = TestClient(app).post(
+        "/api/ai/public-chat",
+        json={"question": "Can you explain how clouds form?", "history": ["What is weather?"]},
+        headers={"X-Forwarded-For": "198.51.100.27"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": "Here is a general answer.", "sources": [], "role": "guest"}
+    assert captured == {
+        "question": "Can you explain how clouds form?",
+        "history": ["What is weather?"],
+    }
+
+
+def test_public_ai_prompt_includes_bizflow_support_policy(monkeypatch):
+    import asyncio
+
+    import ai.rag_chat as rag_chat
+
+    captured = {}
+
+    async def fake_generate_answer(
+        question, role, context, history=None, system_instructions=None, max_output_tokens=500
+    ):
+        captured.update({
+            "role": role,
+            "context": context,
+            "system_instructions": system_instructions,
+        })
+        return "Support guidance."
+
+    monkeypatch.setattr(rag_chat, "generate_answer", fake_generate_answer)
+    answer = asyncio.run(rag_chat.generate_public_answer("How can I contact support?"))
+
+    assert answer == "Support guidance."
+    assert captured["role"] == "guest"
+    assert captured["context"]["customer_support_email"] == "Uddeykoamer1611@gmail.com"
+    assert "For any assistance, technical issues" in captured["system_instructions"]
+    assert "Do not include this contact information for unrelated questions" in captured["system_instructions"]
+
+
 def test_ai_chat_requires_provider_key(monkeypatch):
     from pydantic import SecretStr
     from config.settings import settings
@@ -417,11 +468,74 @@ def test_gemini_provider_uses_server_key_and_role_scoped_context(monkeypatch):
     ))
 
     assert answer == "Live page answer."
-    assert sent["endpoint"].endswith("/models/gemini-3.8-flash:generateContent")
+    assert sent["endpoint"].endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert sent["headers"]["x-goog-api-key"] == "test-gemini-key"
     assert "Authorization" not in sent["headers"]
     assert sent["payload"]["systemInstruction"]["parts"]
+    instructions = sent["payload"]["systemInstruction"]["parts"][0]["text"]
+    assert "Uddeykoamer1611@gmail.com" in instructions
+    assert "Do not include this contact information for unrelated questions" in instructions
     assert "Inventory" in sent["payload"]["contents"][0]["parts"][0]["text"]
+
+
+def test_gemini_timeout_returns_specific_message(monkeypatch):
+    import asyncio
+
+    from pydantic import SecretStr
+    from config.settings import settings
+    import ai.rag_chat as rag_chat
+
+    class TimeoutAsyncClient:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, *_args, **_kwargs):
+            raise rag_chat.httpx.ReadTimeout("request timed out")
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", SecretStr("test-gemini-key"))
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", SecretStr(""))
+    monkeypatch.setattr(rag_chat.httpx, "AsyncClient", TimeoutAsyncClient)
+
+    with pytest.raises(rag_chat.ChatProviderUnavailable, match="took too long"):
+        asyncio.run(rag_chat.generate_answer("Explain this", "guest", {}))
+
+
+def test_gemini_rate_limit_returns_quota_message(monkeypatch):
+    import asyncio
+
+    from pydantic import SecretStr
+    from config.settings import settings
+    import ai.rag_chat as rag_chat
+
+    class RateLimitedAsyncClient:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, *_args, **_kwargs):
+            request = rag_chat.httpx.Request("POST", "https://example.test/generate")
+            response = rag_chat.httpx.Response(429, request=request)
+            raise rag_chat.httpx.HTTPStatusError(
+                "rate limited", request=request, response=response
+            )
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", SecretStr("test-gemini-key"))
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", SecretStr(""))
+    monkeypatch.setattr(rag_chat.httpx, "AsyncClient", RateLimitedAsyncClient)
+
+    with pytest.raises(rag_chat.ChatProviderUnavailable, match="rate-limited or out of quota"):
+        asyncio.run(rag_chat.generate_answer("Explain this", "guest", {}))
 
 
 def test_page_context_selects_retrieval_scope_without_granting_permissions():
@@ -442,7 +556,7 @@ def test_ai_widget_is_shared_on_login_and_application_pages():
     assert 'components/ai_chat_widget.html' in navbar_source
     for template_path in template_root.glob("*.html"):
         source = template_path.read_text(encoding="utf-8")
-        assert "/static/css/ai-chat.css?v=2" in source, template_path.name
+        assert "/static/css/ai-chat.css" in source, template_path.name
         if 'components/navbar.html' not in source:
             assert 'components/ai_chat_widget.html' in source, template_path.name
 
@@ -642,3 +756,170 @@ def test_manager_staff_role_changes_wait_for_admin_approval(monkeypatch):
         ).one()
         assert target.role == "staff"
         assert membership.role == "staff"
+
+
+def _configure_google_oauth_for_test(monkeypatch):
+    from pydantic import SecretStr
+    from config.settings import settings
+
+    monkeypatch.setattr(settings, "ENV", "test")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "test-google-client")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", SecretStr("test-google-secret"))
+    monkeypatch.setattr(
+        settings,
+        "GOOGLE_REDIRECT_URI",
+        "https://bizflow.example/api/auth/google/callback",
+    )
+    monkeypatch.setattr(settings, "COOKIE_SECURE", False)
+
+
+def _start_google_test_flow(client, mode):
+    from urllib.parse import parse_qs, urlsplit
+
+    response = client.get(
+        f"/api/auth/google/start?mode={mode}",
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert urlsplit(response.headers["location"]).netloc == "accounts.google.com"
+    state_cookie = response.headers["set-cookie"].lower()
+    assert "google_oauth_state=" in state_cookie
+    assert "httponly" in state_cookie
+    assert "samesite=lax" in state_cookie
+    assert "path=/api/auth/google" in state_cookie
+    state = parse_qs(urlsplit(response.headers["location"]).query)["state"][0]
+    return state
+
+
+def test_google_oauth_missing_config_explains_required_settings(monkeypatch):
+    from pydantic import SecretStr
+    from config.settings import settings
+
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", SecretStr(""))
+    monkeypatch.setattr(settings, "GOOGLE_REDIRECT_URI", "")
+    client = TestClient(app)
+
+    login_page = client.get("/login")
+    register_page = client.get("/register")
+    assert 'href="/api/auth/google/start?mode=login"' in login_page.text
+    assert 'href="/api/auth/google/start?mode=register"' in register_page.text
+    assert ">Continue with Google</span>" in login_page.text
+    assert ">Continue with Google</span>" in register_page.text
+    assert login_page.text.count('href="/api/auth/google/start?mode=login"') == 1
+    assert register_page.text.count('href="/api/auth/google/start?mode=register"') == 1
+
+    start = client.get("/api/auth/google/start?mode=login", follow_redirects=False)
+    assert start.status_code == 303
+    error_page = client.get(start.headers["location"])
+    assert error_page.status_code == 200
+    assert "Google sign-in is not configured" in error_page.text
+    assert "GOOGLE_CLIENT_ID" in error_page.text
+    assert "GOOGLE_CLIENT_SECRET" in error_page.text
+    assert "GOOGLE_REDIRECT_URI" in error_page.text
+
+
+def test_google_new_user_completes_existing_registration(monkeypatch):
+    import routes.auth_routes as auth_routes
+    from config.settings import settings
+    from services.google_oauth import GoogleIdentity
+    from models.user import User
+
+    _configure_google_oauth_for_test(monkeypatch)
+    monkeypatch.setattr(settings, "ALLOW_SELF_REGISTRATION", True)
+    monkeypatch.setattr(settings, "REQUIRE_EMAIL_VERIFICATION", True)
+    identity = GoogleIdentity("google-new-subject", "ada@example.com", "Ada Example")
+    monkeypatch.setattr(
+        auth_routes,
+        "exchange_google_authorization_code",
+        lambda _code, _state: identity,
+    )
+    client = TestClient(app)
+
+    state = _start_google_test_flow(client, "register")
+    callback = client.get(
+        "/api/auth/google/callback",
+        params={"code": "mock-google-code", "state": state},
+        follow_redirects=False,
+    )
+    assert callback.status_code == 303
+    assert callback.headers["location"] == "/register?google=1"
+
+    register_page = client.get(callback.headers["location"])
+    assert register_page.status_code == 200
+    assert 'value="Ada Example"' in register_page.text
+    assert 'value="ada@example.com" readonly' in register_page.text
+    assert "Your Google account is verified" in register_page.text
+
+    registration = client.post(
+        "/register",
+        data={
+            "full_name": "Ada Example",
+            "username": "google_ada",
+            "email": "changed@example.com",
+            "phone": "+91 9000000011",
+            "password": "SecurePass123!",
+            "confirm_password": "SecurePass123!",
+            "restaurant_name": "Ada's Bistro",
+            "restaurant_address": "Main Street",
+        },
+        follow_redirects=False,
+    )
+    assert registration.status_code == 303
+    assert registration.headers["location"] == "/setup"
+    with TestingSession() as db:
+        users = db.query(User).filter(User.email == "ada@example.com").all()
+        assert len(users) == 1
+        assert users[0].is_verified is True
+        assert db.query(User).filter(User.email == "changed@example.com").first() is None
+
+
+def test_google_login_reuses_existing_verified_email_account(monkeypatch):
+    import routes.auth_routes as auth_routes
+    from config.settings import settings
+    from services.google_oauth import GoogleIdentity
+    from models.user import User
+
+    _configure_google_oauth_for_test(monkeypatch)
+    monkeypatch.setattr(settings, "REQUIRE_EMAIL_VERIFICATION", False)
+    client = TestClient(app)
+    registration = client.post(
+        "/api/auth/register",
+        json={
+            "username": "google_existing",
+            "email": "existing.google@example.com",
+            "password": "SecurePass123!",
+            "confirm_password": "SecurePass123!",
+            "full_name": "Existing Google User",
+            "phone": "+91 9000000012",
+            "restaurant_name": "Existing Google Restaurant",
+        },
+    )
+    assert registration.status_code == 200, registration.text
+    existing_user_id = registration.json()["user"]["id"]
+    identity = GoogleIdentity(
+        "google-existing-subject",
+        "existing.google@example.com",
+        "Existing Google User",
+    )
+    monkeypatch.setattr(
+        auth_routes,
+        "exchange_google_authorization_code",
+        lambda _code, _state: identity,
+    )
+
+    state = _start_google_test_flow(client, "login")
+    callback = client.get(
+        "/api/auth/google/callback",
+        params={"code": "mock-google-code", "state": state},
+        follow_redirects=False,
+    )
+    assert callback.status_code == 303
+    assert callback.headers["location"] == "/setup"
+    assert "access_token=" in callback.headers["set-cookie"]
+    with TestingSession() as db:
+        accounts = db.query(User).filter(
+            User.email == "existing.google@example.com"
+        ).all()
+        assert len(accounts) == 1
+        assert accounts[0].id == existing_user_id

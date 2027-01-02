@@ -30,14 +30,29 @@
   }
 
   /* ---- theme ---- */
-  function getTheme() { return localStorage.getItem('uh-theme') || 'dark'; }
-  function setTheme(t) {
+  function getTheme() {
+    return localStorage.getItem('uh-theme')
+      || localStorage.getItem('bizflow-landing-theme')
+      || 'dark';
+  }
+  function setTheme(t, persist) {
+    t = t === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem('uh-theme', t);
+    if (persist !== false) localStorage.setItem('uh-theme', t);
     var b = document.getElementById('uh-theme-btn');
-    if (b) b.innerHTML = t === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
+    if (b) {
+      var label = t === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+      b.innerHTML = t === 'light' ? '\uD83C\uDF19' : '\u2600\uFE0F';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+    }
   }
   setTheme(getTheme());
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'uh-theme' || event.key === null) {
+      setTheme(event.newValue === 'light' ? 'light' : 'dark', false);
+    }
+  });
 
   /* ---- build drawer ---- */
   function buildDrawer() {
@@ -251,6 +266,8 @@
     );
     b.id = 'uh-theme-btn';
     b.type = 'button';
+    b.setAttribute('aria-label', getTheme() === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+    b.title = b.getAttribute('aria-label');
     b.addEventListener('click', function () {
       setTheme(getTheme() === 'light' ? 'dark' : 'light');
     });

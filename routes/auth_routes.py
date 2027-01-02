@@ -41,6 +41,17 @@ from schemas.auth import (
     UserOut,
     VerifyAccountRequest,
 )
+from services.google_oauth import (
+    GoogleIdentity,
+    GoogleOAuthError,
+    OAUTH_STATE_MAX_AGE,
+    PENDING_IDENTITY_MAX_AGE,
+    create_google_authorization_request,
+    create_google_pending_identity,
+    exchange_google_authorization_code,
+    read_google_pending_identity,
+    validate_google_authorization_state,
+)
 from utils.audit import log_audit
 from utils.rate_limit import client_ip, rate_limiter
 from utils.security import (
@@ -58,6 +69,8 @@ templates = Jinja2Templates(directory="templates")
 
 COOKIE_NAME = "access_token"
 REFRESH_COOKIE_NAME = "refresh_token"
+GOOGLE_STATE_COOKIE_NAME = "google_oauth_state"
+GOOGLE_PENDING_COOKIE_NAME = "google_pending_identity"
 DEFAULT_COOKIE_AGE = 60 * 60 * 24  # 1 day
 REMEMBER_COOKIE_AGE = 60 * 60 * 24 * 30  # 30 days
 REFRESH_COOKIE_AGE = 60 * 60 * 24 * settings.REFRESH_TOKEN_EXPIRE_DAYS
@@ -145,6 +158,87 @@ def _set_refresh_cookie(response: Response, request: Request, token: str) -> Non
         secure=_is_cookie_secure(request),
         path="/",
     )
+
+
+def _delete_google_oauth_cookies(response: Response, request: Request) -> None:
+    response.delete_cookie(
+        key=GOOGLE_STATE_COOKIE_NAME,
+        path="/api/auth/google",
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+    )
+    response.delete_cookie(
+        key=GOOGLE_PENDING_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+    )
+
+
+def _delete_google_state_cookie(response: Response, request: Request) -> None:
+    response.delete_cookie(
+        key=GOOGLE_STATE_COOKIE_NAME,
+        path="/api/auth/google",
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+    )
+
+
+def _delete_google_pending_cookie(response: Response, request: Request) -> None:
+    response.delete_cookie(
+        key=GOOGLE_PENDING_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+    )
+
+
+def _google_auth_page_redirect(mode: str, error: str) -> RedirectResponse:
+    page = "/register" if mode == "register" else "/login"
+    return RedirectResponse(
+        url=page + "?" + urlencode({"error": error}),
+        status_code=303,
+    )
+
+
+def _complete_google_login(request: Request, db: Session, user: User) -> Response:
+    if not getattr(user, "is_active", True):
+        return _google_auth_page_redirect("login", "This account has been deactivated.")
+
+    next_url = role_home(user)
+    if getattr(user, "is_super_admin", False):
+        _establish_authenticated_user_context(db, user)
+        next_url = "/admin"
+    else:
+        rest = db.query(Restaurant).filter(Restaurant.tenant_id == get_tenant_id(user)).first()
+        if rest and (getattr(rest, "status", "active") or "active").lower() == "suspended":
+            return _google_auth_page_redirect("login", "This restaurant account is suspended.")
+        if (
+            rest
+            and (getattr(user, "role", "") or "").lower() == "owner"
+            and not getattr(rest, "setup_completed", False)
+        ):
+            next_url = "/setup"
+        try:
+            _establish_authenticated_user_context(db, user)
+        except HTTPException:
+            return _google_auth_page_redirect("login", "No active restaurant membership is available.")
+
+    user.is_verified = True
+    user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.commit()
+
+    token = _issue_session_token(user)
+    refresh_token = _issue_refresh_token(user)
+    log_audit(db, "GOOGLE_LOGIN_SUCCESS", user=user, resource="user", resource_id=user.id, request=request)
+    response = RedirectResponse(url=next_url, status_code=303)
+    _set_auth_cookie(response, request, token, DEFAULT_COOKIE_AGE)
+    _set_refresh_cookie(response, request, refresh_token)
+    return response
 
 
 def _session_token_data(user: User) -> dict:
@@ -332,7 +426,7 @@ def login_page(request: Request, current_user: Optional[User] = Depends(get_curr
         request=request,
         name="login.html",
         context={
-            "error": None,
+            "error": request.query_params.get("error"),
             "registered": request.query_params.get("registered") == "1",
             "email": request.query_params.get("email", ""),
         },
@@ -344,11 +438,126 @@ def register_page(request: Request, current_user: Optional[User] = Depends(get_c
     if current_user:
         return RedirectResponse("/dashboard", status_code=302)
 
-    return templates.TemplateResponse(
+    google_identity = read_google_pending_identity(
+        request.cookies.get(GOOGLE_PENDING_COOKIE_NAME)
+    )
+    form = None
+    if google_identity:
+        form = {
+            "full_name": google_identity.full_name,
+            "email": google_identity.email,
+        }
+    response = templates.TemplateResponse(
         request=request,
         name="register.html",
-        context={"error": None},
+        context={
+            "error": request.query_params.get("error"),
+            "form": form,
+            "google_email": google_identity.email if google_identity else None,
+            "google_notice": (
+                "Your Google account is verified. Complete the details below to create your BizFlow account."
+                if google_identity and request.query_params.get("google") == "1"
+                else None
+            ),
+        },
     )
+    if request.cookies.get(GOOGLE_PENDING_COOKIE_NAME) and not google_identity:
+        _delete_google_pending_cookie(response, request)
+    return response
+
+
+@router.get("/api/auth/google/start", include_in_schema=False)
+def google_auth_start(request: Request, mode: str = "login"):
+    rate_limiter.check(f"google-oauth-start:{client_ip(request)}", max_requests=10, window_seconds=300)
+    try:
+        authorization_url, state_cookie = create_google_authorization_request(mode)
+    except GoogleOAuthError as exc:
+        return _google_auth_page_redirect(mode, str(exc))
+
+    response = RedirectResponse(url=authorization_url, status_code=302)
+    _delete_google_pending_cookie(response, request)
+    response.set_cookie(
+        key=GOOGLE_STATE_COOKIE_NAME,
+        value=state_cookie,
+        max_age=OAUTH_STATE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+        path="/api/auth/google",
+    )
+    return response
+
+
+@router.get("/api/auth/google/callback", include_in_schema=False)
+def google_auth_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    rate_limiter.check(f"google-oauth-callback:{client_ip(request)}", max_requests=20, window_seconds=300)
+    try:
+        flow_state = validate_google_authorization_state(
+            request.cookies.get(GOOGLE_STATE_COOKIE_NAME),
+            state,
+        )
+    except GoogleOAuthError as exc:
+        response = _google_auth_page_redirect("login", str(exc))
+        _delete_google_state_cookie(response, request)
+        return response
+
+    if error:
+        message = (
+            "Google sign-in was cancelled."
+            if error == "access_denied"
+            else "Google sign-in could not be completed. Please try again."
+        )
+        response = _google_auth_page_redirect(flow_state.mode, message)
+        _delete_google_state_cookie(response, request)
+        return response
+    if not code:
+        response = _google_auth_page_redirect(
+            flow_state.mode,
+            "Google did not return an authorization code. Please try again.",
+        )
+        _delete_google_state_cookie(response, request)
+        return response
+
+    try:
+        identity = exchange_google_authorization_code(code, flow_state)
+    except GoogleOAuthError as exc:
+        response = _google_auth_page_redirect(flow_state.mode, str(exc))
+        _delete_google_state_cookie(response, request)
+        return response
+
+    set_pg_auth_lookup(db)
+    user = db.query(User).filter(func.lower(User.email) == identity.email).first()
+    if user:
+        response = _complete_google_login(request, db, user)
+        _delete_google_oauth_cookies(response, request)
+        return response
+
+    if not settings.ALLOW_SELF_REGISTRATION:
+        response = _google_auth_page_redirect(
+            flow_state.mode,
+            "No BizFlow account uses this Google email, and public registration is disabled.",
+        )
+        _delete_google_state_cookie(response, request)
+        return response
+
+    response = RedirectResponse(url="/register?google=1", status_code=303)
+    response.set_cookie(
+        key=GOOGLE_PENDING_COOKIE_NAME,
+        value=create_google_pending_identity(identity),
+        max_age=PENDING_IDENTITY_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=_is_cookie_secure(request),
+        path="/",
+    )
+    _delete_google_state_cookie(response, request)
+    return response
 
 
 @router.get("/forgot-password", response_class=HTMLResponse, include_in_schema=False)
@@ -501,98 +710,113 @@ def register_form(
 ):
     rate_limiter.check(f"register:{client_ip(request)}", max_requests=10, window_seconds=300)
     set_pg_auth_lookup(db)
+    google_identity = read_google_pending_identity(
+        request.cookies.get(GOOGLE_PENDING_COOKIE_NAME)
+    )
+    if google_identity:
+        email = google_identity.email
 
-    if not settings.ALLOW_SELF_REGISTRATION:
+    def render_register_error(message: str, status_code: int, form_data: Optional[dict] = None):
+        form_values = dict(form_data or {})
+        google_email = google_identity.email if google_identity else None
+        if google_identity:
+            form_values["email"] = google_identity.email
+            form_values.setdefault("full_name", full_name)
         return templates.TemplateResponse(
             request=request,
             name="register.html",
-            context={"error": "Public registration is disabled. Contact your administrator."},
-            status_code=403,
+            context={
+                "error": message,
+                "form": form_values,
+                "google_email": google_email,
+                "google_notice": (
+                    "Your Google account is verified. Complete the details below to create your BizFlow account."
+                    if google_identity
+                    else None
+                ),
+            },
+            status_code=status_code,
+        )
+
+    if not settings.ALLOW_SELF_REGISTRATION:
+        return render_register_error(
+            "Public registration is disabled. Contact your administrator.",
+            403,
         )
 
     if password != confirm_password:
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Passwords do not match", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Passwords do not match",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     password_error = _password_strength_error(password)
     if password_error:
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": password_error, "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            password_error,
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     if not full_name.strip():
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Owner name is required", "form": {"username": username, "email": email}},
-            status_code=400,
+        return render_register_error(
+            "Owner name is required",
+            400,
+            {"username": username, "email": email},
         )
 
     if not restaurant_name.strip():
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Restaurant name is required", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Restaurant name is required",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     clean_phone = _normalize_phone(phone)
     if not _PHONE_RE.match(phone or "") or len(clean_phone) < 7:
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Valid phone number is required", "form": {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name}},
-            status_code=400,
+        return render_register_error(
+            "Valid phone number is required",
+            400,
+            {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name},
         )
 
     clean_email = email.strip().lower()
     clean_username = username.strip()
 
     if not _EMAIL_RE.match(clean_email):
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Invalid email address", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Invalid email address",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     if not _USERNAME_RE.match(clean_username):
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Username must be 3-50 characters (letters, numbers, _, ., -)", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Username must be 3-50 characters (letters, numbers, _, ., -)",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     if db.query(User).filter(User.email.ilike(clean_email)).first():
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Email already registered", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Email already registered",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     if db.query(User).filter(User.username == clean_username).first():
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Username already taken", "form": {"username": username, "email": email, "full_name": full_name}},
-            status_code=400,
+        return render_register_error(
+            "Username already taken",
+            400,
+            {"username": username, "email": email, "full_name": full_name},
         )
 
     if db.query(User).filter(User.phone == clean_phone).first() or db.query(Restaurant).filter(Restaurant.phone == clean_phone).first():
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Phone number already registered", "form": {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name}},
-            status_code=400,
+        return render_register_error(
+            "Phone number already registered",
+            400,
+            {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name},
         )
 
     try:
@@ -607,32 +831,37 @@ def register_form(
             restaurant_name=restaurant_name,
             restaurant_address=restaurant_address,
         )
+        if google_identity:
+            owner.is_verified = True
+            db.commit()
         log_audit(db, "RESTAURANT_OWNER_REGISTERED", user=owner, resource="restaurant", resource_id=owner.tenant_id, request=request)
-        if settings.REQUIRE_EMAIL_VERIFICATION:
+        if settings.REQUIRE_EMAIL_VERIFICATION and not owner.is_verified:
             query = urlencode({"registered": "1", "email": clean_email})
-            return RedirectResponse(f"/login?{query}", status_code=303)
+            response = RedirectResponse(f"/login?{query}", status_code=303)
+            if google_identity:
+                _delete_google_pending_cookie(response, request)
+            return response
         token = _issue_session_token(owner)
         refresh_token = _issue_refresh_token(owner)
         response = RedirectResponse("/setup", status_code=303)
         _set_auth_cookie(response, request, token, DEFAULT_COOKIE_AGE)
         _set_refresh_cookie(response, request, refresh_token)
+        if google_identity:
+            _delete_google_pending_cookie(response, request)
         return response
     except IntegrityError:
         db.rollback()
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Email or username already registered", "form": {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name, "restaurant_address": restaurant_address}},
-            status_code=400,
+        return render_register_error(
+            "Email or username already registered",
+            400,
+            {"username": username, "email": email, "full_name": full_name, "restaurant_name": restaurant_name, "restaurant_address": restaurant_address},
         )
     except Exception:
         db.rollback()
         logger.exception("Registration failed")
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={"error": "Registration failed. Please try again."},
-            status_code=500,
+        return render_register_error(
+            "Registration failed. Please try again.",
+            500,
         )
 
 

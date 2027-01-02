@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "bizflow-chat-preview",
+      "displayName": "Bizflow Chatbot Preview",
+      "description": "Shows the modern glass chatbot design in dark and light themes.",
+      "actions": [
+        {
+          "name": "set_theme",
+          "description": "Changes the preview theme.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "theme": {
+                "type": "string",
+                "enum": ["dark", "light"]
+              }
+            },
+            "required": ["theme"]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -5,10 +5,31 @@
      data-user-id="{{ user.id if user else '' }}"
      data-page="{{ request.url.path if request is defined else '' }}">
   <button id="bizflow-ai-launcher" class="bizflow-ai-launcher" type="button" aria-label="Open Bizflow AI assistant" aria-expanded="false" aria-controls="bizflow-ai-panel">
-    <canvas id="bizflow-ai-robot-canvas" class="bizflow-ai-robot-canvas" aria-label="3D Bizflow AI robot assistant" role="img"></canvas>
+    <canvas id="bizflow-ai-robot-canvas" class="bizflow-ai-robot-canvas" aria-hidden="true"></canvas>
+    <span class="bizflow-ai-robot" aria-label="Bizflow AI assistant" role="img">
+      <span class="bizflow-ai-robot-antenna"></span>
+      <span class="bizflow-ai-robot-head">
+        <span class="bizflow-ai-robot-face">
+          <i></i><i></i>
+          <b></b>
+        </span>
+      </span>
+      <span class="bizflow-ai-robot-ear bizflow-ai-robot-ear--left"></span>
+      <span class="bizflow-ai-robot-ear bizflow-ai-robot-ear--right"></span>
+      <span class="bizflow-ai-robot-neck"></span>
+      <span class="bizflow-ai-robot-body">
+        <span class="bizflow-ai-robot-core"></span>
+      </span>
+      <span class="bizflow-ai-robot-arm bizflow-ai-robot-arm--left"></span>
+      <span class="bizflow-ai-robot-arm bizflow-ai-robot-arm--right"></span>
+    </span>
     <span class="bizflow-ai-launcher-label">BIZFLOW AI</span>
     <span class="bizflow-ai-launcher-status" aria-hidden="true"></span>
   </button>
+  <div id="bizflow-ai-greeting" class="bizflow-ai-greeting" role="status" hidden>
+    <span class="bizflow-ai-greeting-text">Hello! I'm your BizFlow AI Assistant. How can I help you today?</span>
+    <button id="bizflow-ai-greeting-dismiss" class="bizflow-ai-greeting-dismiss" type="button" aria-label="Dismiss greeting">×</button>
+  </div>
   <section id="bizflow-ai-panel" class="bizflow-ai-panel" aria-label="Bizflow AI assistant" aria-hidden="true" hidden>
     <header class="bizflow-ai-header">
       <div class="bizflow-ai-heading"><strong>Bizflow AI <span class="bizflow-ai-live-dot"></span></strong><span>{% if user %}Your page-aware business assistant · {{ (user.role or 'staff')|title }} access{% else %}Your Bizflow guide · Sign in for business data{% endif %}</span></div>
@@ -24,9 +45,15 @@
       <textarea id="bizflow-ai-question" rows="1" maxlength="1200" placeholder="{% if user %}Ask about this page…{% else %}Ask how Bizflow AI works…{% endif %}" required></textarea>
       <button id="bizflow-ai-send" type="submit" aria-label="Send question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5.5 16-3.2-6.8L4 12Zm7.3 1.2L20 4"/></svg></button>
     </form>
-    <div class="bizflow-ai-footnote">{% if user %}Answers use live data permitted for your role.{% else %}Sign in to unlock role-based business answers.{% endif %}</div>
+    <div class="bizflow-ai-footnote">
+      <span>{% if user %}Answers use live data permitted for your role.{% else %}Sign in to unlock role-based business answers.{% endif %}</span>
+      <a class="bizflow-ai-support-link" href="mailto:Uddeykoamer1611@gmail.com" aria-label="Email BizFlow customer support">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m3.5 5.5 6.5 5 6.5-5"/></svg>
+        Customer Support
+      </a>
+    </div>
   </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script src="/static/js/ai-chat.js?v=6" defer></script>
+<script src="/static/js/ai-chat.js?v=11" defer></script>
 <script type="module" src="/static/js/ai-robot-3d.js?v=4"></script>

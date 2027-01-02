@@ -7,16 +7,16 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>POS Terminal - Bizflow</title>
 	<link rel="stylesheet" href="/static/css/style.css">
-	<link rel="stylesheet" href="/static/css/pos.css?v=26">
+	<link rel="stylesheet" href="/static/css/pos.css?v=27">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
-  <link rel="stylesheet" href="/static/css/theme.css?v=1">
+  <link rel="stylesheet" href="/static/css/theme.css?v=2">
   <link rel="stylesheet" href="/static/css/desktop-layout.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/pos-mobile.css?v=1">
   <link rel="stylesheet" href="/static/css/staff-workflow.css?v=2">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/css/ai-chat.css?v=6">
+  <link rel="stylesheet" href="/static/css/ai-chat.css?v=12">
   <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
 </head>
 <body class="pos-page{% if open_order %} pos-existing-order{% endif %}" data-tax-percent="{{ tax_percent|default(5) }}">
@@ -149,7 +149,7 @@
 	</div>
 
 	{% include "components/payment_modal.html" %}
-	<script src="/static/js/app.js?v=46"></script>
+	<script src="/static/js/app.js?v=47"></script>
 	<script>window.POS_EXISTING_ORDER = {{ open_order|tojson }}; window.POS_STAFF_MODE = {{ 'true' if is_staff_role else 'false' }};</script>
 	<script src="/static/js/pos.js?v=22"></script>
 

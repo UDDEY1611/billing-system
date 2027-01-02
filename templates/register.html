@@ -16,13 +16,22 @@
     @keyframes foodFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-13px) rotate(3deg)}}@keyframes orbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ambientFloat{to{transform:translate(35px,-25px) scale(1.15)}}@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
     @media(max-width:1000px){.auth-shell{padding:16px;gap:14px}.food-panel{padding:28px 25px}.form-panel{padding:25px 18px}.form-card{padding:30px 24px}.hero-copy{margin-top:40px}.food-stage{min-height:270px}}
     @media(max-width:740px){.auth-shell{display:block;padding:12px;min-height:100vh}.food-panel{display:none}.form-panel{min-height:calc(100vh - 24px);padding:22px 14px;border-radius:22px}.form-card{padding:30px 23px;width:min(100%,460px)}.form-card h2{font-size:29px}.form-footer{margin-top:18px}}
+    @supports (min-height:100dvh){body,.auth-shell{min-height:100dvh}.food-panel,.form-panel{min-height:calc(100dvh - 60px)}}
+    @media(max-width:740px){@supports (min-height:100dvh){.auth-shell{min-height:100dvh}.form-panel{min-height:calc(100dvh - 24px)}}}
   </style>
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/css/ai-chat.css?v=6">
+  <link rel="stylesheet" href="/static/css/ai-chat.css?v=12">
+  <link rel="stylesheet" href="/static/css/auth-theme.css?v=5">
+  <script src="/static/js/auth-theme.js?v=2"></script>
   <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
   <style>.brand-logo{width:64px;height:52px;object-fit:contain;flex:none}.mobile-brand{display:none;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:0 0 18px}.mobile-brand img{width:58px;height:44px;object-fit:contain}@media(max-width:740px){.mobile-brand{display:flex}}</style>
 </head>
 <body>
+  <button class="auth-theme-toggle" id="auth-theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false" title="Switch to light theme">
+    <svg class="auth-theme-icon auth-theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+    <svg class="auth-theme-icon auth-theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.6 8.6 0 0 1 8.8 3.5 8.7 8.7 0 1 0 20.5 15.2Z"></path></svg>
+    <span class="auth-theme-label">Light mode</span>
+  </button>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="auth-shell register-shell">
     <section class="food-panel">
@@ -45,6 +54,7 @@
         <div class="form-kicker">JOIN BIZFLOW</div><h2>Build your account<span>.</span></h2>
         <p class="form-subtitle">Start managing your restaurant smarter.</p>
         {% if error %}<div style="color:red; margin-bottom:15px; font-size:14px;">{{ error }}</div>{% endif %}
+        {% if google_notice %}<div class="google-oauth-notice">{{ google_notice }}</div>{% endif %}
         
         <form method="POST" action="/register" class="auth-form">
           <label>Your name</label>
@@ -56,7 +66,7 @@
           <label>Username</label>
           <div class="input-wrap"><span><i class="fa-solid fa-at"></i></span><input name="username" type="text" placeholder="Choose a username" value="{{ form.username if form else '' }}" required></div>
           <label>Email address</label>
-          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="email" placeholder="you@restaurant.com" value="{{ form.email if form else '' }}" required></div>
+          <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="email" placeholder="you@restaurant.com" value="{{ form.email if form else '' }}" {% if google_email %}readonly aria-readonly="true"{% endif %} required></div>
           <label>Phone number</label>
           <div class="input-wrap"><span><i class="fa-solid fa-phone"></i></span><input name="phone" type="tel" placeholder="Your contact number" required></div>
           <label>Create password</label>
@@ -65,9 +75,14 @@
           <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="confirm_password" type="password" placeholder="Repeat your password" required></div>
           <button class="submit-btn" type="submit">Create restaurant account <i class="fa-solid fa-arrow-right"></i></button>
         </form>
+        {% set google_auth_mode = "register" %}
+        {% include "components/google_auth_option.html" %}
         <p class="switch-copy">Already have an account? <a href="/login">Sign in <i class="fa-solid fa-arrow-right"></i></a></p>
       </div>
-      <footer class="form-footer">© 2026 Bizflow <span>•</span> Built for better service</footer>
+      <footer class="form-footer">
+        © 2026 Bizflow <span>•</span> Built for better service
+        {% include "components/support_contact_links.html" %}
+      </footer>
     </section>
   </main>
 {% include "components/ai_chat_widget.html" %}

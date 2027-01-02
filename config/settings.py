@@ -54,13 +54,16 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-6.1-terra"
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     GEMINI_API_KEY: SecretStr = SecretStr("")
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_API_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
-    AI_CHAT_TIMEOUT_SECONDS: int = Field(default=30, ge=5, le=90)
+    AI_CHAT_TIMEOUT_SECONDS: int = Field(default=20, ge=5, le=90)
 
     SECRET_KEY: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30, gt=0, le=365)
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: SecretStr = SecretStr("")
+    GOOGLE_REDIRECT_URI: str = ""
     ALLOWED_ORIGINS: str = "http://localhost:8080,http://127.0.0.1:8080,http://localhost:8001,http://127.0.0.1:8001"
     COOKIE_SECURE: Optional[bool] = None
     ALLOW_SELF_REGISTRATION: bool = True

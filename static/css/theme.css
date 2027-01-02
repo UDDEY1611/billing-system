@@ -6,6 +6,7 @@
 /* ---------- Dark theme (default) ---------- */
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg:            #0b1220;
   --bg-page:       #0b1220;
   --bg-card:       #151c2c;
@@ -34,6 +35,7 @@
 
 /* ---------- Light theme ---------- */
 [data-theme="light"] {
+  color-scheme: light;
   --bg:            #f5f7fb;
   --bg-page:       #f5f7fb;
   --bg-card:       #ffffff;

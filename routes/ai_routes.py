@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, constr
 from sqlalchemy.orm import Session
 
@@ -6,11 +6,17 @@ from ai.forecasting import daily_revenue_forecast
 from ai.inventory import low_stock_and_reorder
 from ai.reports import ai_sales_report
 from ai.sales_assistant import sales_assistant
-from ai.rag_chat import ChatAccessDenied, ChatProviderUnavailable, generate_answer, retrieve_live_context
+from ai.rag_chat import (
+    ChatAccessDenied,
+    ChatProviderUnavailable,
+    generate_answer,
+    generate_public_answer,
+    retrieve_live_context,
+)
 from config.database import get_db
 from dependencies.auth import get_tenant_id, require_work_role
 from models.user import User
-from utils.rate_limit import rate_limiter
+from utils.rate_limit import client_ip, rate_limiter
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
@@ -20,6 +26,17 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=2, max_length=1200)
     page_context: str | None = Field(default=None, max_length=200)
     history: list[constr(max_length=300)] = Field(default_factory=list, max_length=6)
+
+
+@router.post("/public-chat")
+async def public_chat_endpoint(payload: ChatRequest, request: Request):
+    try:
+        rate_limiter.check(f"ai-public-chat:{client_ip(request)}", max_requests=10, window_seconds=60)
+        history = [str(item).strip()[:300] for item in payload.history if str(item).strip()]
+        answer = await generate_public_answer(payload.question, history[-4:])
+    except ChatProviderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {"answer": answer, "sources": [], "role": "guest"}
 
 
 @router.post("/chat")

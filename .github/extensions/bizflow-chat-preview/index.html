@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bizflow Chatbot Preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --accent: #8b7cf6;
+      --cyan: #62d7ef;
+      --text: #f7f8ff;
+      --muted: #aab2ce;
+      --page: #090d20;
+      --panel: rgba(22, 28, 58, .98);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 72% 18%, rgba(98, 215, 239, .10), transparent 22rem),
+        radial-gradient(circle at 20% 78%, rgba(139, 124, 246, .14), transparent 26rem),
+        linear-gradient(145deg, #090d20, #10162d 58%, #15152e);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    .preview-shell {
+      position: relative;
+      width: min(920px, calc(100vw - 32px));
+      height: min(660px, calc(100vh - 32px));
+    }
+    .preview-copy {
+      position: absolute;
+      left: 24px;
+      top: 26px;
+      z-index: 1;
+    }
+    .preview-copy h1 { margin: 0 0 7px; font-size: 26px; letter-spacing: -.03em; }
+    .preview-copy p { margin: 0; color: var(--muted); font-size: 13px; }
+    .theme-switch {
+      position: absolute;
+      right: 24px;
+      top: 24px;
+      z-index: 5;
+      display: flex;
+      padding: 4px;
+      gap: 3px;
+      border: 1px solid rgba(203, 195, 255, .14);
+      border-radius: 999px;
+      background: rgba(17, 22, 46, .86);
+      backdrop-filter: blur(14px);
+    }
+    .theme-switch button {
+      min-width: 64px;
+      height: 34px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-switch button.active {
+      background: linear-gradient(135deg, #9784f7, #6857d9);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(103, 81, 219, .22);
+    }
+    .chatbot {
+      position: absolute;
+      right: 20px;
+      bottom: 18px;
+      width: min(420px, calc(100% - 40px));
+      height: min(560px, calc(100% - 98px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(207, 199, 255, .18);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 92% 4%, rgba(112, 183, 224, .12), transparent 24%),
+        linear-gradient(145deg, rgba(22, 28, 58, .98), rgba(12, 17, 38, .96) 72%);
+      box-shadow: 0 30px 90px rgba(2, 6, 22, .64), 0 0 45px rgba(96, 82, 194, .12);
+      backdrop-filter: blur(24px) saturate(130%);
+    }
+    .chat-header {
+      min-height: 78px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 13px 12px 16px;
+      border-bottom: 1px solid rgba(198, 192, 255, .11);
+      background: radial-gradient(circle at 12% 0, rgba(139, 124, 246, .15), transparent 42%);
+    }
+    .assistant-title { flex: 1; }
+    .assistant-title strong { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+    .assistant-title span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #65efc1;
+      box-shadow: 0 0 10px rgba(101, 239, 193, .78);
+    }
+    .header-button {
+      height: 34px;
+      border: 1px solid rgba(203, 199, 255, .12);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .055);
+      color: #cbd0e7;
+      font: inherit;
+      cursor: pointer;
+    }
+    .header-button.clear { padding: 0 9px; font-size: 10px; font-weight: 700; }
+    .header-button.close { width: 34px; font-size: 22px; }
+    .messages {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      padding: 18px 14px 16px;
+    }
+    .message {
+      max-width: 88%;
+      padding: 11px 13px;
+      border: 1px solid rgba(175, 183, 255, .11);
+      border-radius: 16px 16px 16px 5px;
+      background: linear-gradient(145deg, rgba(43, 50, 87, .94), rgba(28, 35, 67, .96));
+      font-size: 13px;
+      line-height: 1.58;
+    }
+    .message.user {
+      align-self: flex-end;
+      border-radius: 16px 16px 5px 16px;
+      background: linear-gradient(135deg, rgba(129, 111, 226, .96), rgba(78, 117, 209, .94));
+      color: #fff;
+    }
+    .source-tags { display: flex; gap: 5px; margin-top: 9px; }
+    .source-tags span {
+      padding: 4px 8px;
+      border: 1px solid rgba(174, 166, 255, .16);
+      border-radius: 999px;
+      color: #c9cae2;
+      font-size: 10px;
+    }
+    .prompts { display: flex; flex-wrap: wrap; gap: 7px; }
+    .prompt {
+      padding: 8px 10px;
+      border: 1px solid rgba(164, 146, 255, .22);
+      border-radius: 999px;
+      background: rgba(117, 91, 229, .10);
+      color: #d8d4ff;
+      font-size: 11px;
+    }
+    .composer {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 11px 12px 9px;
+      border-top: 1px solid rgba(174, 166, 255, .11);
+      background: rgba(9, 13, 29, .78);
+    }
+    .composer-input {
+      flex: 1;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border: 1px solid rgba(179, 184, 229, .16);
+      border-radius: 15px;
+      background: rgba(27, 34, 62, .88);
+      color: #9297b2;
+      font-size: 13px;
+    }
+    .send {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 14px;
+      background: linear-gradient(140deg, #9784f7, #6857d9 68%, #4b7edc);
+      color: #fff;
+      font-size: 18px;
+    }
+    .footnote {
+      flex: 0 0 auto;
+      padding: 0 12px 10px;
+      background: rgba(9, 13, 29, .78);
+      color: #858da8;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --text: #18203a;
+      --muted: #656d8e;
+    }
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(circle at 72% 18%, rgba(98, 215, 239, .18), transparent 22rem),
+        radial-gradient(circle at 20% 78%, rgba(139, 124, 246, .12), transparent 26rem),
+        linear-gradient(145deg, #eef1fb, #f7f8fc 58%, #f3effb);
+    }
+    html[data-theme="light"] .theme-switch { background: rgba(250, 251, 255, .88); }
+    html[data-theme="light"] .chatbot {
+      border-color: rgba(109, 103, 171, .14);
+      background: linear-gradient(145deg, rgba(252, 252, 255, .98), rgba(243, 245, 252, .97));
+      color: #18203a;
+      box-shadow: 0 26px 75px rgba(31, 41, 88, .22);
+    }
+    html[data-theme="light"] .chat-header {
+      border-bottom-color: rgba(83, 77, 144, .11);
+      background: rgba(239, 241, 252, .86);
+    }
+    html[data-theme="light"] .header-button {
+      border-color: rgba(83, 77, 144, .13);
+      background: rgba(82, 82, 145, .05);
+      color: #555d7c;
+    }
+    html[data-theme="light"] .message {
+      border-color: rgba(92, 89, 155, .11);
+      background: linear-gradient(145deg, #f1f2fb, #e9edf8);
+      color: #202642;
+      box-shadow: 0 6px 16px rgba(36, 44, 94, .07);
+    }
+    html[data-theme="light"] .message.user {
+      background: linear-gradient(135deg, #7864db, #527be0);
+      color: #fff;
+    }
+    html[data-theme="light"] .source-tags span { color: #555b7a; border-color: rgba(83, 77, 144, .15); }
+    html[data-theme="light"] .prompt {
+      border-color: rgba(110, 91, 205, .18);
+      background: rgba(117, 91, 229, .06);
+      color: #5440ad;
+    }
+    html[data-theme="light"] .composer,
+    html[data-theme="light"] .footnote { background: rgba(244, 245, 251, .96); }
+    html[data-theme="light"] .composer { border-top-color: rgba(83, 77, 144, .11); }
+    html[data-theme="light"] .composer-input {
+      border-color: rgba(83, 77, 144, .17);
+      background: #fff;
+      color: #7a809b;
+    }
+    html[data-theme="light"] .footnote { color: #777d98; }
+
+    @media (max-width: 680px) {
+      .preview-copy { left: 18px; top: 18px; }
+      .preview-copy h1 { font-size: 20px; }
+      .preview-copy p { max-width: 180px; }
+      .theme-switch { right: 14px; top: 14px; }
+      .theme-switch button { min-width: 58px; }
+      .chatbot {
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        width: auto;
+        height: calc(100% - 82px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-shell" aria-label="Bizflow chatbot design preview">
+    <div class="preview-copy">
+      <h1>Bizflow AI</h1>
+      <p>Modern glass chatbot design</p>
+    </div>
+    <div class="theme-switch" aria-label="Preview theme">
+      <button type="button" data-theme-button="dark" class="active">Dark</button>
+      <button type="button" data-theme-button="light">Light</button>
+    </div>
+    <section class="chatbot" aria-label="Chatbot design preview">
+      <header class="chat-header">
+        <div class="assistant-title">
+          <strong>Bizflow AI <i class="live-dot" aria-hidden="true"></i></strong>
+          <span>Your page-aware business assistant · Manager access</span>
+        </div>
+        <button class="header-button clear" type="button">Clear</button>
+        <button class="header-button close" type="button" aria-label="Close preview">×</button>
+      </header>
+      <div class="messages" role="log" aria-live="polite">
+        <div class="message">Hi Alex. I’m here to help with the live information on your Bizflow pages.</div>
+        <div class="prompts">
+          <span class="prompt">Explain today’s sales</span>
+          <span class="prompt">What needs attention?</span>
+          <span class="prompt">Summarize open orders</span>
+        </div>
+        <div class="message user">Summarize today’s sales</div>
+        <div class="message">
+          Today, 128 bills generated 42,560.00 in revenue. The average order value is 332.50.
+          <div class="source-tags">
+            <span>Sales report</span>
+            <span>Live dashboard</span>
+          </div>
+        </div>
+      </div>
+      <form class="composer" onsubmit="return false">
+        <div class="composer-input">Ask about this page…</div>
+        <button class="send" type="button" aria-label="Send">↑</button>
+      </form>
+      <div class="footnote">Answers use live data permitted for your role.</div>
+    </section>
+  </main>
+  <script>
+    async function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      document.querySelectorAll('[data-theme-button]').forEach((button) => {
+        button.classList.toggle('active', button.dataset.themeButton === theme);
+      });
+    }
+
+    async function setTheme(theme) {
+      await applyTheme(theme);
+      await fetch('/api/theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme })
+      });
+    }
+
+    document.querySelectorAll('[data-theme-button]').forEach((button) => {
+      button.addEventListener('click', () => setTheme(button.dataset.themeButton));
+    });
+
+    fetch('/api/state')
+      .then((response) => response.json())
+      .then((state) => applyTheme(state.theme))
+      .catch(() => applyTheme('dark'));
+  </script>
+</body>
+</html>
