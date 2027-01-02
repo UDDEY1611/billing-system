@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manager approvals — Bizflow</title><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/mobile.css?v=36"><link rel="stylesheet" href="/static/css/theme.css"><link rel="stylesheet" href="/static/css/desktop-layout.css"><link rel="stylesheet" href="/static/css/pos-theme.css">  <link rel="stylesheet" href="/static/css/mobile.css?v=36">
+﻿<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manager approvals â€” Bizflow</title><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/mobile.css?v=36"><link rel="stylesheet" href="/static/css/theme.css"><link rel="stylesheet" href="/static/css/desktop-layout.css"><link rel="stylesheet" href="/static/css/pos-theme.css">  <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="stylesheet" href="/static/css/ai-chat.css?v=12">
   <link rel="icon" type="image/png" href="/static/icons/app-icon-192.png">
@@ -16,8 +16,8 @@
           <td><code>{{ item.method }}</code> {{ item.path }}</td>
           <td><pre style="max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</pre></td>
           <td>{{ item.status }}</td>
-          <td>{{ item.reviewed_at or '—' }}</td>
-          <td>{% if item.status == 'pending' %}<button class="btn btn-primary btn-sm" type="button" onclick="decideApproval({{ item.id }}, true)">Approve &amp; apply</button> <button class="btn btn-danger btn-sm" type="button" onclick="decideApproval({{ item.id }}, false)">Reject</button>{% else %}{{ item.reviewer_note or '—' }}{% endif %}</td>
+          <td>{{ item.reviewed_at or 'â€”' }}</td>
+          <td>{% if item.status == 'pending' %}<button class="btn btn-primary btn-sm" type="button" onclick="decideApproval({{ item.id }}, true)">Approve &amp; apply</button> <button class="btn btn-danger btn-sm" type="button" onclick="decideApproval({{ item.id }}, false)">Reject</button>{% else %}{{ item.reviewer_note or 'â€”' }}{% endif %}</td>
         </tr>
       {% else %}<tr><td colspan="7">No manager change requests yet.</td></tr>{% endfor %}
       </tbody>
@@ -29,7 +29,7 @@ async function decideApproval(id, approve) {
   const action = approve ? 'approve and apply' : 'reject';
   if (!confirm('Are you sure you want to ' + action + ' this manager change?')) return;
   const status = document.getElementById('approval-status');
-  status.textContent = 'Processing request…';
+  status.textContent = 'Processing requestâ€¦';
   try {
     const response = await fetch('/api/approvals/' + id + '/decision', {
       method: 'POST', headers: {'Content-Type':'application/json'},
@@ -43,3 +43,4 @@ async function decideApproval(id, approve) {
 </script>
   <script src="/static/js/app.js?v=47"></script>
 </body></html>
+

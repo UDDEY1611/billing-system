@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orders — Bizflow</title>
+  <title>Orders â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/orders.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
@@ -24,10 +24,10 @@
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">📋 Orders</span>
+        <span class="card-title">ðŸ“‹ Orders</span>
         <div>
           <button class="btn btn-danger" style="margin-right:8px;" onclick="promptClearAll()">Clear All Orders</button>
-          <a href="/orders/pos" class="btn btn-primary">⚡ New POS Order</a>
+          <a href="/orders/pos" class="btn btn-primary">âš¡ New POS Order</a>
         </div>
       </div>
 
@@ -50,21 +50,21 @@
             <tr>
               <td>{{ loop.index }}</td>
               <td><strong>#{{ o.id }}</strong></td>
-              <td>{{ o.customer.name if o.customer else '—' }}</td>
-              <td>{{ o.table.table_number if o.table else '—' }}</td>
+              <td>{{ o.customer.name if o.customer else 'â€”' }}</td>
+              <td>{{ o.table.table_number if o.table else 'â€”' }}</td>
               <td>
                 {% if o.status == 'completed' %}
-                  <span class="badge badge-success">✓ {{ o.status }}</span>
+                  <span class="badge badge-success">âœ“ {{ o.status }}</span>
                 {% elif o.status == 'pending' %}
-                  <span class="badge badge-warning">⏳ {{ o.status }}</span>
+                  <span class="badge badge-warning">â³ {{ o.status }}</span>
                 {% elif o.status == 'cancelled' %}
-                  <span class="badge badge-danger">✗ {{ o.status }}</span>
+                  <span class="badge badge-danger">âœ— {{ o.status }}</span>
                 {% else %}
                   <span class="badge badge-info">{{ o.status }}</span>
                 {% endif %}
               </td>
-              <td><strong>₹{{ '%.2f'|format(o.total_amount) }}</strong></td>
-              <td>{{ o.created_at.strftime('%d %b %Y, %I:%M %p') if o.created_at else '—' }}</td>
+              <td><strong>â‚¹{{ '%.2f'|format(o.total_amount) }}</strong></td>
+              <td>{{ o.created_at.strftime('%d %b %Y, %I:%M %p') if o.created_at else 'â€”' }}</td>
               <td>
                 <button class="btn btn-secondary btn-sm" style="margin-right:4px;" type="button" onclick="viewOrderDetails({{ o.id }})">Details</button>
                 <button class="btn btn-danger btn-sm" type="button" onclick="promptDeleteOrder({{ o.id }})">Delete</button>

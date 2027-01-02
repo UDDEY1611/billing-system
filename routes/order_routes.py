@@ -1,4 +1,4 @@
-import html as _html
+﻿import html as _html
 from datetime import datetime, timezone
 from decimal import Decimal
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
@@ -359,7 +359,7 @@ def api_patch_order_status(
 
 
 @router.get("/api/recent")
-def api_recent_orders(limit: int = 5, db: Session = Depends(get_db), user: User = Depends(require_work_role("manager", "owner", "admin"))):
+def api_recent_orders(limit: int = 5, db: Session = Depends(get_db), user: User = Depends(require_work_role("cashier", "manager", "owner", "admin"))):
     safe_limit = max(1, min(limit, 50))
     orders = order_service.list_orders(db, limit=safe_limit, tenant_id=get_tenant_id(user))
     return [_serialize_order_summary(o) for o in orders]
@@ -833,7 +833,7 @@ def staff_history(date_from: str | None = None, date_to: str | None = None, staf
     if date_to:
         try: q = q.filter(Order.created_at < datetime.fromisoformat(date_to) + timedelta(days=1))
         except ValueError: raise HTTPException(400, "date_to must be YYYY-MM-DD")
-    return [{"id": o.id, "order_number": o.order_number, "staff_name": ((o.created_by_user.full_name or o.created_by_user.username) if o.created_by_user else "—"),
+    return [{"id": o.id, "order_number": o.order_number, "staff_name": ((o.created_by_user.full_name or o.created_by_user.username) if o.created_by_user else "â€”"),
         "staff_id": o.created_by, "table_number": o.table.table_number if o.table else None,
         "items": [{"name": i.item_name, "quantity": i.quantity, "notes": i.notes,
                    "added_at": i.added_at.isoformat() if i.added_at else None,
@@ -875,3 +875,4 @@ def staff_shifts(date_from: str | None = None, date_to: str | None = None, staff
             "tables_handled": len({o.table_id for o in orders if o.table_id is not None}),
             "orders_completed": sum(1 for o in orders if o.is_paid)})
     return output
+

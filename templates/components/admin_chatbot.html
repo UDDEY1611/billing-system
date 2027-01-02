@@ -1,0 +1,125 @@
+<!-- Role-Aware Floating AI Chatbot Widget (Visible to Everyone; Admin Features Strictly Server-Gated) -->
+<link rel="stylesheet" href="/static/css/admin-chatbot.css?v=2">
+
+<div id="admin-chatbot-root" class="admin-chatbot-root" data-chatbot-widget="true">
+  <!-- Floating Launcher Button -->
+  <button
+    type="button"
+    id="admin-chat-fab"
+    class="admin-chat-fab"
+    aria-label="Open AI Assistant"
+    aria-expanded="false"
+    aria-controls="admin-chat-panel"
+    title="AI Assistant"
+  >
+    <span class="admin-chat-fab-icon" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/>
+      </svg>
+    </span>
+    <span id="admin-chat-fab-label" class="admin-chat-fab-label">AI Help</span>
+  </button>
+
+  <!-- Chat Panel -->
+  <section
+    id="admin-chat-panel"
+    class="admin-chat-panel"
+    role="dialog"
+    aria-label="AI Business & Support Assistant"
+    aria-hidden="true"
+  >
+    <!-- Header -->
+    <header class="admin-chat-header">
+      <div class="admin-chat-header-info">
+        <div class="admin-chat-avatar" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="10" rx="2"/>
+            <circle cx="12" cy="5" r="2"/>
+            <path d="M12 7v4"/>
+            <line x1="8" y1="16" x2="8" y2="16"/>
+            <line x1="16" y1="16" x2="16" y2="16"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="admin-chat-title-row">
+            <h2 id="admin-chat-title" class="admin-chat-title">UH Billing Assistant</h2>
+            <span id="admin-chat-badge" class="admin-chat-badge">HELP</span>
+          </div>
+          <p id="admin-chat-subtitle" class="admin-chat-subtitle">Ask a question to get started</p>
+        </div>
+      </div>
+      <div class="admin-chat-header-actions">
+        <button
+          type="button"
+          id="admin-chat-expand"
+          class="admin-chat-icon-btn"
+          title="Expand / Restore"
+          aria-label="Toggle expanded view"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="admin-chat-clear"
+          class="admin-chat-icon-btn"
+          title="Clear chat"
+          aria-label="Clear chat"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="admin-chat-close"
+          class="admin-chat-icon-btn"
+          title="Close assistant"
+          aria-label="Close assistant"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Suggested Questions Bar -->
+    <div id="admin-chat-suggestions" class="admin-chat-suggestions" aria-label="Suggested questions"></div>
+
+    <!-- Messages Container -->
+    <div id="admin-chat-messages" class="admin-chat-messages" role="log" aria-live="polite"></div>
+
+    <!-- Input Form -->
+    <form id="admin-chat-form" class="admin-chat-form" autocomplete="off">
+      <input
+        type="text"
+        id="admin-chat-input"
+        class="admin-chat-input"
+        placeholder="Ask a question…"
+        maxlength="1000"
+        aria-label="Ask AI Assistant"
+        required
+      >
+      <button
+        type="submit"
+        id="admin-chat-send"
+        class="admin-chat-send"
+        aria-label="Send question"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </form>
+  </section>
+</div>
+
+<script src="/static/js/admin-chatbot.js?v=2" defer></script>

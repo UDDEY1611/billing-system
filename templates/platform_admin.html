@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Platform Administration — Bizflow</title>
+  <title>Platform Administration â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/dashboard.css">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,38 +23,38 @@
       <div class="welcome-text">
         <div class="welcome-greeting">Platform Super Admin Console</div>
         <div class="welcome-name">SaaS Tenant Governance</div>
-        <div class="welcome-date">Environment: {{ overview.environment }} · DB: {{ overview.database_health }} · Limiter: {{ overview.rate_limiter_backend }}</div>
+        <div class="welcome-date">Environment: {{ overview.environment }} Â· DB: {{ overview.database_health }} Â· Limiter: {{ overview.rate_limiter_backend }}</div>
       </div>
       <span class="btn btn-primary">Health: {{ overview.platform_health|upper }}</span>
     </div>
 
     <div class="stats-grid">
       <div class="stat-card" style="--card-accent: #f97316;">
-        <div class="stat-icon">🏪</div>
+        <div class="stat-icon">ðŸª</div>
         <div class="stat-label">Total Restaurants</div>
         <div class="stat-value">{{ overview.total_restaurants }}</div>
         <div class="stat-desc">{{ overview.pending_setup_restaurants }} awaiting setup completion</div>
       </div>
       <div class="stat-card" style="--card-accent: #10b981;">
-        <div class="stat-icon">✅</div>
+        <div class="stat-icon">âœ…</div>
         <div class="stat-label">Active Restaurants</div>
         <div class="stat-value">{{ overview.active_restaurants }}</div>
         <div class="stat-desc">Live billing enabled</div>
       </div>
       <div class="stat-card" style="--card-accent: #ef4444;">
-        <div class="stat-icon">⛔</div>
+        <div class="stat-icon">â›”</div>
         <div class="stat-label">Suspended Restaurants</div>
         <div class="stat-value">{{ overview.suspended_restaurants }}</div>
         <div class="stat-desc">Blocked at API & UI login</div>
       </div>
       <div class="stat-card" style="--card-accent: #06b6d4;">
-        <div class="stat-icon">👤</div>
+        <div class="stat-icon">ðŸ‘¤</div>
         <div class="stat-label">Owners & Staff</div>
         <div class="stat-value">{{ overview.total_owners }} / {{ overview.total_staff }}</div>
         <div class="stat-desc">Owners / Staff accounts</div>
       </div>
       <div class="stat-card" style="--card-accent: #8b5cf6;">
-        <div class="stat-icon">🧾</div>
+        <div class="stat-icon">ðŸ§¾</div>
         <div class="stat-label">Platform Volume</div>
         <div class="stat-value">{{ overview.total_bills }}</div>
         <div class="stat-desc">{{ overview.total_orders }} total orders</div>
@@ -86,7 +86,7 @@
               <td>#{{ r.id }}</td>
               <td><strong>{{ r.name }}</strong><br><small>{{ r.email or '' }}</small></td>
               <td><code>{{ r.tenant_id }}</code></td>
-              <td>{{ r.owner_username or '—' }}</td>
+              <td>{{ r.owner_username or 'â€”' }}</td>
               <td>{{ r.plan_code }} ({{ r.subscription_status }})</td>
               <td>{{ 'Completed' if r.setup_completed else 'Step ' ~ r.setup_step }}</td>
               <td>{{ r.staff_count }} / {{ r.bill_count }}</td>
@@ -161,3 +161,4 @@ async function toggleRestaurantStatus(id, nextStatus) {
   <script src="/static/js/app.js?v=47"></script>
 </body>
 </html>
+

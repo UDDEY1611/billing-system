@@ -234,6 +234,17 @@ def require_super_admin(user: User = Depends(require_login)) -> User:
     )
 
 
+def require_admin(user: User = Depends(require_login)) -> User:
+    """Strict guard for Admin-only endpoints (blocks staff, managers, cashiers, kitchen/KDS)."""
+    user_role = (getattr(user, "role", "") or "").lower()
+    if user_role in ("admin", "owner", "super_admin", "superadmin") and bool(getattr(user, "is_admin", False)):
+        return user
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied. Administrator privileges required.",
+    )
+
+
 def require_role(*roles):
     """Enforces restaurant-level RBAC. Owner / Admin always has full restaurant access."""
     def role_checker(user: User = Depends(require_login)) -> User:

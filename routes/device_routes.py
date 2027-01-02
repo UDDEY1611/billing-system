@@ -1,5 +1,6 @@
-"""Device & Peripheral management routes (tenant-isolated)."""
+﻿"""Device & Peripheral management routes (tenant-isolated)."""
 
+from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
@@ -10,6 +11,9 @@ from dependencies.auth import get_tenant_id, require_login, require_role, requir
 from models.restaurant import Restaurant
 from models.user import User
 from utils.receipt import format_receipt_80, format_receipt_58
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONFIG_FILE = BASE_DIR / "device_config.json"
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 templates = Jinja2Templates(directory="templates")
@@ -131,3 +135,4 @@ def test_print(
         "preview": slip,
         "escpos_bytes_sample": [27, 64, 27, 97, 1, 29, 86, 0],
     }
+

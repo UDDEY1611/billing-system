@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payments — Bizflow</title>
+  <title>Payments â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=2">
@@ -23,31 +23,31 @@
     {% include "components/navbar.html" %}
     <div class="content-body">
 
-      <!-- Payment summary by method — always visible, values from DB -->
+      <!-- Payment summary by method â€” always visible, values from DB -->
       {% set cash_row = (by_method | selectattr('method','equalto','cash') | list | first) %}
       {% set upi_row = (by_method | selectattr('method','equalto','upi') | list | first) %}
       {% set card_row = (by_method | selectattr('method','equalto','card') | list | first) %}
       <div class="stats-grid" style="margin-bottom: 28px;">
         <div class="stat-card">
-          <div class="stat-label">💵 CASH</div>
-          <div class="stat-value">₹{{ '%.2f'|format(cash_row.total if cash_row else 0) }}</div>
+          <div class="stat-label">ðŸ’µ CASH</div>
+          <div class="stat-value">â‚¹{{ '%.2f'|format(cash_row.total if cash_row else 0) }}</div>
           <div class="stat-desc">{{ cash_row.count if cash_row else 0 }} payment(s)</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">📱 UPI</div>
-          <div class="stat-value">₹{{ '%.2f'|format(upi_row.total if upi_row else 0) }}</div>
+          <div class="stat-label">ðŸ“± UPI</div>
+          <div class="stat-value">â‚¹{{ '%.2f'|format(upi_row.total if upi_row else 0) }}</div>
           <div class="stat-desc">{{ upi_row.count if upi_row else 0 }} payment(s)</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">💳 CARD</div>
-          <div class="stat-value">₹{{ '%.2f'|format(card_row.total if card_row else 0) }}</div>
+          <div class="stat-label">ðŸ’³ CARD</div>
+          <div class="stat-value">â‚¹{{ '%.2f'|format(card_row.total if card_row else 0) }}</div>
           <div class="stat-desc">{{ card_row.count if card_row else 0 }} payment(s)</div>
         </div>
       </div>
 
       <div class="content-card">
         <div class="card-header-bar">
-          <span class="card-title">💳 Payment Transactions</span>
+          <span class="card-title">ðŸ’³ Payment Transactions</span>
           <input type="text" id="payment-search-input" class="form-control" placeholder="Search by Order ID..."
             onkeyup="searchPayments()" style="width: 250px;">
         </div>
@@ -72,26 +72,26 @@
                 <td><strong>#{{ p.order_id }}</strong></td>
                 <td>
                   {% if p.method == 'cash' %}
-                  <span class="badge badge-success">💵 Cash</span>
+                  <span class="badge badge-success">ðŸ’µ Cash</span>
                   {% elif p.method == 'upi' %}
-                  <span class="badge badge-info">📱 UPI</span>
+                  <span class="badge badge-info">ðŸ“± UPI</span>
                   {% elif p.method == 'card' %}
-                  <span class="badge badge-info">💳 Card</span>
+                  <span class="badge badge-info">ðŸ’³ Card</span>
                   {% else %}
                   <span class="badge badge-muted">{{ p.method }}</span>
                   {% endif %}
                 </td>
-                <td><strong>₹{{ '%.2f'|format(p.amount) }}</strong></td>
+                <td><strong>â‚¹{{ '%.2f'|format(p.amount) }}</strong></td>
                 <td>
                   {% if p.status in ('completed', 'success') %}
-                  <span class="badge badge-success">✓ {{ p.status }}</span>
+                  <span class="badge badge-success">âœ“ {{ p.status }}</span>
                   {% elif p.status == 'pending' %}
-                  <span class="badge badge-warning">⏳ {{ p.status }}</span>
+                  <span class="badge badge-warning">â³ {{ p.status }}</span>
                   {% else %}
                   <span class="badge badge-danger">{{ p.status }}</span>
                   {% endif %}
                 </td>
-                <td>{{ p.created_at.strftime('%d %b %Y, %I:%M %p') if p.created_at else '—' }}</td>
+                <td>{{ p.created_at.strftime('%d %b %Y, %I:%M %p') if p.created_at else 'â€”' }}</td>
                 <td>
                   <button class="btn btn-danger btn-sm" onclick="promptDeletePayment({{ p.id }})">Delete</button>
                 </td>

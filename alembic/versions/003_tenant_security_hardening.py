@@ -223,7 +223,23 @@ def _grant_application_privileges(bind):
         return
     app_role = os.getenv("POSTGRES_APP_USER", "uh_pos_app")
     migration_role = os.getenv("POSTGRES_MIGRATION_USER", "uh_pos_migration")
-    op.execute(sa.text(f'REVOKE CREATE ON SCHEMA public FROM "{app_role}"'))
+    op.execute(sa.text(
+        f"""
+        DO $$
+        BEGIN
+            REVOKE CREATE ON SCHEMA public FROM "{app_role}";
+        EXCEPTION
+            WHEN insufficient_privilege THEN
+                IF has_schema_privilege('{app_role}', 'public', 'CREATE') THEN
+                    RAISE EXCEPTION 'Insufficient privilege to revoke CREATE on schema public from %; a database owner must run: REVOKE CREATE ON SCHEMA public FROM "%";', '{app_role}', '{app_role}'
+                        USING ERRCODE = '42501';
+                ELSE
+                    RAISE NOTICE 'CREATE on schema public already not held by % (managed PostgreSQL).', '{app_role}';
+                END IF;
+        END
+        $$;
+        """
+    ))
     op.execute(sa.text(f'GRANT USAGE ON SCHEMA public TO "{app_role}"'))
     op.execute(sa.text(f'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "{app_role}"'))
     op.execute(sa.text(f'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "{app_role}"'))

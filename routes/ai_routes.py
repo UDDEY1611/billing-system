@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+﻿from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, constr
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,7 @@ from ai.rag_chat import (
     retrieve_live_context,
 )
 from config.database import get_db
-from dependencies.auth import get_tenant_id, require_work_role
+from dependencies.auth import get_tenant_id, require_login, require_work_role
 from models.user import User
 from utils.rate_limit import client_ip, rate_limiter
 
@@ -62,7 +62,7 @@ async def chat_endpoint(
 @router.get("/sales-assistant")
 def sales_assistant_endpoint(
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "owner", "admin")),
+    user: User = Depends(require_login),
 ):
     return sales_assistant(db, get_tenant_id(user))
 
@@ -71,7 +71,7 @@ def sales_assistant_endpoint(
 def forecast_endpoint(
     days: int = Query(default=14, ge=7, le=90),
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "owner", "admin")),
+    user: User = Depends(require_login),
 ):
     return daily_revenue_forecast(db, get_tenant_id(user), days)
 
@@ -79,7 +79,7 @@ def forecast_endpoint(
 @router.get("/inventory-demand")
 def inventory_demand_endpoint(
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "owner", "admin")),
+    user: User = Depends(require_login),
 ):
     return low_stock_and_reorder(db, get_tenant_id(user))
 
@@ -87,6 +87,7 @@ def inventory_demand_endpoint(
 @router.get("/sales-report")
 def sales_report_endpoint(
     db: Session = Depends(get_db),
-    user: User = Depends(require_work_role("manager", "owner", "admin")),
+    user: User = Depends(require_login),
 ):
     return ai_sales_report(db, get_tenant_id(user))
+

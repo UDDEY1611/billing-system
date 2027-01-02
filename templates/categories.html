@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Categories — Bizflow</title>
+  <title>Categories â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=2">
@@ -23,7 +23,7 @@
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">📂 Categories</span>
+        <span class="card-title">ðŸ“‚ Categories</span>
         <button class="btn btn-primary" type="button" onclick="window.openAddCategoryModal()">+ Add Category</button>
       </div>
 
@@ -41,13 +41,13 @@
           <tbody id="categories-table-body">
             {% for c in categories %}
             <tr data-category-id="{{ c.id }}" id="category-row-{{ c.id }}">
-              <td>{{ loop.index }}</td><td class="row-thumb">{% if c.image_url %}<img src="{{ c.image_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">{% else %}<span style="color:var(--text-dim);font-size:11px;">—</span>{% endif %}</td>
+              <td>{{ loop.index }}</td><td class="row-thumb">{% if c.image_url %}<img src="{{ c.image_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">{% else %}<span style="color:var(--text-dim);font-size:11px;">â€”</span>{% endif %}</td>
               <td><strong class="cat-name">{{ c.name }}</strong></td>
-              <td class="cat-desc">{{ c.description or '—' }}</td>
+              <td class="cat-desc">{{ c.description or 'â€”' }}</td>
               <td>{{ c.items|length if c.items else 0 }}</td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCategory({{ c.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCategory({{ c.id }})">🗑 Delete</button>
+                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCategory({{ c.id }})">âœŽ Edit</button>
+                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCategory({{ c.id }})">ðŸ—‘ Delete</button>
               </td>
             </tr>
             {% else %}
@@ -70,7 +70,7 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title" id="category-modal-title">Add Category</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('category-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('category-modal')">âœ•</button>
     </div>
     <form id="category-form" onsubmit="window.saveCategory(event)">
       <input type="hidden" id="category-id" value="">
@@ -125,3 +125,4 @@
 </script>
 </body>
 </html>
+

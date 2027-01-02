@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Devices & Printers — Bizflow</title>
+  <title>Devices & Printers â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=2">
@@ -87,17 +87,17 @@
 
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
       <div>
-        <h1 style="font-size: 24px; font-weight: 800; color: #fff; margin: 0;">🖨️ Devices & Peripheral Printers</h1>
+        <h1 style="font-size: 24px; font-weight: 800; color: #fff; margin: 0;">ðŸ–¨ï¸ Devices & Peripheral Printers</h1>
         <p style="font-size: 13.5px; color: var(--text-muted, #94a3b8); margin-top: 4px;">
           Configure ESC/POS thermal printers (80mm/58mm), Bluetooth peripherals, cash drawers, and barcode scanners.
         </p>
       </div>
       <div style="display: flex; gap: 10px;">
         <button type="button" class="btn btn-secondary" onclick="scanBluetoothPeripherals()">
-          🔍 Scan Bluetooth
+          ðŸ” Scan Bluetooth
         </button>
         <button type="button" class="btn btn-primary" onclick="openTestPrintModal()">
-          🧪 Test Print
+          ðŸ§ª Test Print
         </button>
       </div>
     </div>
@@ -105,13 +105,13 @@
     <!-- Hardware Capability Status Banner -->
     <div class="content-card" style="margin-bottom: 24px; padding: 16px 20px;">
       <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 12px;">
-        ⚡ Browser & POS Hardware Capability Detection
+        âš¡ Browser & POS Hardware Capability Detection
       </h3>
       <div style="display: flex; gap: 16px; flex-wrap: wrap;" id="capabilities-container">
-        <div class="device-badge badge-info" id="cap-print">🖨️ Window Print: Checking...</div>
-        <div class="device-badge badge-info" id="cap-ble">📶 Web Bluetooth: Checking...</div>
-        <div class="device-badge badge-info" id="cap-usb">🔌 Web USB: Checking...</div>
-        <div class="device-badge badge-info" id="cap-serial">📟 Web Serial: Checking...</div>
+        <div class="device-badge badge-info" id="cap-print">ðŸ–¨ï¸ Window Print: Checking...</div>
+        <div class="device-badge badge-info" id="cap-ble">ðŸ“¶ Web Bluetooth: Checking...</div>
+        <div class="device-badge badge-info" id="cap-usb">ðŸ”Œ Web USB: Checking...</div>
+        <div class="device-badge badge-info" id="cap-serial">ðŸ“Ÿ Web Serial: Checking...</div>
       </div>
     </div>
 
@@ -119,7 +119,7 @@
       <!-- Printer & Paper Configuration -->
       <div class="device-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">⚙️ Printing Preferences</h3>
+          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">âš™ï¸ Printing Preferences</h3>
           <span class="device-badge badge-online">Saved</span>
         </div>
         <p style="font-size: 13px; color: var(--text-muted, #94a3b8); margin: 0;">
@@ -159,7 +159,7 @@
           </div>
 
           <button type="submit" class="btn btn-primary" style="width: 100%;">
-            💾 Save Preferences
+            ðŸ’¾ Save Preferences
           </button>
         </form>
       </div>
@@ -167,7 +167,7 @@
       <!-- Live ESC/POS Receipt Preview & Test -->
       <div class="device-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">🧾 Slip Preview & Diagnostics</h3>
+          <h3 style="font-size: 17px; font-weight: 700; color: #fff; margin: 0;">ðŸ§¾ Slip Preview & Diagnostics</h3>
           <span class="device-badge badge-info" id="preview-width-badge">80mm</span>
         </div>
         <p style="font-size: 13px; color: var(--text-muted, #94a3b8); margin: 0;">
@@ -193,9 +193,9 @@
     <!-- Bluetooth & Connected Peripheral List -->
     <div class="content-card" style="margin-bottom: 24px;">
       <div class="card-header-bar" style="display: flex; justify-content: space-between; align-items: center;">
-        <span class="card-title">📡 Paired & Discovered Devices</span>
+        <span class="card-title">ðŸ“¡ Paired & Discovered Devices</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="scanBluetoothPeripherals()">
-          🔄 Refresh Devices
+          ðŸ”„ Refresh Devices
         </button>
       </div>
 
@@ -209,7 +209,7 @@
     <!-- Peripheral Setup & Pairing Guide -->
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">📖 Printer Pairing & Troubleshooting Guide</span>
+        <span class="card-title">ðŸ“– Printer Pairing & Troubleshooting Guide</span>
       </div>
       <div style="padding: 16px 0;">
         <div class="troubleshoot-step">
@@ -259,34 +259,34 @@
 
     if (window.print) {
       capPrint.className = 'device-badge badge-online';
-      capPrint.textContent = '🖨️ Window Print: Supported';
+      capPrint.textContent = 'ðŸ–¨ï¸ Window Print: Supported';
     } else {
       capPrint.className = 'device-badge badge-offline';
-      capPrint.textContent = '🖨️ Window Print: Unsupported';
+      capPrint.textContent = 'ðŸ–¨ï¸ Window Print: Unsupported';
     }
 
     if (navigator.bluetooth) {
       capBle.className = 'device-badge badge-online';
-      capBle.textContent = '📶 Web Bluetooth: Supported';
+      capBle.textContent = 'ðŸ“¶ Web Bluetooth: Supported';
     } else {
       capBle.className = 'device-badge badge-info';
-      capBle.textContent = '📶 Web Bluetooth: Native / Desktop Pair';
+      capBle.textContent = 'ðŸ“¶ Web Bluetooth: Native / Desktop Pair';
     }
 
     if (navigator.usb) {
       capUsb.className = 'device-badge badge-online';
-      capUsb.textContent = '🔌 Web USB: Supported';
+      capUsb.textContent = 'ðŸ”Œ Web USB: Supported';
     } else {
       capUsb.className = 'device-badge badge-info';
-      capUsb.textContent = '🔌 Web USB: Native driver';
+      capUsb.textContent = 'ðŸ”Œ Web USB: Native driver';
     }
 
     if (navigator.serial) {
       capSerial.className = 'device-badge badge-online';
-      capSerial.textContent = '📟 Web Serial: Supported';
+      capSerial.textContent = 'ðŸ“Ÿ Web Serial: Supported';
     } else {
       capSerial.className = 'device-badge badge-info';
-      capSerial.textContent = '📟 Web Serial: OS Virtual COM';
+      capSerial.textContent = 'ðŸ“Ÿ Web Serial: OS Virtual COM';
     }
   }
 
@@ -339,7 +339,7 @@
   // 4. Scan Bluetooth Peripherals
   async function scanBluetoothPeripherals() {
     var container = document.getElementById('device-list-container');
-    container.innerHTML = '<p style="color: #60a5fa;">🔍 Scanning for Bluetooth and paired COM printers...</p>';
+    container.innerHTML = '<p style="color: #60a5fa;">ðŸ” Scanning for Bluetooth and paired COM printers...</p>';
 
     try {
       var res = await fetch('/bluetooth/classic-scan');
@@ -378,3 +378,4 @@
   <script src="/static/js/app.js?v=47"></script>
 </body>
 </html>
+

@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inventory &amp; Stock — Bizflow</title>
+  <title>Inventory &amp; Stock â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <style>
     .inv-toolbar{display:flex;gap:8px;flex-wrap:wrap}
@@ -33,9 +33,9 @@
 
     <div class="content-card" style="margin-bottom:24px;">
       <div class="card-header-bar">
-        <span class="card-title">📦 Inventory Items</span>
+        <span class="card-title">ðŸ“¦ Inventory Items</span>
         <div class="inv-toolbar">
-          <button class="btn btn-secondary" type="button" onclick="window.openMovementModal()">↕ Record Stock Movement</button>
+          <button class="btn btn-secondary" type="button" onclick="window.openMovementModal()">â†• Record Stock Movement</button>
           <button class="btn btn-primary"   type="button" onclick="window.openAddItemModal()">+ Add Item</button>
         </div>
       </div>
@@ -69,10 +69,10 @@
               </td>
               <td class="inv-reorder">{{ '%.2f'|format(it.reorder_level or 0) }}</td>
               <td class="inv-cost">{{ '%.2f'|format(it.cost_per_unit or 0) }}</td>
-              <td class="inv-supplier">{{ it.supplier or '—' }}</td>
+              <td class="inv-supplier">{{ it.supplier or 'â€”' }}</td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editItem({{ it.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteItem({{ it.id }})">🗑 Delete</button>
+                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editItem({{ it.id }})">âœŽ Edit</button>
+                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteItem({{ it.id }})">ðŸ—‘ Delete</button>
               </td>
             </tr>
             {% else %}
@@ -89,7 +89,7 @@
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">↕ Recent Stock Movements</span>
+        <span class="card-title">â†• Recent Stock Movements</span>
       </div>
       <div class="table-responsive">
         <table class="data-table">
@@ -108,7 +108,7 @@
             {% for m in movements %}
             <tr>
               <td>{{ loop.index }}</td>
-              <td>{{ m.item.name if m.item else '—' }}</td>
+              <td>{{ m.item.name if m.item else 'â€”' }}</td>
               <td>
                 {% if m.movement_type == 'in' %}<span class="badge badge-in">IN</span>
                 {% elif m.movement_type == 'out' %}<span class="badge badge-out">OUT</span>
@@ -116,9 +116,9 @@
                 {% else %}<span class="badge badge-adjust">{{ (m.movement_type or 'adjust')|upper }}</span>{% endif %}
               </td>
               <td>{{ '%.2f'|format(m.quantity or 0) }}</td>
-              <td>{{ m.reason or '—' }}</td>
-              <td>{{ m.reference or '—' }}</td>
-              <td>{{ m.created_at.strftime('%d %b %Y, %I:%M %p') if m.created_at else '—' }}</td>
+              <td>{{ m.reason or 'â€”' }}</td>
+              <td>{{ m.reference or 'â€”' }}</td>
+              <td>{{ m.created_at.strftime('%d %b %Y, %I:%M %p') if m.created_at else 'â€”' }}</td>
             </tr>
             {% else %}
             <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-dim);">No movements yet.</td></tr>
@@ -136,7 +136,7 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title" id="item-modal-title">Add Inventory Item</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('item-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('item-modal')">âœ•</button>
     </div>
     <form id="item-form" onsubmit="window.saveItem(event)">
       <input type="hidden" id="item-id" value="">
@@ -149,11 +149,11 @@
           <div class="form-group">
             <label class="form-label">Unit *</label>
             <select id="item-unit" class="form-control" required>
-              <option value="pcs">pcs — pieces</option>
-              <option value="kg">kg — kilograms</option>
-              <option value="g">g — grams</option>
-              <option value="l">l — litres</option>
-              <option value="ml">ml — millilitres</option>
+              <option value="pcs">pcs â€” pieces</option>
+              <option value="kg">kg â€” kilograms</option>
+              <option value="g">g â€” grams</option>
+              <option value="l">l â€” litres</option>
+              <option value="ml">ml â€” millilitres</option>
               <option value="pack">pack</option>
               <option value="box">box</option>
               <option value="dozen">dozen</option>
@@ -173,7 +173,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Cost per unit (₹)</label>
+            <label class="form-label">Cost per unit (â‚¹)</label>
             <input type="number" id="item-cost" class="form-control" step="0.01" min="0" placeholder="0" value="0">
           </div>
           <div class="form-group">
@@ -195,14 +195,14 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title">Record Stock Movement</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('movement-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('movement-modal')">âœ•</button>
     </div>
     <form id="movement-form" onsubmit="window.saveMovement(event)">
       <div class="modal-body">
         <div class="form-group">
           <label class="form-label">Item *</label>
           <select id="mov-item" class="form-control" required>
-            <option value="">— Select item —</option>
+            <option value="">â€” Select item â€”</option>
             {% for it in items %}
             <option value="{{ it.id }}">{{ it.name }} ({{ it.quantity }} {{ it.unit }})</option>
             {% endfor %}
@@ -212,10 +212,10 @@
           <div class="form-group">
             <label class="form-label">Movement type *</label>
             <select id="mov-type" class="form-control" required>
-              <option value="in">In — restock / purchase</option>
-              <option value="out">Out — used in kitchen</option>
-              <option value="adjust">Adjust — set new quantity</option>
-              <option value="waste">Waste — spoiled / damaged</option>
+              <option value="in">In â€” restock / purchase</option>
+              <option value="out">Out â€” used in kitchen</option>
+              <option value="adjust">Adjust â€” set new quantity</option>
+              <option value="waste">Waste â€” spoiled / damaged</option>
             </select>
           </div>
           <div class="form-group">
@@ -264,3 +264,4 @@
 </script>
 </body>
 </html>
+

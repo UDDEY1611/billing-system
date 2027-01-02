@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>First-Time Restaurant Setup — Bizflow</title>
+  <title>First-Time Restaurant Setup â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/dashboard.css">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
       <div class="welcome-text">
         <div class="welcome-greeting">Guided First-Time Setup</div>
         <div class="welcome-name">{{ summary.restaurant.name }}</div>
-        <div class="welcome-date">Configure your empty restaurant in 10 quick steps — no sample demo data inserted.</div>
+        <div class="welcome-date">Configure your empty restaurant in 10 quick steps â€” no sample demo data inserted.</div>
       </div>
       <a href="/dashboard" class="btn btn-secondary">Go to Dashboard</a>
     </div>
@@ -55,10 +55,10 @@
         <div class="form-grid">
           <div class="form-group"><label>Restaurant Name</label><input id="s1_name" value="{{ summary.restaurant.name }}"></div>
           <div class="form-group"><label>Tagline</label><input id="s1_tagline" value="{{ summary.restaurant.tagline or '' }}" placeholder="Crispy & Fresh"></div>
-          <div class="form-group"><label>Currency Symbol</label><input id="s1_currency" value="{{ summary.restaurant.currency_symbol or '₹' }}"></div>
+          <div class="form-group"><label>Currency Symbol</label><input id="s1_currency" value="{{ summary.restaurant.currency_symbol or 'â‚¹' }}"></div>
           <div class="form-group"><label>Receipt Footer</label><input id="s1_footer" value="{{ summary.restaurant.receipt_footer or '' }}"></div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="saveProfileStep(2)">Save & Continue →</button>
+        <button type="button" class="btn btn-primary" onclick="saveProfileStep(2)">Save & Continue â†’</button>
       </div>
 
       <!-- Step 2: Business Address & Contact -->
@@ -71,7 +71,7 @@
           <div class="form-group"><label>GSTIN</label><input id="s2_gst" value="{{ summary.restaurant.gst_number or '' }}"></div>
           <div class="form-group"><label>FSSAI Number</label><input id="s2_fssai" value="{{ summary.restaurant.fssai_number or '' }}"></div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="saveAddressStep(3)">Save & Continue →</button>
+        <button type="button" class="btn btn-primary" onclick="saveAddressStep(3)">Save & Continue â†’</button>
       </div>
 
       <!-- Step 3: Menu Categories -->
@@ -82,7 +82,7 @@
           <div class="form-group"><label>Description</label><input id="s3_cat_desc" placeholder="Category description"></div>
         </div>
         <button type="button" class="btn btn-secondary" onclick="addCategory()">+ Add Category</button>
-        <button type="button" class="btn btn-primary" onclick="goStep(4)">Next: Menu Items →</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(4)">Next: Menu Items â†’</button>
       </div>
 
       <!-- Step 4: Menu Items -->
@@ -99,7 +99,7 @@
           </div>
         </div>
         <button type="button" class="btn btn-secondary" onclick="addMenuItem()">+ Add Menu Item</button>
-        <button type="button" class="btn btn-primary" onclick="goStep(5)">Next: Tax & Parcel →</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(5)">Next: Tax & Parcel â†’</button>
       </div>
 
       <!-- Step 5: Tax & Parcel Charge -->
@@ -111,7 +111,7 @@
           <div class="form-group"><label>Default Parcel Charge</label><input id="s5_parcel" type="number" step="1" value="{{ summary.restaurant.parcel_charge_default or 0 }}"></div>
           <div class="form-group"><label>UPI ID (for QR Checkout)</label><input id="s5_upi" value="{{ summary.restaurant.upi_id or '' }}" placeholder="restaurant@upi"></div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="saveTaxStep(6)">Save & Continue →</button>
+        <button type="button" class="btn btn-primary" onclick="saveTaxStep(6)">Save & Continue â†’</button>
       </div>
 
       <!-- Step 6: Dining Tables -->
@@ -123,7 +123,7 @@
           <div class="form-group"><label>Location</label><input id="s6_loc" value="Main Hall"></div>
         </div>
         <button type="button" class="btn btn-secondary" onclick="addTable()">+ Add Table</button>
-        <button type="button" class="btn btn-primary" onclick="goStep(7)">Next: Inventory →</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(7)">Next: Inventory â†’</button>
       </div>
 
       <!-- Step 7: Inventory -->
@@ -136,7 +136,7 @@
           <div class="form-group"><label>Reorder Level</label><input id="s7_reorder" type="number" step="0.1" value="10"></div>
         </div>
         <button type="button" class="btn btn-secondary" onclick="addInventory()">+ Add Stock Item</button>
-        <button type="button" class="btn btn-primary" onclick="goStep(8)">Next: Printer →</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(8)">Next: Printer â†’</button>
       </div>
 
       <!-- Step 8: Printer -->
@@ -150,7 +150,7 @@
             <select id="s8_mode"><option value="browser">Browser Print</option><option value="local_server">Local USB / COM Print Server</option><option value="bluetooth">Bluetooth Thermal</option></select>
           </div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="savePrinterStep(9)">Save & Continue →</button>
+        <button type="button" class="btn btn-primary" onclick="savePrinterStep(9)">Save & Continue â†’</button>
       </div>
 
       <!-- Step 9: Staff -->
@@ -166,7 +166,7 @@
           </div>
         </div>
         <button type="button" class="btn btn-secondary" onclick="addStaff()">+ Create Staff Account</button>
-        <button type="button" class="btn btn-primary" onclick="goStep(10)">Next: Finish →</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(10)">Next: Finish â†’</button>
       </div>
 
       <!-- Step 10: Complete -->
@@ -289,3 +289,4 @@ async function finishSetup() {
   <script src="/static/js/app.js?v=47"></script>
 </body>
 </html>
+

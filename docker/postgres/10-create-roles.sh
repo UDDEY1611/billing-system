@@ -97,6 +97,8 @@ GRANT :"security_owner" TO :"migration_user";
 GRANT :"registration_owner" TO :"migration_user";
 GRANT :"staff_membership_owner" TO :"migration_user";
 GRANT CONNECT ON DATABASE :"database" TO :"app_user", :"migration_user";
+GRANT CREATE ON DATABASE :"database" TO :"migration_user";
+GRANT CREATE ON DATABASE :"database" TO :"security_owner";
 GRANT USAGE ON SCHEMA public TO :"app_user";
 GRANT USAGE ON SCHEMA public TO :"registration_owner";
 GRANT USAGE ON SCHEMA public TO :"staff_membership_owner";

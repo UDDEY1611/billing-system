@@ -22,6 +22,7 @@ from models.audit_log import AuditLog, RevokedToken
 from models.approval import ApprovalRequest
 from models.staff_workflow import TableAssignment, OrderActivity, StaffShift, CancellationRequest
 from models.menu_image import MenuImage
+from models.admin_chat import AdminChatMessage
 
 __all__ = [
     "User", "Category", "MenuItem", "Customer", "Restaurant", "RestaurantMembership",
@@ -30,4 +31,5 @@ __all__ = [
     "Tax", "InventoryItem", "StockMovement", "RecipeIngredient", "Supplier",
     "PurchaseRecord", "Expense", "AuditLog", "RevokedToken", "ApprovalRequest",
     "TableAssignment", "OrderActivity", "StaffShift", "CancellationRequest", "MenuImage",
+    "AdminChatMessage",
 ]

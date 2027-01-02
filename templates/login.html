@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,7 +35,7 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="auth-shell">
     <section class="food-panel">
-      <a class="brand" href="/login"><img class="brand-logo" src="/static/images/bizflow-logo.png" alt="Bizflow logo"><span>Bizflow<small>BUSINESS FLOW · SMARTER GROWTH</small></span></a>
+      <a class="brand" href="/login"><img class="brand-logo" src="/static/images/bizflow-logo.png" alt="Bizflow logo"><span>Bizflow<small>BUSINESS FLOW -+ SMARTER GROWTH</small></span></a>
       <div class="hero-copy"><span class="eyebrow"><i></i> WELCOME BACK TO BIZFLOW</span>
         <h1>Serve better.<br><em>Grow faster.</em></h1>
         <p>Spend less time managing bills and more time creating memorable meals.</p>
@@ -45,7 +45,7 @@
         <img class="food-img pizza" src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=85" alt="Pizza">
         <img class="food-img burger" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=85" alt="Burger">
         <img class="food-img biryani" src="https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=700&q=85" alt="Biryani">
-        <span class="food-tag tag-pizza">🍕 Made with passion</span><span class="food-tag tag-biryani">🍔 Served with a smile</span>
+        <span class="food-tag tag-pizza">=ƒìò Made with passion</span><span class="food-tag tag-biryani">=ƒìö Served with a smile</span>
       </div>
     </section>
     <section class="form-panel">
@@ -58,7 +58,7 @@
         <form method="POST" action="/login" class="auth-form">
           <label>Email or username</label>
           <div class="input-wrap"><span><i class="fa-solid fa-envelope"></i></span><input name="email" type="text" autocomplete="username" placeholder="you@restaurant.com or cashier username" required></div>
-          <label>Password</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;"><label>Password</label><a href="/forgot-password" style="font-size:11px;color:#ffb52e;">Forgot password?</a></div>
           <div class="input-wrap"><span><i class="fa-solid fa-lock"></i></span><input name="password" type="password" placeholder="Enter your password" required></div>
           <button class="submit-btn" type="submit">Sign in to dashboard <i class="fa-solid fa-arrow-right"></i></button>
         </form>
@@ -67,10 +67,13 @@
         <p class="switch-copy">New to Bizflow? <a href="/register">Create an account <i class="fa-solid fa-arrow-right"></i></a></p>
       </div>
       <footer class="form-footer">
-        © 2026 Bizflow <span>•</span> Built for better service
+        -¬ 2026 Bizflow <span>GÇó</span> Built for better service
         {% include "components/support_contact_links.html" %}
       </footer>
     </section>
   </main>
+{% include "components/admin_chatbot.html" %}
 {% include "components/ai_chat_widget.html" %}
 </body></html>
+
+

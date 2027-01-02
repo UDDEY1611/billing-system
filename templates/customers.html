@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Customers — Bizflow</title>
+  <title>Customers â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css?v=2">
@@ -23,7 +23,7 @@
 
     <div class="content-card">
       <div class="card-header-bar">
-        <span class="card-title">👥 Customers</span>
+        <span class="card-title">ðŸ‘¥ Customers</span>
         <button class="btn btn-primary" type="button" onclick="window.openAddCustomerModal()">+ Add Customer</button>
       </div>
 
@@ -44,12 +44,12 @@
             <tr data-customer-id="{{ c.id }}" id="customer-row-{{ c.id }}">
               <td>{{ loop.index }}</td>
               <td><strong class="cust-name">{{ c.name }}</strong></td>
-              <td class="cust-phone">{{ c.phone or '—' }}</td>
-              <td class="cust-email">{{ c.email or '—' }}</td>
+              <td class="cust-phone">{{ c.phone or 'â€”' }}</td>
+              <td class="cust-email">{{ c.email or 'â€”' }}</td>
               <td>{{ c.loyalty_points or 0 }}</td>
               <td>
-                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCustomer({{ c.id }})">✎ Edit</button>
-                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCustomer({{ c.id }})">🗑 Delete</button>
+                <button class="btn btn-secondary btn-sm" type="button" onclick="window.editCustomer({{ c.id }})">âœŽ Edit</button>
+                <button class="btn btn-danger btn-sm"    type="button" onclick="window.deleteCustomer({{ c.id }})">ðŸ—‘ Delete</button>
               </td>
             </tr>
             {% else %}
@@ -72,7 +72,7 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title" id="customer-modal-title">Add Customer</span>
-      <button class="btn-close-modal" type="button" onclick="window.closeModal('customer-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="window.closeModal('customer-modal')">âœ•</button>
     </div>
     <form id="customer-form" onsubmit="window.saveCustomer(event)">
       <input type="hidden" id="customer-id" value="">
@@ -124,3 +124,4 @@
 </script>
 </body>
 </html>
+

@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if is_staff_view %}My Order Status{% else %}Running Table Orders{% endif %} — Bizflow</title>
+  <title>{% if is_staff_view %}My Order Status{% else %}Running Table Orders{% endif %} â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/mobile.css?v=36">
   <link rel="stylesheet" href="/static/css/theme.css">
@@ -59,7 +59,7 @@
           {% if is_staff_view %}<a href="#assigned-tables" class="btn btn-primary">Choose an assigned table</a>{% elif can_bill_orders %}<a href="/orders/pos" class="btn btn-secondary">Open POS</a>{% endif %}
         </div>
         {% if is_staff_view %}<p class="staff-flash" id="workflow-feedback" role="status" aria-live="polite"></p><h2 style="margin:18px 0 8px">My assigned tables</h2><div id="assigned-tables" class="running-orders-grid"></div><div class="staff-toolbar"><button class="btn btn-secondary" id="shift-start" type="button">Start shift</button><button class="btn btn-secondary" id="shift-end" type="button">End shift</button><a class="btn btn-secondary" href="/orders/pos">POS terminal</a></div>{% endif %}
-        <p id="running-orders-message" role="status" aria-live="polite">Loading orders…</p>
+        <p id="running-orders-message" role="status" aria-live="polite">Loading ordersâ€¦</p>
         <div id="running-orders-list" class="running-orders-grid" style="margin-top:14px"></div>
       </section>
       <section class="content-card" style="margin-top:18px">
@@ -73,3 +73,4 @@
   <script src="/static/js/order-status.js?v=2"></script>
 </body>
 </html>
+

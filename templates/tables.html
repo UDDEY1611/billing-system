@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dining Tables — Bizflow</title>
+  <title>Dining Tables â€” Bizflow</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <style>
     .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -42,12 +42,12 @@
 
     <div class="content-card">
       <div class="card-header-bar table-toolbar">
-        <span class="card-title">🪑 Dining Tables</span>
+        <span class="card-title">ðŸª‘ Dining Tables</span>
         <div class="table-toolbar-actions">
           <span class="table-legend">
-            <span>🟢 Free</span>
-            <span>🔴 Occupied</span>
-            <span>🟡 Reserved</span>
+            <span>ðŸŸ¢ Free</span>
+            <span>ðŸ”´ Occupied</span>
+            <span>ðŸŸ¡ Reserved</span>
           </span>
           <button class="btn btn-primary" type="button" onclick="openAddTableModal()">+ Add Table</button>
         </div>
@@ -60,18 +60,18 @@
           <div class="table-card-number">{{ t.table_number }}</div>
           <div class="table-card-label">Table</div>
           <div style="margin-bottom:6px;">
-            {% if t.status == 'occupied' %}<span class="badge badge-danger">🔴 Occupied</span>
-            {% elif t.status == 'reserved' %}<span class="badge badge-warning">🟡 Reserved</span>
-            {% elif t.status == 'cleaning' %}<span class="badge" style="background:#6b7280;color:#fff;">🧹 Cleaning</span>
-            {% elif t.status == 'out_of_service' %}<span class="badge" style="background:#6b7280;color:#fff;">⛔ Out of service</span>
-            {% else %}<span class="badge badge-success">🟢 Free</span>{% endif %}
+            {% if t.status == 'occupied' %}<span class="badge badge-danger">ðŸ”´ Occupied</span>
+            {% elif t.status == 'reserved' %}<span class="badge badge-warning">ðŸŸ¡ Reserved</span>
+            {% elif t.status == 'cleaning' %}<span class="badge" style="background:#6b7280;color:#fff;">ðŸ§¹ Cleaning</span>
+            {% elif t.status == 'out_of_service' %}<span class="badge" style="background:#6b7280;color:#fff;">â›” Out of service</span>
+            {% else %}<span class="badge badge-success">ðŸŸ¢ Free</span>{% endif %}
           </div>
-          <div class="table-card-meta">👥 {{ t.capacity }} seats · 📍 {{ t.location or 'Main Hall' }}</div>
+          <div class="table-card-meta">ðŸ‘¥ {{ t.capacity }} seats Â· ðŸ“ {{ t.location or 'Main Hall' }}</div>
           <div style="margin:8px 0"><label class="form-label" for="assign-{{ t.id }}">Assigned staff</label><select id="assign-{{ t.id }}" class="status-select" onchange="assignTableStaff({{ t.id }}, this.value)"><option value="">Unassigned</option>{% for s in staff_users %}<option value="{{ s.id }}" {% if assignments.get(t.id) == s.id %}selected{% endif %}>{{ s.full_name or s.username }}</option>{% endfor %}</select></div>
 
           <div style="margin-bottom:8px;">
             <select class="status-select" onchange="setTableStatus({{ t.id }}, this.value)">
-              <option value="">Change status…</option>
+              <option value="">Change statusâ€¦</option>
               <option value="free">Free</option>
               <option value="occupied">Occupied</option>
               <option value="reserved">Reserved</option>
@@ -81,15 +81,15 @@
           </div>
 
           <div class="table-actions">
-            <button type="button" onclick='editTable({{ t.id }}, {{ t.table_number | tojson }}, {{ t.capacity }}, {{ (t.location or "") | tojson }})'>✎ Edit</button>
-            <button type="button" class="btn-danger-text" onclick="deleteTable({{ t.id }}, {{ t.table_number | tojson }})">🗑 Delete</button>
+            <button type="button" onclick='editTable({{ t.id }}, {{ t.table_number | tojson }}, {{ t.capacity }}, {{ (t.location or "") | tojson }})'>âœŽ Edit</button>
+            <button type="button" class="btn-danger-text" onclick="deleteTable({{ t.id }}, {{ t.table_number | tojson }})">ðŸ—‘ Delete</button>
           </div>
         </div>
         {% endfor %}
       </div>
       {% else %}
       <div style="text-align:center;padding:60px;color:var(--text-dim);">
-        <div style="font-size:48px;margin-bottom:16px;">🪑</div>
+        <div style="font-size:48px;margin-bottom:16px;">ðŸª‘</div>
         <p>No tables added yet.</p>
         <button class="btn btn-primary" style="margin-top:16px;" type="button" onclick="openAddTableModal()">Add First Table</button>
       </div>
@@ -104,7 +104,7 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title" id="table-modal-title">Add Dining Table</span>
-      <button class="btn-close-modal" type="button" onclick="closeModal('table-modal')">✕</button>
+      <button class="btn-close-modal" type="button" onclick="closeModal('table-modal')">âœ•</button>
     </div>
     <form id="table-form" onsubmit="saveTable(event)">
       <input type="hidden" id="table-id" value="">
@@ -150,3 +150,4 @@
 </script>
 </body>
 </html>
+
